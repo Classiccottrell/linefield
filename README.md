@@ -290,7 +290,9 @@ npm run collection-metrics           # NOT run in CI — hue/sat/ink per piece, 
 ```
 
 `npm run build` produces `thumbs/<slug>.png` (a screenshot of each piece's
-canvas, captured at 1280×800) and `downloads/<slug>.html` (each piece's own
+canvas, captured at 1280×800) plus a `thumbs/<slug>.webp` twin the gallery serves
+through `<picture>` (the PNG is the fallback and what `collection-check` reads;
+`node tools/build.mjs --webp-only` adds twins from the committed PNGs) and `downloads/<slug>.html` (each piece's own
 "Baked HTML" output, captured by clicking that piece's real export button,
 never reimplemented) for every piece, then renders `index.html` at
 the repo root from `tools/templates/gallery.html`, the manifest, and

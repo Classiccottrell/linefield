@@ -8,6 +8,7 @@
 // Usage:
 //   node tools/build.mjs               verify, then generate everything
 //   node tools/build.mjs --verify-only verify and stop
+//   node tools/build.mjs --webp-only   write thumbs/*.webp from the committed PNGs, rebuild the gallery
 
 import { readFileSync, readdirSync, writeFileSync, mkdirSync, existsSync, rmSync, utimesSync } from 'node:fs';
 import { join, dirname, extname } from 'node:path';
@@ -243,6 +244,28 @@ async function assertCanvasRendered(page, label) {
   return variance;
 }
 
+// A WebP twin for a PNG thumbnail. The browser encodes it, so the repo needs no image
+// library. The PNG stays: collection-metrics reads thumbs/*.png, and it is the <img>
+// fallback for browsers without WebP.
+export async function pngToWebp(browser, png) {
+  const page = await browser.newPage();
+  try {
+    const b64 = await page.evaluate(async (data) => {
+      const bitmap = await createImageBitmap(await (await fetch(`data:image/png;base64,${data}`)).blob());
+      const canvas = new OffscreenCanvas(bitmap.width, bitmap.height);
+      canvas.getContext('2d').drawImage(bitmap, 0, 0);
+      const blob = await canvas.convertToBlob({ type: 'image/webp', quality: 0.82 });
+      const bytes = new Uint8Array(await blob.arrayBuffer());
+      let bin = '';
+      for (let i = 0; i < bytes.length; i += 0x8000) bin += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+      return btoa(bin);
+    }, png.toString('base64'));
+    return Buffer.from(b64, 'base64');
+  } finally {
+    await page.close();
+  }
+}
+
 export async function captureThumbnails(browser, manifest, base) {
   mkdirSync(join(ROOT, 'thumbs'), { recursive: true });
   for (const p of manifest) {
@@ -284,7 +307,13 @@ export async function captureThumbnails(browser, manifest, base) {
       }
 
       const buf = await page.locator('#canvas').screenshot();
-      return { commit: () => writeFileSync(join(ROOT, 'thumbs', `${p.slug}.png`), buf) };
+      const webp = await pngToWebp(browser, buf);
+      return {
+        commit: () => {
+          writeFileSync(join(ROOT, 'thumbs', `${p.slug}.png`), buf);
+          writeFileSync(join(ROOT, 'thumbs', `${p.slug}.webp`), webp);
+        },
+      };
     }, { deterministic: true });
     console.log(`  thumb: ${p.slug}`);
   }
@@ -443,7 +472,10 @@ function cardHtml(p, collectionId, collectionTitle) {
   return `  <article class="card" data-collection="${escapeHtml(collectionId)}">
     <div class="stage">
       <a class="frame" href="pieces/${p.slug}/" data-src="pieces/${p.slug}/" aria-label="Open ${escapeHtml(p.title)}">
-        <img src="thumbs/${p.slug}.png" alt="${escapeHtml(p.title)} preview" loading="lazy" width="300" height="300" />
+        <picture>
+          <source type="image/webp" srcset="thumbs/${p.slug}.webp" />
+          <img src="thumbs/${p.slug}.png" alt="${escapeHtml(p.title)} preview" loading="lazy" width="300" height="300" />
+        </picture>
       </a>
       <div class="actions">
         <a class="btn" href="pieces/${p.slug}/">Open</a>
@@ -506,6 +538,22 @@ if (isMain) {
   if (process.argv.includes('--verify-only')) process.exit(0);
 
   const { chromium } = await import('playwright');
+  if (process.argv.includes('--webp-only')) {
+    // Writes thumbs/<slug>.webp from the committed PNGs and rebuilds the gallery, with no
+    // recapture: the quick way to add WebP twins to an existing set.
+    const browser = await chromium.launch();
+    try {
+      for (const p of manifest) {
+        const png = readFileSync(join(ROOT, 'thumbs', `${p.slug}.png`));
+        writeFileSync(join(ROOT, 'thumbs', `${p.slug}.webp`), await pngToWebp(browser, png));
+        console.log(`  webp: ${p.slug}`);
+      }
+    } finally {
+      await browser.close();
+    }
+    buildGallery(manifest);
+    process.exit(0);
+  }
   // LF_BUILD_PORT pins an explicit port (CI, or a human who wants a stable
   // URL); unset, the default 5799 is tried first and falls back to an
   // OS-assigned ephemeral port on collision (multiple agents sharing a
