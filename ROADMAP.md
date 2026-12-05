@@ -94,7 +94,7 @@ having.
 ## Production queue (reconciled 2026-12-05)
 
 This queue starts from the published 33-piece `main`, not the 18-piece
-snapshot in the historical gap analysis above. The React Bits research
+snapshot in the historical gap analysis above. The external research
 sample informs craft and presentation; the originality rule above governs
 every piece. Finish one named chunk and review its actual renders before
 starting another.
