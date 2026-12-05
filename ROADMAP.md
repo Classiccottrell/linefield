@@ -333,6 +333,12 @@ review) before merge, not after.
   purpose: moire and pleat (the 0.15 ink ceiling), grain-field (the 0.035
   home-page hero cap) and contrail (its text-safe zone). Eight safe-zone
   descriptions were rewritten after measuring the new renders.
+- **Catalog review baseline (2026-12-05).** All 33 committed defaults were
+  compared at gallery card size in `docs/reviews/2026-12-05-catalog.md`,
+  with five preset sheets and ink measurements. `lacuna` is the first
+  refinement candidate; its current quiet eye is too faint across presets.
+  Further art changes remain separate, one-piece chunks and require live
+  visual acceptance.
 
 ## Phase 5 — Packaging
 
