@@ -338,7 +338,8 @@ review) before merge, not after.
   with five preset sheets and ink measurements. `lacuna` is the first
   refinement candidate; its current quiet eye is too faint across presets.
   Further art changes remain separate, one-piece chunks and require live
-  visual acceptance.
+  visual acceptance. Current-main Lacuna candidate: PR #37; portable stills
+  archive build dependency: PR #36. Neither is part of this baseline audit.
 
 ## Phase 5 — Packaging
 
