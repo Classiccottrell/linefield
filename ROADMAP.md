@@ -101,7 +101,7 @@ starting another.
 
 | Order | Named chunk | Done when |
 | --- | --- | --- |
-| L1 | **Catalog quality review.** Capture all 33 default cards in one sheet, then review the five presets and motion for the weakest pieces. Start with `lacuna`, `grain-field`, `cipher-bloom`, `relay` and the dense Space pieces; rank each by silhouette, line hierarchy, text-safe space and control meaning. Reassess old Lacuna PR #29 against current main before adapting any of it. | A dated sheet and a short per-piece finding list identify concrete fixes. Any fix gets its own branch and PR, with before/after at card and full viewport size and regenerated assets. Owner judges the images. |
+| L1 (in review) | **Catalog quality review.** [PR #35](https://github.com/Classiccottrell/linefield/pull/35) captures all 33 default cards and five weak-piece preset sheets, with ranked findings. Its first focused fix is [current-main Lacuna PR #37](https://github.com/Classiccottrell/linefield/pull/37), which supersedes closed #29; [PR #36](https://github.com/Classiccottrell/linefield/pull/36) fixes archive building without `zip`. | Owner judges Lacuna's motion and brighter stroke against the 33-piece sheet. `contour-grid`, `old-road`/`beacons`, and `wireframe-lattice`/`globe` remain ranked candidates; each gets its own bounded branch. |
 | L2 | **Masking material study (Phase 4.3).** Explore an original shape for `grain-mask` after the existing grain and halftone families. Reject concepts too close to the reference or existing pieces before implementation. | A preview in the collection sheet holds up in motion, all controls have a visible purpose, the house-look and full delivery gates pass, and the generated still, thumbnail and bake are current. |
 | L3 | **Wake and Forma integration.** Define Wake cursor-mode ownership on a composed page, then add a bounded response without altering standalone pieces. Expand flow publication only when a specific scene benefits. | Standalone captures stay byte-identical; a composed scene proves pointer, flow, pause/reduced motion and teardown, including a baked offline page. |
 | L4 | **Gallery and export hardening.** Review mobile navigation, image cost, keyboard/focus, source versus baked guidance, and transparent-PNG demand using the shipped gallery. PRs #32 and #33 already cover navigation/favicons and WebP thumbnails; review those before duplicating work. | Phone/desktop screenshots and keyboard checks pass; each export opens as promised. Any transparency work has a separately approved render design because Phase 5 found it is not a small export switch. |
@@ -109,9 +109,8 @@ starting another.
 
 Old draft PR #31 targets `synapse`, which became `relay`; it cannot be
 merged into the present catalog as written. Old roadmap PR #30 describes
-an 18-piece baseline and is superseded by this queue. Lacuna PR #29 has a
-substantive composition change, so its idea requires a fresh comparison
-against current `lacuna` before any code is carried forward.
+an 18-piece baseline and is superseded by this queue. Lacuna PR #29 was
+closed after its useful composition was retuned on current main in PR #37.
 
 ---
 
