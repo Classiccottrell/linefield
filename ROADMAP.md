@@ -281,6 +281,11 @@ review) before merge, not after.
 
 ## Phase 4 — Materials and range
 
+- **Contour Grid finish pass (2026-12-07).** Offset contour centers across a
+  single slope, brighten every fifth contour, and use a denser stack of
+  hairlines to make the summit read in the gallery. See the
+  [review captures](docs/reviews/2026-12-07-contour-grid.md).
+
 - **4.1 Grain / lit-volume technique.** This is a new capability: soft,
   film-grain shaded forms rendered in Canvas 2D with no dependencies.
   - [x] First piece: `dune`, a wind-shaped ridge of film grain under a low
@@ -485,7 +490,7 @@ Ink, not hue, is now the axis that tells pieces apart.
 | 240 | 0.05 | 0.00 | 0.056 | `mooring` |
 | 240 | 0.03 | 0.00 | 0.059 | `dune` |
 | 240 | 0.05 | 0.00 | 0.064 | `relay` |
-| 240 | 0.10 | 0.00 | 0.065 | `contour-grid` |
+| 240 | 0.12 | 0.00 | 0.099 | `contour-grid` |
 | 240 | 0.06 | 0.00 | 0.069 | `funnel` |
 | 240 | 0.04 | 0.00 | 0.071 | `swell` |
 | 240 | 0.06 | 0.00 | 0.083 | `bristle` |

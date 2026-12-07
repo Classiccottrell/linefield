@@ -54,7 +54,7 @@
 
   // Ring count is derived per frame from density — no persistent array, so
   // no re-seed needed.
-  const BASE_RINGS = 26;
+  const BASE_RINGS = 46;
   const RING_POINTS = 96; // polar samples per ring
   const SUMMIT = { x: 0.60, y: 0.46 }; // normalized; right of centre
   const R_FRAC = 0.34; // * min(W,H): island diameter ~68% of the shorter side
@@ -79,11 +79,11 @@
   }
 
   const PRESETS = {
-    whisper: { opacity: 1, stroke: 0.9, density: 0.6, glow: 0 },
-    ink:     { opacity: 1, stroke: 1.3, density: 0.85, glow: 0 },
-    neon:    { opacity: 0.9, stroke: 0.9, density: 0.9, saturation: 0.85, glow: 1.1 },
-    drift:   { opacity: 0.85, stroke: 0.9, density: 0.7, speed: 0.35, motion: 1.8 },
-    dense:   { opacity: 0.85, stroke: 0.85, density: 1.6, relief: 1.5, glow: 0.5 },
+    whisper: { opacity: 0.68, stroke: 0.82, density: 0.58, glow: 0 },
+    ink:     { opacity: 1, stroke: 1.4, density: 0.95, glow: 0 },
+    neon:    { opacity: 0.96, stroke: 1.1, density: 0.9, saturation: 0.85, glow: 0.85 },
+    drift:   { opacity: 0.8, stroke: 0.94, density: 0.76, speed: 0.35, motion: 1.8 },
+    dense:   { opacity: 0.88, stroke: 0.95, density: 1.6, relief: 1.5, glow: 0.35 },
   };
 
   const baked = window.__LF_BAKED_VALUES__;
@@ -137,29 +137,36 @@
 
     const light = values.invert ? 0.14 : 0.86 - 0.24 * values.saturation;
     const lineWidth = 0.45 + values.stroke * 0.35;
-    const baseAlpha = values.opacity * (values.invert ? 0.5 : 0.4);
+    const baseAlpha = values.opacity * (values.invert ? 0.62 : 0.56);
     // A floor radius so the innermost rings pile onto a small visible disc
     // instead of a sub-pixel point — otherwise `lighter` has nothing to
     // stack and the summit never reads as the brightest anchor.
-    const R0 = 0.05;
+    const R0 = 0.033;
 
     for (let k = 0; k < rings; k++) {
       let s = (k / rings + cycle) % 1;
       if (s < 0) s += 1;
       const radius = R * (R0 + (1 - R0) * Math.pow(s, gamma));
       const coastFade = 1 - smoothstep(0.85, 1, s);
+      // Shift the outer contours toward the foot of the slope. The nested
+      // paths bunch on one flank and fan out on the other.
+      const shoulder = radius * 0.24;
 
       const pts = [];
       for (let i = 0; i <= RING_POINTS; i++) {
         const theta = (i / RING_POINTS) * Math.PI * 2;
-        const wobble = 1 + Math.sin(theta * 3 + wobbleT + k * 0.4) * 0.05 * values.motion;
+        const wobble = 1 + Math.sin(theta * 3 + wobbleT + s * 2) * 0.05 * values.motion;
         const rad = radius * shapeFactor(theta, s, phaseNoise) * wobble;
-        pts.push(rot(cx + Math.cos(theta) * rad, cy + Math.sin(theta) * rad));
+        pts.push(rot(cx + Math.cos(theta) * rad - shoulder, cy + Math.sin(theta) * rad + shoulder * 0.46));
       }
 
       const { h, s: sat } = paletteHsl(values, s);
       const [r, g, bl] = hslToRgb(h, sat, light);
-      ctx.strokeStyle = `rgba(${r},${g},${bl},${Math.min(1, baseAlpha * coastFade)})`;
+      // Index contours make the wider slope readable between fine lines.
+      const indexContour = k % 5 === 0;
+      const summitLight = 1 - smoothstep(0.08, 0.72, s);
+      const alpha = baseAlpha * (0.35 + 0.22 * summitLight + (indexContour ? 0.43 : 0));
+      ctx.strokeStyle = `rgba(${r},${g},${bl},${alpha * coastFade})`;
       ctx.lineWidth = lineWidth;
       ctx.beginPath();
       pts.forEach((p, i) => (i === 0 ? ctx.moveTo(p[0], p[1]) : ctx.lineTo(p[0], p[1])));
