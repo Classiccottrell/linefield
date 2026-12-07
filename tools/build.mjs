@@ -327,7 +327,15 @@ export async function captureStills(browser, manifest, base) {
   const files = readdirSync(dir).sort();
   const epoch = new Date('2000-01-01T00:00:00Z');
   for (const f of files) utimesSync(join(dir, f), epoch, epoch);
-  execFileSync('zip', ['-q', '-X', '../stills.zip', ...files], { cwd: dir, stdio: 'inherit' });
+  try {
+    execFileSync('zip', ['-q', '-X', '../stills.zip', ...files], { cwd: dir, stdio: 'inherit' });
+  } catch (error) {
+    // Minimal runners may have Python but no zip binary. Use the same sorted
+    // entries and pinned timestamps so the published archive is still valid
+    // and reproducible without making the artwork build depend on apt/brew.
+    if (error?.code !== 'ENOENT') throw error;
+    execFileSync('python3', [join(ROOT, 'tools', 'zip-stills.py'), join(ROOT, 'stills.zip'), ...files], { cwd: dir, stdio: 'inherit' });
+  }
   console.log('  stills.zip');
 }
 
