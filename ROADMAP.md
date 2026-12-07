@@ -91,6 +91,29 @@ having.
 
 ---
 
+## Production queue (reconciled 2026-12-05)
+
+This queue starts from the published 33-piece `main`, not the 18-piece
+snapshot in the historical gap analysis above. The external research
+sample informs craft and presentation; the originality rule above governs
+every piece. Finish one named chunk and review its actual renders before
+starting another.
+
+| Order | Named chunk | Done when |
+| --- | --- | --- |
+| L1 (in review) | **Catalog quality review.** [PR #35](https://github.com/Classiccottrell/linefield/pull/35) captures all 33 default cards and five weak-piece preset sheets. [Lacuna #37](https://github.com/Classiccottrell/linefield/pull/37) strengthens its off-center sweep, and [Contour Grid #38](https://github.com/Classiccottrell/linefield/pull/38) gives the island a clearer summit and slope. [PR #36](https://github.com/Classiccottrell/linefield/pull/36) fixes archive building without `zip`. | Owner reviews Lacuna and Contour Grid in motion. Old Road, Beacons, Wireframe Lattice and Globe are the next ranked visual candidates. |
+| L2 | **Masking material study (Phase 4.3).** Explore an original shape for `grain-mask` after the existing grain and halftone families. Reject concepts too close to the reference or existing pieces before implementation. | A preview in the collection sheet holds up in motion, all controls have a visible purpose, the house-look and full delivery gates pass, and the generated still, thumbnail and bake are current. |
+| L3 | **Wake and Forma integration.** Define Wake cursor-mode ownership on a composed page, then add a bounded response without altering standalone pieces. Expand flow publication only when a specific scene benefits. | Standalone captures stay byte-identical; a composed scene proves pointer, flow, pause/reduced motion and teardown, including a baked offline page. |
+| L4 | **Gallery and export hardening.** Review mobile navigation, image cost, keyboard/focus, source versus baked guidance, and transparent-PNG demand using the shipped gallery. PRs #32 and #33 already cover navigation/favicons and WebP thumbnails; review those before duplicating work. | Phone/desktop screenshots and keyboard checks pass; each export opens as promised. Any transparency work has a separately approved render design because Phase 5 found it is not a small export switch. |
+| L5 | **Release review.** Re-run the complete gate suite, compare the current 33-piece sheet and hero at shipping sizes, review offline downloads and document known limitations. | Owner accepts the visual collection and chooses the version/date; CHANGELOG is ready for that cut. |
+
+Old draft PR #31 targets `synapse`, which became `relay`; it cannot be
+merged into the present catalog as written. Old roadmap PR #30 describes
+an 18-piece baseline and is superseded by this queue. Lacuna PR #29 was
+closed after its useful composition was retuned on current main in PR #37.
+
+---
+
 ## Phase 0 — Baseline
 
 - [x] `main` is clean at `6be3d9c`, and all 18 pieces are verified.
@@ -106,14 +129,11 @@ having.
   (PR #5). It adds the originality rule, and requires every chunk to use
   its own worktree and leave nothing uncommitted. The owner signed off on
   2026-09-27.
-- [ ] Backfill CHANGELOG for everything merged since 1.5.0, then cut a
-  release. **Partially done:** all of `v2`'s own work (Phase 1 renames,
-  Phase 2 conversion, Phase 3 presentation, Phase 4 materials, Phase 5
-  packaging) now has entries under `[Unreleased]`. Still missing: the original home page and
-  specimen-grid gallery (Chunk 8), Wake's promotion and configuration
-  (Chunk 12), and the pre-`v2` piece refinement passes (Chunks 11/17) —
-  all shipped before this restructure and never changelogged. Cutting the
-  release is the owner's call, not bundled into this backfill.
+- [x] Backfill CHANGELOG for work merged since 1.5.0, including the home
+  page and specimen-grid gallery, Wake promotion/configuration, and the
+  pre-v2 refinement passes (Chunks 11/17). All v2 phase work is also under
+  `[Unreleased]`. The release is still uncut; version and date are the
+  owner's call.
 - [x] Settle PR #18, by being overtaken rather than merged. Its `flow-field`
   "quiet central void" direction was independently rebuilt from scratch in
   Phase 2 (confirmed: the Phase 2 batch read the PR but didn't adopt its

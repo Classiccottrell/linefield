@@ -8,6 +8,23 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Added
 
+- **A live product home page and a specimen-grid gallery** (pre-v2 Chunks
+  8, 14 and 15). Two working home directions were built with live pieces;
+  `home/quiet-drift/` became the product home and gained a switchable hero
+  with working speed, density and opacity controls. The main gallery took
+  the framed specimen-grid layout, while the alternate remains in
+  `home/specimen-grid/` for comparison. The home and gallery explain how to
+  use source and baked exports in a design project.
+- **Microsite Docs and Contributing pages** (pre-v2 Chunk 16). The gallery
+  and home page link to `docs/` for usage, controls and presets, and to
+  `docs/contributing/` for the piece contract and delivery gates. Both
+  pages use the site's visual system and replace direct links to Markdown
+  files in the home-page guide.
+- **Wake's promoted demo and configuration** (pre-v2 Chunk 12). Wake appears
+  before the piece collection and has a fuller standalone explanation.
+  Its demo exposes live life, strands, pulse and color settings through
+  `setLife`, `setStrands`, `setPulse` and `setColor`.
+
 - **The page current: three pieces can share a page with a Forma object.**
   `shared/current.js` is a dependency-free contract (pointer, cursor mode,
   object, palette, flow) that linefield and Forma each ship verbatim and
@@ -122,6 +139,15 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Changed
 
+- **The pre-v2 refinement passes** (Chunks 11 and 17) gave the original
+  `tether` (now `mooring`) a convergent cable fan, depth hierarchy and an
+  anchor glow; shaped `rainfall` into a drifting, coherent veil while
+  preserving the quiet left side used behind home-page text; and gave
+  `flow-field` an off-center quiet zone and fewer, longer currents. Presets
+  and generated assets were refreshed with those changes. The later Phase 2
+  conversion further changed these pieces, so this records their delivery
+  history rather than claiming these earlier renders are still current.
+
 - **Pieces use more of the canvas by default, and Scale is the framing
   control.** At full canvas most pieces were an island about a third of
   the width. `docs/house-look.md` §2 now treats framing as a range set by
@@ -177,11 +203,6 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   copied link or embed to the new slug. Saved panel settings are stored in
   localStorage keyed by piece id, so any tuning saved for a renamed piece
   resets to that piece's defaults.
-
-Entries for the work merged between 1.5.0 and this point are incomplete.
-That includes the home page, the specimen-grid gallery, the docs pages,
-Wake's configuration, and the piece refinement passes. Backfilling them is
-a Phase 0 item in `ROADMAP.md`.
 
 ### Fixed
 
