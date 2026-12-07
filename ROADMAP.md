@@ -358,17 +358,16 @@ review) before merge, not after.
   purpose: moire and pleat (the 0.15 ink ceiling), grain-field (the 0.035
   home-page hero cap) and contrail (its text-safe zone). Eight safe-zone
   descriptions were rewritten after measuring the new renders.
-- [ ] **Lacuna art direction on the 33-piece baseline (2026-12-05).** The
-  earlier PR #29 was based on the 18-piece catalogue and used a much heavier
-  stroke; it should be superseded rather than merged. This current-main pass
-  keeps its movable calm zone and two drifting wave sources, then retunes the
-  default, five presets, line density and contrast for the present gallery.
-  The left side remains text-safe, while the eye and broken sweep read at
-  thumbnail and 800×800 still sizes. All 14 controls are live; presets,
-  standalone fresh bake, 33-piece manifest and collection conformance pass.
-  Owner review of motion and the brighter 1.25 px default stroke remains the
-  acceptance gate. The generated stills archive on runners without `zip`
-  depends on portable build PR #36.
+- **Catalog review baseline (2026-12-05).** All 33 committed defaults were
+  compared at gallery card size in `docs/reviews/2026-12-05-catalog.md`.
+  The five preset sheets and ink measurements record the collection before
+  the Lacuna and Contour Grid changes.
+- [x] **Lacuna art direction on the 33-piece baseline.** PR #37 keeps the
+  movable calm zone and two drifting wave sources and retunes the defaults
+  and five presets. The left side stays clear for text. All 14 controls
+  and the collection and bake checks passed. Review the movement and the
+  1.25 px default stroke on the live piece. PR #36 provides the portable
+  stills archive build, and PR #38 rebuilds the pack with both pieces.
 
 ## Phase 5 — Packaging
 
