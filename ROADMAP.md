@@ -443,6 +443,10 @@ review) before merge, not after.
     and 300 s: 0.208, 0.164, 0.213), because the later tiers of the network
     switch on and a different face turns into view; for the same reason the
     piece does not loop.
+  - **Space exploration studies (2026-12-07).** Borrowed Velocity is a
+    candidate seventh gallery piece, with a bank of open flyby trajectories
+    and light that runs along each pass. Rift Survey is a separate playable
+    trial of a terrain scan. See the [review and captures](docs/reviews/2026-12-07-space/README.md).
 - **Next series, in order: Old Roads, Weather, Deep sea.** The owner's
   pick (2026-10-15), each run the way the space series was: concepts and
   names checked against the private avoid-list first, a throwaway sketch
@@ -502,7 +506,7 @@ review) before merge, not after.
 Every row is **generated**, not hand-recorded. Run `npm run collection-metrics`
 and paste its output here verbatim; it prints this exact table, already
 sorted by ink. Rebuild thumbnails (`npm run build`) first, because it
-measures the committed PNGs. Refreshed 2026-10-20, after signal-sphere.
+measures the committed PNGs. Borrowed Velocity was measured on 2026-12-07.
 
 **Hue is no longer a useful column, and that's success, not a gap.** Every
 piece now reports hue 240 — that's not a real colour, it's the ground's own
@@ -542,6 +546,7 @@ Ink, not hue, is now the axis that tells pieces apart.
 | 240 | 0.03 | 0.00 | 0.138 | `dust-lane` |
 | 240 | 0.13 | 0.00 | 0.139 | `dark-nebula` |
 | 240 | 0.12 | 0.00 | 0.140 | `signal-sphere` |
+| 240 | 0.13 | 0.00 | 0.131 | `borrowed-velocity` |
 | 240 | 0.08 | 0.00 | 0.141 | `moire` |
 | 240 | 0.05 | 0.00 | 0.142 | `terminator` |
 

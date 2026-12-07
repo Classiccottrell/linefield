@@ -298,3 +298,12 @@ A very large night planet filling the bottom-right corner in stipple: its city l
 - **Text-safe zone:** the open sky, upper left
 - **Anchor:** the growth front on the upper-left limb, brightest where it meets the bottom edge
 - **Controls:** Scale, Speed, Stroke, Opacity, Saturation, Color Mode, Color A, Color B, Hue, Hue B, Invert, Glow, Angle, Motion, Phase, Density, Side, Land, Lights, Body, Stars, Nebula
+
+## Borrowed Velocity
+
+A bank of spacecraft trajectories sweeps past the night side of a planet. Light travels inward along the tracks and breaks out through the bend on the far limb.
+
+- **Tags:** celestial, kinetic, lines
+- **Text-safe zone:** left quarter below the inbound tracks
+- **Anchor:** the illuminated bend just off the right limb
+- **Controls:** Scale, Speed, Stroke, Opacity, Saturation, Color Mode, Color A, Color B, Hue, Hue B, Invert, Glow, Angle, Motion, Phase, Density, Deflection
