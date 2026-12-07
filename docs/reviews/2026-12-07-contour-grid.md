@@ -16,5 +16,11 @@ keep neighboring contours coherent.
 The full gallery build generated all 33 assets on the review runner. The
 commit retains the new Contour Grid assets and uses the original image
 bytes for the other pieces. The archive passed validation with 33 entries.
-The full collection passed the ink and saturation check. Owner motion
-review is pending.
+All 33 pieces passed the ink and saturation, fresh bake, committed
+offline bake and exact Source download checks. The audit measured a
+visible effect for all 15 Contour Grid controls, including Relief. The
+interaction run measured 7.472% frame change for Contour Grid. Owner
+motion review is pending.
+
+The Lacuna and Contour Grid drafts both update `stills.zip`. Rebuild
+the archive from the accepted stills when combining the two changes.
