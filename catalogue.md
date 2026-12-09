@@ -316,3 +316,12 @@ A moving scan descends a fractured canyon wall, crosses a narrow floor and climb
 - **Text-safe zone:** the upper left sky
 - **Anchor:** the bright transverse slice through the canyon
 - **Controls:** Scale, Speed, Stroke, Opacity, Saturation, Color Mode, Color A, Color B, Hue, Hue B, Invert, Glow, Angle, Motion, Phase, Density, Scan
+
+## Docking Approach
+
+A vessel approaches an illuminated berth through a succession of open station trusses.
+
+- **Tags:** celestial, kinetic, lines
+- **Text-safe zone:** the left margin outside the gantry
+- **Anchor:** the rectangular berth beyond the foreground trusses
+- **Controls:** Scale, Speed, Stroke, Opacity, Saturation, Color Mode, Color A, Color B, Hue, Hue B, Invert, Glow, Angle, Motion, Phase, Density, Approach

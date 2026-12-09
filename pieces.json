@@ -325,5 +325,20 @@
     "saturation": 0,
     "safeZone": "the upper left sky",
     "anchor": "the bright transverse slice through the canyon"
+  },
+  {
+    "slug": "docking-approach",
+    "title": "Docking Approach",
+    "blurb": "A vessel approaches an illuminated berth through a succession of open station trusses.",
+    "tags": [
+      "celestial",
+      "kinetic",
+      "lines"
+    ],
+    "hue": 208,
+    "hueB": 36,
+    "saturation": 0,
+    "safeZone": "the left margin outside the gantry",
+    "anchor": "the rectangular berth beyond the foreground trusses"
   }
 ]
