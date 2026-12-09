@@ -307,3 +307,12 @@ A bank of spacecraft trajectories sweeps past the night side of a planet. Light 
 - **Text-safe zone:** left quarter below the inbound tracks
 - **Anchor:** the illuminated bend just off the right limb
 - **Controls:** Scale, Speed, Stroke, Opacity, Saturation, Color Mode, Color A, Color B, Hue, Hue B, Invert, Glow, Angle, Motion, Phase, Density, Deflection
+
+## Rift Survey
+
+A moving scan descends a fractured canyon wall, crosses a narrow floor and climbs the far rim.
+
+- **Tags:** celestial, kinetic, lines
+- **Text-safe zone:** the upper left sky
+- **Anchor:** the bright transverse slice through the canyon
+- **Controls:** Scale, Speed, Stroke, Opacity, Saturation, Color Mode, Color A, Color B, Hue, Hue B, Invert, Glow, Angle, Motion, Phase, Density, Scan

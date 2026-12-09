@@ -1,0 +1,185 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>linefield — rift survey</title>
+<style>
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #0a0a0d; }
+  canvas { display: block; width: 100vw; height: 100vh; }
+  .lf-export-row { position: fixed; top: 12px; right: 12px; display: flex; gap: 6px; z-index: 9999; }
+  .lf-export-row button { background: #222; color: #eee; border: 1px solid #444; border-radius: 4px;
+    padding: 4px 8px; font: 11px -apple-system, sans-serif; cursor: pointer; }
+</style>
+</head>
+<body>
+<canvas id="canvas" aria-label="A moving scan descends a fractured canyon wall, crosses a narrow floor and climbs the far rim."></canvas>
+<div class="lf-export-row" data-lf-panel>
+  <button id="btn-baked">Baked HTML</button>
+  <button id="btn-source">Source</button>
+  <button id="btn-png-2x">PNG 2x</button>
+  <button id="btn-png-4x">PNG 4x</button>
+  <button id="btn-svg">SVG</button>
+  <button id="btn-prompt">Copy AI Prompt</button>
+</div>
+<script type="module">
+  import { createControlPanel } from '../../shared/controls.js';
+  import { createLoop } from '../../shared/anim.js';
+  import { hslToRgb, paletteHsl } from '../../shared/color.js';
+  import { exportPng, exportSvg, bakeHtml, exportSource, describeForAI } from '../../shared/export.js';
+
+  const PIECE_ID = 'rift-survey';
+  const canvas = document.querySelector('#canvas');
+  const ctx = canvas.getContext('2d');
+  const still = matchMedia('(prefers-reduced-motion: reduce)');
+  const PRESETS = {
+    whisper: { scale: 0.76, density: 0.62, opacity: 0.74, scan: 0.18 },
+    ink: { scale: 1.26, density: 1.15, stroke: 1.24, angle: 347, scan: 0.75 },
+    neon: { colorMode: 'gradient', saturation: 0.87, colorA: '#2288ff', colorB: '#ffa431', glow: 1.2, scan: 0.58 },
+    drift: { angle: 19, scale: 0.94, speed: 0.42, motion: 1.7, scan: 0.3 },
+    dense: { density: 1.72, scale: 1.39, angle: 7, stroke: 0.88, scan: 0.84 },
+  };
+  const baked = window.__LF_BAKED_VALUES__;
+  let redraw = 0;
+  const panel = baked ? null : createControlPanel({
+    pieceId: PIECE_ID, presets: PRESETS,
+    defaults: { hue: 208, hueB: 36, saturation: 0, colorMode: 'gradient', colorA: '#2288ff', colorB: '#ffa431' },
+    extraControls: [{ name: 'scan', label: 'Scan', type: 'range', min: 0, max: 1, step: 0.01, default: 0.47 }],
+    onChange: () => {
+      if (!still.matches) return;
+      cancelAnimationFrame(redraw);
+      redraw = requestAnimationFrame(() => drawFrame(0, panel.values));
+    },
+  });
+  const values = baked || panel.values;
+  let paths = [];
+  const TAU = 2 * Math.PI;
+  const wrap = n => n - Math.floor(n);
+
+  function drawFrame(elapsed, v) {
+    const w = canvas.width, h = canvas.height;
+    const bg = v.invert ? '#f2f2f4' : '#0a0a0d';
+    ctx.fillStyle = bg;
+    ctx.fillRect(0, 0, w, h);
+    paths = [];
+    if (!v.opacity) return;
+    const scale = Math.min(w, h * 1.42) * (0.23 + 0.12 * v.scale);
+    const spin = v.angle * Math.PI / 180;
+    const cos = Math.cos(spin), sin = Math.sin(spin);
+    const project = (x, y) => [w * (w < h ? 0.51 : 0.57) + (x*cos-y*sin)*scale,
+      h * 0.51 + (x*sin+y*cos)*scale];
+    const palette = Array.from({length: 16}, (_, i) => {
+      const {h, s} = paletteHsl(v, i / 15);
+      const [r,g,b] = hslToRgb(h,s,v.invert ? 0.11 : 0.85 - 0.23 * v.saturation);
+      return 'rgb(' + r + ',' + g + ',' + b + ')';
+    });
+    function line(points, alpha, tone, weight = 1) {
+      if (points.length < 2 || alpha < 0.006) return;
+      ctx.strokeStyle = palette[Math.min(15,Math.max(0,Math.round(tone * 15)))];
+      ctx.lineWidth = (0.44 + 0.48 * v.stroke) * weight;
+      ctx.beginPath();
+      ctx.moveTo(...points[0]);
+      for (let i = 1; i < points.length; i++) ctx.lineTo(...points[i]);
+      if (v.glow && alpha > 0.34) {
+        ctx.globalAlpha = alpha * v.opacity * 0.17 * v.glow;
+        ctx.lineWidth += v.glow * 2.2;
+        ctx.stroke();
+        ctx.lineWidth = (0.44 + 0.48 * v.stroke) * weight;
+      }
+      ctx.globalAlpha = Math.min(1, alpha * v.opacity);
+      ctx.stroke();
+      ctx.globalAlpha = 1;
+      paths.push(points);
+    }
+    // Each line is a transverse elevation profile. Perspective separates the
+    // successive cuts, exposing a narrow bed between two asymmetric scarps.
+    const travel = wrap(v.scan * 0.88 + v.phase * 0.33 + elapsed * v.speed / 20);
+    const scanner = (travel * 2 - 1) * 1.28;
+    const sway = Math.sin(TAU * travel) * 0.042 * v.motion;
+    function section(u, t) {
+      const bend = 0.18 * Math.sin(3.8 * u) + 0.067 * Math.sin(9.7 * u);
+      const stone = 0.55 * Math.sin(19*u + 8*t) + 0.45 * Math.sin(31*u - 13*t);
+      const d = t - bend;
+      const bank = Math.min(1, Math.max(0,(Math.abs(d) - 0.085)/(d < 0 ? 0.26 : 0.42)));
+      const rise = bank * bank * (3 - 2 * bank);
+      const z = -0.31 + 0.48 * rise + stone * (0.014 + 0.036 * rise)
+        + 0.10 * rise * Math.sin(u*4.1 + t*3.5) + (d < 0 ? 0.06 * rise : 0);
+      return project(1.2*u + 0.37*t, (-0.33+sway)*u + 0.57*t - z*0.68);
+    }
+    const count = Math.round(39 + v.density * 41);
+    for (let i = 0; i <= count; i++) {
+      const u = i / count * 2 - 1;
+      const beam = Math.exp(-(((u - scanner)/0.082)**2));
+      const edge = 1 - Math.abs(u)**6;
+      const bend = 0.18*Math.sin(3.8*u) + 0.067*Math.sin(9.7*u);
+      const segments = [[-0.92,bend-0.34,0.17],[bend-0.34,bend-0.09,0.52],
+        [bend-0.09,bend+0.09,0.09 + 0.84*beam],[bend+0.09,bend+0.51,0.19],[bend+0.51,0.90,0.12]];
+      for (const [a,b,light] of segments) {
+        const points = Array.from({length: 13}, (_, j) => section(u, a+(b-a)*j/12));
+        line(points, edge*(light*(0.73+0.27*Math.cos(18*u)) + beam*0.68), i/count, 0.79+beam*0.88);
+      }
+    }
+    if (Math.abs(scanner) < 0.99) {
+      const profile=Array.from({length:87},(_,j)=>section(scanner,-0.89+1.78*j/86));
+      const power=1-Math.abs(scanner)**8;
+      line(profile,0.23*power,0.77,4.1);
+      line(profile,0.96*power,0.82,1.65);
+    }
+    // Short returns across the exposed walls describe fault terraces.
+    for (let terrace=0; terrace<7; terrace++) {
+      for (let shard=0; shard<11; shard++) {
+        const start=-0.98+shard*0.184+0.026*Math.sin(shard+3*terrace);
+        const length=0.072+0.052*(1+Math.sin(shard*7.3+terrace));
+        const points=Array.from({length:10},(_,j)=>{
+          const u=start+length*j/9;
+          const center=0.18*Math.sin(3.8*u)+0.067*Math.sin(9.7*u);
+          return section(u,center-0.105-terrace*0.027+0.008*Math.sin(u*22+terrace));
+        });
+        line(points,0.17+0.26*Math.exp(-(((start-scanner)/0.24)**2)),0.64,0.72);
+      }
+    }
+    // Discontinuous longitudinal traces pick out the fractured lips and
+    // sediment shelves. The deep centerline only registers under the scanner.
+    for (let k=0; k<10; k++) {
+      const offset = k<5 ? -0.33-k*0.021 : 0.44+(k-5)*0.023;
+      for (let run=0;run<5;run++) {
+        const a=-0.97+0.39*run+0.028*Math.sin(k+run);
+        const points=Array.from({length:27},(_,n)=>{
+          const u=a+0.35*n/26;
+          return section(u,offset+0.18*Math.sin(3.8*u)+0.067*Math.sin(9.7*u));
+        });
+        line(points, k===0 || k===5 ? 0.74 : 0.17, run/4, 0.78);
+      }
+    }
+
+  }
+
+  const loop = createLoop({ onFrame: (_dt, elapsed) => drawFrame(elapsed, values) });
+  function resize() {
+    canvas.width = innerWidth;
+    canvas.height = innerHeight;
+    drawFrame(0, values);
+  }
+  function syncMotion() {
+    if (still.matches) { loop.stop(); drawFrame(0, values); }
+    else loop.start();
+  }
+  window.addEventListener('resize', resize);
+  still.addEventListener('change', syncMotion);
+  resize();
+  syncMotion();
+  document.getElementById('btn-png-2x')?.addEventListener('click', () => exportPng(canvas, { multiplier: 2 }));
+  document.getElementById('btn-png-4x')?.addEventListener('click', () => exportPng(canvas, { multiplier: 4 }));
+  document.getElementById('btn-svg')?.addEventListener('click', () => exportSvg(paths, { width: canvas.width, height: canvas.height }));
+  document.getElementById('btn-baked')?.addEventListener('click', () => {
+    bakeHtml({ sourceHtml: document.documentElement.outerHTML, values: panel.values }).catch((error) => console.error('bakeHtml failed', error));
+  });
+  document.getElementById('btn-source')?.addEventListener('click', () => {
+    exportSource().catch((error) => console.error('exportSource failed', error));
+  });
+  document.getElementById('btn-prompt')?.addEventListener('click', () => {
+    describeForAI({ pieceName: PIECE_ID, values: panel.values });
+  });
+</script>
+</body>
+</html>

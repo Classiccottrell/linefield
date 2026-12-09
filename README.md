@@ -201,6 +201,7 @@ tooling" below and CONTRIBUTING.md.
 - `high-pass` — a jagged peak in cross-section, the wind tearing a plume of spindrift off its crest that sags into the lee and frays downwind in clumps
 - `old-road` — a pale track winding toward the viewer over dark moonlit moorland in fine stipple, dropping out of sight behind each rise and coming back in fragments toward the horizon on a slow walk up the road
 - `signal-sphere` — a very large night planet filling the bottom-right corner in stipple, its city lights and links drawing themselves along the edge that rolls into view and growing denser the longer you watch, under a shimmering airglow limb and a deep-space sky
+- `rift-survey` — A moving scan descends a fractured canyon wall, crosses a narrow floor and climbs the far rim.
 
 Every piece shares 14 visual controls (scale, speed, stroke, opacity,
 saturation, color mode, color A, color B, glow, angle, motion, phase,

@@ -27,7 +27,7 @@
   {
     "id": "space",
     "title": "Space",
-    "slugs": ["magnetosphere", "dust-lane", "tidal-bridge", "terminator", "dark-nebula", "signal-sphere", "borrowed-velocity"]
+    "slugs": ["borrowed-velocity", "rift-survey", "terminator", "dust-lane", "magnetosphere", "dark-nebula", "tidal-bridge", "signal-sphere"]
   },
   {
     "id": "old-roads",

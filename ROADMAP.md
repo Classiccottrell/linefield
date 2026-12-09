@@ -12,6 +12,10 @@ work it describes. Work goes one named chunk at a time (see
 
 ---
 
+## Space study in review
+
+Rift Survey adds a playable Space composition. A moving scan descends a fractured canyon wall, crosses a narrow floor and climbs the far rim.
+
 ## The reference, and the line we don't cross
 
 This roadmap measures linefield against an external reference collection,
@@ -538,6 +542,7 @@ Ink, not hue, is now the axis that tells pieces apart.
 | 240 | 0.12 | 0.00 | 0.116 | `driftwork` |
 | 240 | 0.05 | 0.00 | 0.118 | `pleat` |
 | 240 | 0.08 | 0.00 | 0.118 | `cipher-bloom` |
+| 240 | 0.11 | 0.00 | 0.119 | `rift-survey` |
 | 240 | 0.08 | 0.00 | 0.135 | `infall` |
 | 240 | 0.06 | 0.00 | 0.136 | `longwave` |
 | 240 | 0.10 | 0.00 | 0.136 | `tidal-bridge` |
