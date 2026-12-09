@@ -20,7 +20,7 @@ work it describes. Work goes one named chunk at a time (see
 
 ### December 9 review build
 
-Borrowed Velocity, Rift Survey and Docking Approach now have editable source, a standalone HTML download, thumbnail, square still and five presets. Open the Space collection to compare them side by side. The gallery puts the three new works first. The older six remain available. Compare the rendered artwork on your hardware before choosing the release.
+Borrowed Velocity, Rift Survey and Docking Approach now have editable source, a standalone HTML download, thumbnail, square still and five presets. Open the Space collection to compare them side by side. The gallery puts the three new works first. The older six remain available. The release also revises the wheel tracks in Old Road, ground lighting in Beacons, the illuminated fold in Wireframe Lattice and the crescent on Globe. The 36 gallery thumbnails total 408,216 bytes in WebP. The PNG fallbacks total 2,146,311 bytes. [Nine-piece collection and before/after sheets](docs/reviews/2026-12-09-space/README.md)
 
 ### Build order
 
@@ -546,36 +546,39 @@ Ink, not hue, is now the axis that tells pieces apart.
 | 240 | 0.13 | 0.00 | 0.006 | `rainfall` |
 | 240 | 0.13 | 0.00 | 0.029 | `grain-field` |
 | 240 | 0.03 | 0.00 | 0.036 | `beacons` |
-| 240 | 0.12 | 0.00 | 0.037 | `lacuna` |
 | 240 | 0.11 | 0.00 | 0.047 | `contrail` |
 | 240 | 0.06 | 0.00 | 0.052 | `old-road` |
 | 240 | 0.05 | 0.00 | 0.056 | `mooring` |
 | 240 | 0.03 | 0.00 | 0.059 | `dune` |
 | 240 | 0.05 | 0.00 | 0.064 | `relay` |
-| 240 | 0.12 | 0.00 | 0.099 | `contour-grid` |
 | 240 | 0.06 | 0.00 | 0.069 | `funnel` |
 | 240 | 0.04 | 0.00 | 0.071 | `swell` |
 | 240 | 0.06 | 0.00 | 0.083 | `bristle` |
 | 240 | 0.09 | 0.00 | 0.087 | `orbitals` |
 | 240 | 0.11 | 0.00 | 0.088 | `magnetosphere` |
 | 240 | 0.14 | 0.00 | 0.089 | `fracture` |
-| 240 | 0.13 | 0.00 | 0.093 | `wireframe-lattice` |
+| 240 | 0.11 | 0.00 | 0.093 | `wireframe-lattice` |
+| 240 | 0.12 | 0.00 | 0.099 | `contour-grid` |
 | 240 | 0.12 | 0.00 | 0.101 | `louvre` |
+| 240 | 0.06 | 0.00 | 0.102 | `lacuna` |
 | 240 | 0.09 | 0.00 | 0.108 | `flow-field` |
 | 240 | 0.13 | 0.00 | 0.109 | `high-pass` |
+| 240 | 0.14 | 0.00 | 0.111 | `globe` |
 | 240 | 0.12 | 0.00 | 0.116 | `driftwork` |
 | 240 | 0.05 | 0.00 | 0.118 | `pleat` |
 | 240 | 0.08 | 0.00 | 0.118 | `cipher-bloom` |
+| 240 | 0.11 | 0.00 | 0.118 | `rift-survey` |
 | 240 | 0.08 | 0.00 | 0.135 | `infall` |
 | 240 | 0.06 | 0.00 | 0.136 | `longwave` |
 | 240 | 0.10 | 0.00 | 0.136 | `tidal-bridge` |
-| 240 | 0.14 | 0.00 | 0.137 | `globe` |
 | 240 | 0.12 | 0.00 | 0.138 | `parallax` |
 | 240 | 0.03 | 0.00 | 0.138 | `dust-lane` |
 | 240 | 0.13 | 0.00 | 0.139 | `dark-nebula` |
 | 240 | 0.12 | 0.00 | 0.140 | `signal-sphere` |
 | 240 | 0.08 | 0.00 | 0.141 | `moire` |
 | 240 | 0.05 | 0.00 | 0.142 | `terminator` |
+| 240 | 0.09 | 0.00 | 0.144 | `docking-approach` |
+| 240 | 0.13 | 0.00 | 0.150 | `borrowed-velocity` |
 
 **Sat (check)** is what `collection-check` gates on (chroma-floored; see
 Chunk 2.2), against the §1 ceiling of 0.06. It reads 0.00 for every piece:
