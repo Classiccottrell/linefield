@@ -1341,7 +1341,7 @@ function describeForAI({ pieceName, values }) {
 
     for (const star of stars) {
       const x = star.x * w, y = star.y * h;
-      if (Math.hypot(x - cx, y - cy) < unit * 0.56) continue;
+      if (Math.hypot(x - cx, y - cy) < unit * 0.61) continue;
       const radius = (0.34 + star.size * star.size * 0.8) * (0.66 + 0.34 * v.stroke);
       ctx.fillStyle = ink(star.y, 0.06 + 0.48 * star.light ** 4);
       ctx.beginPath();
@@ -1355,29 +1355,34 @@ function describeForAI({ pieceName, values }) {
     const rimGradient = ctx.createLinearGradient(cx - 0.55 * unit, cy + 0.3 * unit, cx + 0.62 * unit, cy - 0.28 * unit);
     rimGradient.addColorStop(0, ink(0.1, 0));
     rimGradient.addColorStop(0.58, ink(0.1, 0.012));
-    rimGradient.addColorStop(0.88, ink(0.32, 0.018));
-    rimGradient.addColorStop(1, ink(0.7, 0.07));
+    rimGradient.addColorStop(0.88, ink(0.32, 0.045));
+    rimGradient.addColorStop(1, ink(0.7, 0.18));
     ctx.fillStyle = rimGradient;
     ctx.beginPath();
-    ctx.arc(cx, cy, unit * 0.56, 0, TAU);
+    ctx.arc(cx, cy, unit * 0.61, 0, TAU);
     ctx.fill();
 
     ctx.globalCompositeOperation = v.invert ? 'source-over' : 'lighter';
-    for (let k = 0; k < 9; k++) {
-      const r = (0.539 + k * 0.0063) * unit;
-      const rim = Array.from({ length: 44 }, (_, i) => {
-        const a = spin - 0.93 + i / 43 * 1.73;
-        return [cx + r * Math.cos(a), cy + r * Math.sin(a)];
-      });
-      const [x0, y0] = rim[0];
-      const [x1, y1] = rim[rim.length - 1];
-      const faint = ctx.createLinearGradient(x0, y0, x1, y1);
-      faint.addColorStop(0, ink(0.05, 0));
-      faint.addColorStop(0.36, ink(0.36, k === 3 ? 0.84 : 0.18 - k * 0.013));
-      faint.addColorStop(0.72, ink(0.66, 0.06));
-      faint.addColorStop(1, ink(0.75, 0));
-      ctx.strokeStyle = faint;
-      ctx.lineWidth = lineWidth;
+    // Nested terminator arcs tighten toward the horns. Short broken contours
+    // on the lit side let the planet read at card size without outlining a disc.
+    for (let k = 0; k < 31; k++) {
+      const depth = k / 30;
+      const rim = [];
+      for (let j = 0; j <= 78; j++) {
+        const angle = -2.16 + (j / 78) * 3.53;
+        const light = Math.max(0, Math.cos(angle + 0.35));
+        const terrain = depth * 0.009 * Math.sin(19 * angle + 6 * depth) * Math.sin(33 * angle - depth);
+        const radius = 0.61 - depth * 0.12 * light ** 1.9 + terrain;
+        rim.push(project(radius * Math.cos(angle), radius * Math.sin(angle)));
+      }
+      const wash = ctx.createLinearGradient(...rim[0], ...rim[rim.length - 1]);
+      const brightness = k < 2 ? 0.96 : (0.015 + 0.57 * (1 - depth) ** 2) * (0.75 + 0.25 * Math.cos(k));
+      wash.addColorStop(0, ink(0.2, 0));
+      wash.addColorStop(0.28, ink(0.33, brightness * 0.55));
+      wash.addColorStop(0.57, ink(0.6, brightness));
+      wash.addColorStop(1, ink(0.8, 0));
+      ctx.strokeStyle = wash;
+      ctx.lineWidth = lineWidth * (k < 2 ? 2.6 : 0.98);
       strokePath(ctx, rim);
       paths.push(rim);
     }
@@ -1388,7 +1393,7 @@ function describeForAI({ pieceName, values }) {
     for (let i = count - 1; i >= 0; i--) {
       const f = i / (count - 1);
       const gap = f ** 1.23 + Math.sin(f * TAU * 3) * 0.021;
-      const periapsis = 0.64 + 0.63 * gap;
+      const periapsis = 0.67 + 0.68 * gap;
       const eccentricity = 1.12 + (1 - v.deflection) * 1.05 + f * 0.22;
       const limit = Math.acos(-1 / eccentricity);
       const inbound = limit - 0.26 - 0.096 * f;
@@ -1400,7 +1405,8 @@ function describeForAI({ pieceName, values }) {
         const r = periapsis * (1 + eccentricity) / (1 + eccentricity * Math.cos(theta));
         const x = r * Math.cos(theta);
         const bend = Math.sin(theta * 1.85 + f * 6) * 0.022 * Math.sin(t * Math.PI);
-        points.push(project(x, 0.58 * r * Math.sin(theta) + f * 0.20 + bend));
+        const departure = Math.max(0, t - 0.55) ** 2 * (f - 0.24) * (2.4 + v.deflection);
+        points.push(project(x + departure, 0.60 * r * Math.sin(theta) + f * 0.20 + bend));
       }
 
       const [ax, ay] = points[0];
@@ -1437,7 +1443,7 @@ function describeForAI({ pieceName, values }) {
 
   function drawFrame(elapsed, v) {
     const look = [canvas.width, canvas.height, v.scale, v.angle, v.deflection, v.density,
-      v.stroke, v.opacity, v.invert, v.colorMode, v.hue, v.hueB, v.saturation].join('|');
+      v.stroke, v.opacity, v.invert, v.colorMode, v.colorA, v.colorB, v.hue, v.hueB, v.saturation].join('|');
     if (look !== cachedLook) {
       drawNavigationSheet(v);
       cachedLook = look;
@@ -1462,13 +1468,16 @@ function describeForAI({ pieceName, values }) {
       // before it wraps, so entry and exit never flash on a loop boundary.
       const travel = wrap(phase + f * 0.38 + Math.sin(index * 12.72) * 0.10);
       const time = travel ** 0.76;
-      const head = Math.min(SAMPLES - 1, Math.max(1, Math.round(time * SAMPLES)));
+      const sample = Math.min(SAMPLES - 0.001, time * SAMPLES);
+      const head = Math.floor(sample);
+      const k = sample - head;
+      const tip = points[head].map((v, axis) => v + k * (points[head + 1][axis] - v));
       const tail = Math.max(0, head - 8 - Math.round(f * 5));
       const strength = (Math.sin(travel * Math.PI) ** 0.65) * (0.93 - 0.28 * f);
-      const tracer = ctx.createLinearGradient(...points[tail], ...points[head]);
+      const tracer = ctx.createLinearGradient(...points[tail], ...tip);
       tracer.addColorStop(0, ink(f, 0));
       tracer.addColorStop(1, ink(f * 0.55 + 0.25, strength));
-      const tailPoints = points.slice(tail, head + 1);
+      const tailPoints = [...points.slice(tail, head + 1), tip];
       if (v.glow > 0) {
         ctx.strokeStyle = ink(f, strength * 0.12 * v.glow);
         ctx.lineWidth = lineWidth + 2.3 * v.glow;
@@ -1478,8 +1487,8 @@ function describeForAI({ pieceName, values }) {
       ctx.lineWidth = lineWidth * 1.35;
       strokePath(ctx, tailPoints);
       ctx.fillStyle = ink(f, strength);
-      const [x, y] = points[head];
-      const r = lineWidth * (1.1 + 0.3 * (1 - f));
+      const [x, y] = tip;
+      const r = lineWidth * (1.6 + 1.2 * (1 - f));
       ctx.beginPath();
       ctx.arc(x, y, r, 0, TAU);
       ctx.fill();

@@ -30,3 +30,7 @@ available here as a separate composition for visual review.
 
 The working names still need checking against the maintainer's private
 reference list, which wasn't available in this checkout.
+
+## December 9 flyby revision
+
+A lit crescent gives the planet a visible edge at gallery size. The outgoing lanes fan apart and each craft now moves continuously between path samples. Deflection changes the turn. Open the updated offline piece above. The original [collection sheet](space-collection.png) records the earlier study.
