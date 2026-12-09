@@ -298,3 +298,12 @@ A very large night planet filling the bottom-right corner in stipple: its city l
 - **Text-safe zone:** the open sky, upper left
 - **Anchor:** the growth front on the upper-left limb, brightest where it meets the bottom edge
 - **Controls:** Scale, Speed, Stroke, Opacity, Saturation, Color Mode, Color A, Color B, Hue, Hue B, Invert, Glow, Angle, Motion, Phase, Density, Side, Land, Lights, Body, Stars, Nebula
+
+## Rift Survey
+
+A moving scan descends a fractured canyon wall, crosses a narrow floor and climbs the far rim.
+
+- **Tags:** celestial, kinetic, lines
+- **Text-safe zone:** the upper left sky
+- **Anchor:** the bright transverse slice through the canyon
+- **Controls:** Scale, Speed, Stroke, Opacity, Saturation, Color Mode, Color A, Color B, Hue, Hue B, Invert, Glow, Angle, Motion, Phase, Density, Scan

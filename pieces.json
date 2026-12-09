@@ -295,5 +295,20 @@
     "hue": 36, "hueB": 214, "saturation": 0,
     "safeZone": "the open sky, upper left",
     "anchor": "the growth front on the upper-left limb, brightest where it meets the bottom edge"
+  },
+  {
+    "slug": "rift-survey",
+    "title": "Rift Survey",
+    "blurb": "A moving scan descends a fractured canyon wall, crosses a narrow floor and climbs the far rim.",
+    "tags": [
+      "celestial",
+      "kinetic",
+      "lines"
+    ],
+    "hue": 208,
+    "hueB": 36,
+    "saturation": 0,
+    "safeZone": "the upper left sky",
+    "anchor": "the bright transverse slice through the canyon"
   }
 ]
