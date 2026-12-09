@@ -116,7 +116,7 @@
       const count = Math.round(39 + v.density * 41);
       for (let i = 0; i <= count; i++) {
         const u = i / count * 2 - 1;
-  
+
         const edge = 1 - Math.abs(u)**6;
         const bend = 0.18*Math.sin(3.8*u) + 0.067*Math.sin(9.7*u);
         const segments = [[-0.92,bend-0.34,0.17],[bend-0.34,bend-0.09,0.52],
