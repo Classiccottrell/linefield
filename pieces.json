@@ -295,5 +295,20 @@
     "hue": 36, "hueB": 214, "saturation": 0,
     "safeZone": "the open sky, upper left",
     "anchor": "the growth front on the upper-left limb, brightest where it meets the bottom edge"
+  },
+  {
+    "slug": "docking-approach",
+    "title": "Docking Approach",
+    "blurb": "A vessel approaches an illuminated berth through a succession of open station trusses.",
+    "tags": [
+      "celestial",
+      "kinetic",
+      "lines"
+    ],
+    "hue": 208,
+    "hueB": 36,
+    "saturation": 0,
+    "safeZone": "the left margin outside the gantry",
+    "anchor": "the rectangular berth beyond the foreground trusses"
   }
 ]

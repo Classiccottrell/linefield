@@ -298,3 +298,12 @@ A very large night planet filling the bottom-right corner in stipple: its city l
 - **Text-safe zone:** the open sky, upper left
 - **Anchor:** the growth front on the upper-left limb, brightest where it meets the bottom edge
 - **Controls:** Scale, Speed, Stroke, Opacity, Saturation, Color Mode, Color A, Color B, Hue, Hue B, Invert, Glow, Angle, Motion, Phase, Density, Side, Land, Lights, Body, Stars, Nebula
+
+## Docking Approach
+
+A vessel approaches an illuminated berth through a succession of open station trusses.
+
+- **Tags:** celestial, kinetic, lines
+- **Text-safe zone:** the left margin outside the gantry
+- **Anchor:** the rectangular berth beyond the foreground trusses
+- **Controls:** Scale, Speed, Stroke, Opacity, Saturation, Color Mode, Color A, Color B, Hue, Hue B, Invert, Glow, Angle, Motion, Phase, Density, Approach

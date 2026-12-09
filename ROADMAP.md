@@ -12,6 +12,10 @@ work it describes. Work goes one named chunk at a time (see
 
 ---
 
+## Space study in review
+
+Docking Approach adds a playable Space composition. A vessel approaches an illuminated berth through a succession of open station trusses.
+
 ## The reference, and the line we don't cross
 
 This roadmap measures linefield against an external reference collection,
@@ -514,13 +518,11 @@ Ink, not hue, is now the axis that tells pieces apart.
 | 240 | 0.13 | 0.00 | 0.006 | `rainfall` |
 | 240 | 0.13 | 0.00 | 0.029 | `grain-field` |
 | 240 | 0.03 | 0.00 | 0.036 | `beacons` |
-| 240 | 0.12 | 0.00 | 0.037 | `lacuna` |
 | 240 | 0.11 | 0.00 | 0.047 | `contrail` |
 | 240 | 0.06 | 0.00 | 0.052 | `old-road` |
 | 240 | 0.05 | 0.00 | 0.056 | `mooring` |
 | 240 | 0.03 | 0.00 | 0.059 | `dune` |
 | 240 | 0.05 | 0.00 | 0.064 | `relay` |
-| 240 | 0.12 | 0.00 | 0.099 | `contour-grid` |
 | 240 | 0.06 | 0.00 | 0.069 | `funnel` |
 | 240 | 0.04 | 0.00 | 0.071 | `swell` |
 | 240 | 0.06 | 0.00 | 0.083 | `bristle` |
@@ -528,7 +530,9 @@ Ink, not hue, is now the axis that tells pieces apart.
 | 240 | 0.11 | 0.00 | 0.088 | `magnetosphere` |
 | 240 | 0.14 | 0.00 | 0.089 | `fracture` |
 | 240 | 0.13 | 0.00 | 0.093 | `wireframe-lattice` |
+| 240 | 0.12 | 0.00 | 0.099 | `contour-grid` |
 | 240 | 0.12 | 0.00 | 0.101 | `louvre` |
+| 240 | 0.06 | 0.00 | 0.102 | `lacuna` |
 | 240 | 0.09 | 0.00 | 0.108 | `flow-field` |
 | 240 | 0.13 | 0.00 | 0.109 | `high-pass` |
 | 240 | 0.12 | 0.00 | 0.116 | `driftwork` |
@@ -544,6 +548,7 @@ Ink, not hue, is now the axis that tells pieces apart.
 | 240 | 0.12 | 0.00 | 0.140 | `signal-sphere` |
 | 240 | 0.08 | 0.00 | 0.141 | `moire` |
 | 240 | 0.05 | 0.00 | 0.142 | `terminator` |
+| 240 | 0.09 | 0.00 | 0.144 | `docking-approach` |
 
 **Sat (check)** is what `collection-check` gates on (chroma-floored; see
 Chunk 2.2), against the §1 ceiling of 0.06. It reads 0.00 for every piece:
