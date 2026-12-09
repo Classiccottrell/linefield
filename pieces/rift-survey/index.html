@@ -53,6 +53,10 @@
   });
   const values = baked || panel.values;
   let paths = [];
+  const ground = document.createElement('canvas');
+  let groundKey = '';
+  let groundPaths = [];
+  let sections = [];
   const TAU = 2 * Math.PI;
   const wrap = n => n - Math.floor(n);
 
@@ -94,8 +98,7 @@
     // Each line is a transverse elevation profile. Perspective separates the
     // successive cuts, exposing a narrow bed between two asymmetric scarps.
     const travel = wrap(v.scan * 0.88 + v.phase * 0.33 + elapsed * v.speed / 20);
-    const scanner = (travel * 2 - 1) * 1.28;
-    const sway = Math.sin(TAU * travel) * 0.042 * v.motion;
+    const scanner = (travel * 2 - 1) * (0.95 + 0.33 * v.motion);
     function section(u, t) {
       const bend = 0.18 * Math.sin(3.8 * u) + 0.067 * Math.sin(9.7 * u);
       const stone = 0.55 * Math.sin(19*u + 8*t) + 0.45 * Math.sin(31*u - 13*t);
@@ -104,52 +107,72 @@
       const rise = bank * bank * (3 - 2 * bank);
       const z = -0.31 + 0.48 * rise + stone * (0.014 + 0.036 * rise)
         + 0.10 * rise * Math.sin(u*4.1 + t*3.5) + (d < 0 ? 0.06 * rise : 0);
-      return project(1.2*u + 0.37*t, (-0.33+sway)*u + 0.57*t - z*0.68);
+      return project(1.2*u + 0.37*t, -0.33*u + 0.57*t - z*0.68);
     }
-    const count = Math.round(39 + v.density * 41);
-    for (let i = 0; i <= count; i++) {
-      const u = i / count * 2 - 1;
-      const beam = Math.exp(-(((u - scanner)/0.082)**2));
-      const edge = 1 - Math.abs(u)**6;
-      const bend = 0.18*Math.sin(3.8*u) + 0.067*Math.sin(9.7*u);
-      const segments = [[-0.92,bend-0.34,0.17],[bend-0.34,bend-0.09,0.52],
-        [bend-0.09,bend+0.09,0.09 + 0.84*beam],[bend+0.09,bend+0.51,0.19],[bend+0.51,0.90,0.12]];
-      for (const [a,b,light] of segments) {
-        const points = Array.from({length: 13}, (_, j) => section(u, a+(b-a)*j/12));
-        line(points, edge*(light*(0.73+0.27*Math.cos(18*u)) + beam*0.68), i/count, 0.79+beam*0.88);
+    const key = [w,h,v.scale,v.angle,v.stroke,v.opacity,v.density,v.glow,v.invert,
+      v.colorMode,v.colorA,v.colorB,v.hue,v.hueB,v.saturation].join('|');
+    if (key !== groundKey) {
+      sections = [];
+      const count = Math.round(39 + v.density * 41);
+      for (let i = 0; i <= count; i++) {
+        const u = i / count * 2 - 1;
+  
+        const edge = 1 - Math.abs(u)**6;
+        const bend = 0.18*Math.sin(3.8*u) + 0.067*Math.sin(9.7*u);
+        const segments = [[-0.92,bend-0.34,0.17],[bend-0.34,bend-0.09,0.52],
+          [bend-0.09,bend+0.09,0.09],[bend+0.09,bend+0.51,0.19],[bend+0.51,0.90,0.12]];
+        for (const [a,b,light] of segments) {
+          const points = Array.from({length: 13}, (_, j) => section(u, a+(b-a)*j/12));
+          line(points, edge*light*(0.73+0.27*Math.cos(18*u)), i/count, 0.79);
+          sections.push({u, points, edge, tone: i/count, floor: light === 0.09});
+        }
       }
+      // Short returns across the exposed walls describe fault terraces.
+      for (let terrace=0; terrace<7; terrace++) {
+        for (let shard=0; shard<11; shard++) {
+          const start=-0.98+shard*0.184+0.026*Math.sin(shard+3*terrace);
+          const length=0.072+0.052*(1+Math.sin(shard*7.3+terrace));
+          const points=Array.from({length:10},(_,j)=>{
+            const u=start+length*j/9;
+            const center=0.18*Math.sin(3.8*u)+0.067*Math.sin(9.7*u);
+            return section(u,center-0.105-terrace*0.027+0.008*Math.sin(u*22+terrace));
+          });
+          line(points,0.21,0.64,0.72);
+        }
+      }
+      // Discontinuous longitudinal traces pick out the fractured lips and
+      // sediment shelves. The deep centerline only registers under the scanner.
+      for (let k=0; k<10; k++) {
+        const offset = k<5 ? -0.33-k*0.021 : 0.44+(k-5)*0.023;
+        for (let run=0;run<5;run++) {
+          const a=-0.97+0.39*run+0.028*Math.sin(k+run);
+          const points=Array.from({length:27},(_,n)=>{
+            const u=a+0.35*n/26;
+            return section(u,offset+0.18*Math.sin(3.8*u)+0.067*Math.sin(9.7*u));
+          });
+          line(points, k===0 || k===5 ? 0.74 : 0.17, run/4, 0.78);
+        }
+      }
+      ground.width = w;
+      ground.height = h;
+      ground.getContext('2d').drawImage(canvas,0,0);
+      groundPaths = paths;
+      groundKey = key;
+    } else {
+      ctx.drawImage(ground,0,0);
+    }
+    paths = groundPaths.slice();
+    const beamWidth = 0.045 + v.motion * 0.037;
+    for (const slice of sections) {
+      if (Math.abs(slice.u-scanner) > beamWidth*2) continue;
+      const beam = Math.exp(-(((slice.u-scanner)/beamWidth)**2));
+      line(slice.points,slice.edge*beam*(slice.floor ? 1 : 0.66),slice.tone,0.79+beam*0.88);
     }
     if (Math.abs(scanner) < 0.99) {
       const profile=Array.from({length:87},(_,j)=>section(scanner,-0.89+1.78*j/86));
       const power=1-Math.abs(scanner)**8;
       line(profile,0.23*power,0.77,4.1);
       line(profile,0.96*power,0.82,1.65);
-    }
-    // Short returns across the exposed walls describe fault terraces.
-    for (let terrace=0; terrace<7; terrace++) {
-      for (let shard=0; shard<11; shard++) {
-        const start=-0.98+shard*0.184+0.026*Math.sin(shard+3*terrace);
-        const length=0.072+0.052*(1+Math.sin(shard*7.3+terrace));
-        const points=Array.from({length:10},(_,j)=>{
-          const u=start+length*j/9;
-          const center=0.18*Math.sin(3.8*u)+0.067*Math.sin(9.7*u);
-          return section(u,center-0.105-terrace*0.027+0.008*Math.sin(u*22+terrace));
-        });
-        line(points,0.17+0.26*Math.exp(-(((start-scanner)/0.24)**2)),0.64,0.72);
-      }
-    }
-    // Discontinuous longitudinal traces pick out the fractured lips and
-    // sediment shelves. The deep centerline only registers under the scanner.
-    for (let k=0; k<10; k++) {
-      const offset = k<5 ? -0.33-k*0.021 : 0.44+(k-5)*0.023;
-      for (let run=0;run<5;run++) {
-        const a=-0.97+0.39*run+0.028*Math.sin(k+run);
-        const points=Array.from({length:27},(_,n)=>{
-          const u=a+0.35*n/26;
-          return section(u,offset+0.18*Math.sin(3.8*u)+0.067*Math.sin(9.7*u));
-        });
-        line(points, k===0 || k===5 ? 0.74 : 0.17, run/4, 0.78);
-      }
     }
 
   }
