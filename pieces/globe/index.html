@@ -222,8 +222,8 @@
         const back = facing > 0 ? 0.5 : 1;
         // Toward the lit side the limb brightens; away from it the limb is
         // held down, since the slices' envelope already crowds there.
-        const lit = rim * rim;
-        weights.push(back * (0.3 * (1 - 0.6 * limb * (1 - rim)) + 0.7 * limb * limb * lit));
+        const lit = rim ** 3;
+        weights.push(back * (0.23 * (1 - 0.65 * limb * (1 - rim)) + 1.65 * limb ** 2 * lit));
       }
 
       const pts = camera.projectPath(model);
@@ -258,7 +258,7 @@
       const { h, s } = paletteHsl(values, f);
       const rgb = hslToRgb(h, s, light);
       for (let b = 0; b < BUCKETS; b++) {
-        const alpha = peak * polarFade * ((b + 0.5) / BUCKETS);
+        const alpha = peak * polarFade * ((b + 0.5) / BUCKETS) * (b === BUCKETS - 1 ? 1.72 : 1);
         if (values.glow > 0 && b >= BUCKETS - 3) {
           strokeRuns(buckets[b], alpha * values.glow * 0.3, lineWidth + values.glow * 2.2, rgb);
         }

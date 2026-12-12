@@ -1670,7 +1670,7 @@ function describeForAI({ pieceName, values }) {
       const ya = RY(x) + 0.5, yb = RY(x + 2) + 0.5;
       const ax = ox + m00 * x + m01 * ya, ay = oy + m10 * x + m11 * ya;
       const bx = ox + m00 * (x + 2) + m01 * yb, by = oy + m10 * (x + 2) + m11 * yb;
-      seg(view, ax, ay, bx, by, (0.11 + 0.5 * Math.min(1, light(x, RY(x)))) * 0.6 * e);
+      seg(view, ax, ay, bx, by, (0.13 + 0.83 * Math.min(1, light(x, RY(x)))) * 0.83 * e);
       if (line) { if (!line.length) line.push([ax, ay]); line.push([bx, by]); }
     }
     if (line && line.length > 1) out.lines.push(line);
@@ -1690,6 +1690,9 @@ function describeForAI({ pieceName, values }) {
     for (let fi = 0; fi < NF; fi++) {
       const I = If[fi]; if (I < 0.003) continue;
       const f = fires[fi], G = fireGeo[fi];
+      // Stone hearths give each signal a grounded point on the ridge, even
+      // between two crests in the fire sequence.
+      for (let j = -4; j <= 4; j++) dot(f.x + j * 1.45, RY(f.x) + 0.8 - Math.abs(j) * 0.13, (0.22 + 0.92 * Math.sqrt(I)) * (1 - Math.abs(j) / 5));
       const bw = 10 + 26 * I, ntE = 2 + 5 * I, nsE = Math.max(3, (12 + 38 * I) * view.dens), sqI = Math.sqrt(I);
       const br = TAU * t / BREATH - f.x / 240, lick = TAU * t / LICK_T;
       for (let k = 0; k < G.tongues.length; k++) {
