@@ -8,6 +8,7 @@
 // Usage:
 //   node tools/build.mjs               verify, then generate everything
 //   node tools/build.mjs --verify-only verify and stop
+//   node tools/build.mjs --webp-only   write thumbs/*.webp from the committed PNGs, rebuild the gallery
 
 import { readFileSync, readdirSync, writeFileSync, mkdirSync, existsSync, rmSync, utimesSync } from 'node:fs';
 import { join, dirname, extname } from 'node:path';
@@ -545,6 +546,22 @@ if (isMain) {
   if (process.argv.includes('--verify-only')) process.exit(0);
 
   const { chromium } = await import('playwright');
+  if (process.argv.includes('--webp-only')) {
+    // Writes thumbs/<slug>.webp from the committed PNGs and rebuilds the gallery, with no
+    // recapture: the quick way to add WebP twins to an existing set.
+    const browser = await chromium.launch();
+    try {
+      for (const p of manifest) {
+        const png = readFileSync(join(ROOT, 'thumbs', `${p.slug}.png`));
+        writeFileSync(join(ROOT, 'thumbs', `${p.slug}.webp`), await pngToWebp(browser, png));
+        console.log(`  webp: ${p.slug}`);
+      }
+    } finally {
+      await browser.close();
+    }
+    buildGallery(manifest);
+    process.exit(0);
+  }
   // LF_BUILD_PORT pins an explicit port (CI, or a human who wants a stable
   // URL); unset, the default 5799 is tried first and falls back to an
   // OS-assigned ephemeral port on collision (multiple agents sharing a
