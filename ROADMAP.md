@@ -12,6 +12,38 @@ work it describes. Work goes one named chunk at a time (see
 
 ---
 
+## Space collection release plan · 2026-12-09
+
+**Product promise.** A designer can choose an original moving composition for a page, recognize its subject at gallery size, tune the movement, and download that same look. Space is the first collection to prove it. The three proposed experiences take the viewer past a planet, across a surface, then inside a structure. Each needs its own camera position, rhythm and use of empty space.
+
+**Starting point.** Main at `8d567d2` has 33 pieces, six in Space. Terminator's crater rims are a useful reference for scale and lighting. Borrowed Velocity is a full gallery candidate on a draft branch. Rift Survey is a playable study there. The docking approach is a proposal. Compare all six published pieces and the two drafts side by side before changing their relative brightness. [Eight-frame sheet](https://github.com/Classiccottrell/linefield/blob/ff38f1c37e5a323be6d2a0c375b6c345f47ade90/docs/reviews/2026-12-07-space/space-collection.png) · [Playable study sources and previous checks](https://github.com/Classiccottrell/linefield/pull/39)
+
+### December 9 review build
+
+Borrowed Velocity, Rift Survey and Docking Approach now have editable source, a standalone HTML download, thumbnail, square still and five presets. Open the Space collection to compare them side by side. The gallery puts the three new works first. The older six remain available. The release also revises the wheel tracks in Old Road, ground lighting in Beacons, the illuminated fold in Wireframe Lattice and the crescent on Globe. The 36 gallery thumbnails total 408,216 bytes in WebP. The PNG fallbacks total 2,146,311 bytes. [Nine-piece collection and before/after sheets](docs/reviews/2026-12-09-space/README.md)
+
+### Build order
+
+This queue sets the next release priorities. The December 5 queue below records the wider backlog. Work through one named piece per implementation PR and apply the existing collection and export contract.
+
+| Order and dependency | Artistic and implementation work | What to look for |
+| --- | --- | --- |
+| 1 · Flyby, starts on #39 | Revise Borrowed Velocity. Give the dark planet a short crescent at closest approach, interrupt the tracks behind its limb, concentrate light at the bend, and vary the outbound direction of a few track heads. Keep the open left side useful for a headline. | In the default thumbnail, a viewer can point to the planet and trace the turn. At normal speed, the eye can follow one craft continuously around the bend. Deflection changes the route. Compare old and new at the same phase and crop, then place both beside Magnetosphere. |
+| 2 · Surface survey, after the flyby review | Take Rift Survey out of the review folder into a full piece. Draw a broken near rim, a distinct far wall and a narrow floor. Let the moving scan reveal depth as it crosses. Select a resting cross-section that still describes the trench. Wire Scan into the shared controls, five presets, reduced motion and exports. | Pause before, over and beyond the floor. The three frames show different information. Scrubbing forward and backward returns to the same cross-section. On a phone the rim and floor remain separated. Compare beside Contour Grid at thumbnail size. |
+| 3 · Docking approach, after the first two are reviewed together | Prototype a first-person approach through sparse foreground trusses toward an offset illuminated aperture. Use large, infrequent near passes, slow movement in the middle distance, and a stable destination. First build a short approach, arrival and seamless return. Choose the final title after the originality check. | Inspect three stills for near, middle and far depth. Play two loops and watch the aperture through the transition. The phone crop retains a destination. A reduced-motion frame reads as an architectural space. Promote to gallery, controls and exports once the prototype holds up beside the flyby and survey. |
+| 4 · Curate and present Space, after the pieces are accepted | Set the order of accepted works with the six published pieces. Choose useful entry frames, write short copy describing the actual motion, and verify the gallery opens directly into each pictured view. Build gallery thumbs, square stills, catalog, downloads and stills archive. | Show the full collection at its actual card size, each addition in a wide layout behind a real headline, and the same pieces on a narrow phone. Distinguish the flyby, scan and approach by their silhouette and motion with titles hidden. The published entry and downloaded file reproduce the selected look. |
+| 5 · Refine existing pieces, informed by the Space review | Return to Old Road and Beacons individually for route and beacon-chain readability. Then review Wireframe Lattice and Globe for one dominant fold or limb. Use the recent Lacuna and Contour Grid revisions as before/after examples. | Inspect each proposed change alongside its own collection and in the context where it ships. A viewer can trace the road or beacon sequence at card size, and tell the two volume studies apart. Keep evidence of any piece that already works and concentrate changes on the remaining weak frame. [Ranked catalog audit](docs/reviews/2026-12-05-catalog.md) |
+| 6 · Release the collection, after 4 | Review mobile navigation and WebP candidates against the final assets. Check keyboard, touch, pause, reduced motion, narrow crops, load size and sustained motion on a physical phone and desktop. Rebuild and test the shipping files with the full collection suite. | Start at the gallery, open each accepted Space piece, edit it, export it, then open the export offline. Recheck the deployed gallery and stills ZIP against the reviewed build. Record browser/device and frame times for both default and dense settings. Release can proceed independently of the follow-on catalog restorations in row 5. |
+
+### What each art review contains
+
+1. Lead with a playable file, a matched before/after for revised pieces, one full loop and a still at the intended rest frame. For new work compare with the two nearest neighbors in the collection. The question for a fresh viewer is what happened and where their eye went first.
+2. Show the real gallery card, a 1280 × 800 full composition and a 390 px phone layout. Put a headline in the declared safe area. Compare all five presets at the same seed and time. At least two should materially change the arrangement or movement a designer can use.
+3. Exercise the piece-specific control at minimum, default and maximum, then check reduced motion, focus and touch. Verify the fresh bake captures a user's edits, the gallery download opens offline with its defaults, and PNG/SVG preserve the intended framing. Follow the source and archive contracts in [CONTRIBUTING.md](CONTRIBUTING.md).
+4. Before release run build, verify, collection-check, test-current, test-bake-fresh, test-baked, test-source, test-interactions and audit-controls. Review the generated files in the PR. Carry the owner's visual decision and the evidence into the next piece. The two study names are provisional pending the project's private name check.
+
+The React Bits sample showed how a piece-specific control, distinct presets and a page-context preview can make an animation easier to judge. Here the primary controls govern a trajectory, a scan and an approach. Each should help the viewer understand a different event. After the independent releases, exercise the existing Forma pairing with the published `funnel` bake and shared pointer, pause and offline behavior. Keep the broader masking study in L2 for a later collection. [Reference observations](https://github.com/Classiccottrell/forma/blob/ba21707/app/reviews/2026-12-05-review.md) · [Forma roadmap](https://github.com/Classiccottrell/forma/blob/main/REACT_BITS_PRODUCTION_ROADMAP.md)
+
 ## The reference, and the line we don't cross
 
 This roadmap measures linefield against an external reference collection,
@@ -514,36 +546,39 @@ Ink, not hue, is now the axis that tells pieces apart.
 | 240 | 0.13 | 0.00 | 0.006 | `rainfall` |
 | 240 | 0.13 | 0.00 | 0.029 | `grain-field` |
 | 240 | 0.03 | 0.00 | 0.036 | `beacons` |
-| 240 | 0.12 | 0.00 | 0.037 | `lacuna` |
 | 240 | 0.11 | 0.00 | 0.047 | `contrail` |
 | 240 | 0.06 | 0.00 | 0.052 | `old-road` |
 | 240 | 0.05 | 0.00 | 0.056 | `mooring` |
 | 240 | 0.03 | 0.00 | 0.059 | `dune` |
 | 240 | 0.05 | 0.00 | 0.064 | `relay` |
-| 240 | 0.12 | 0.00 | 0.099 | `contour-grid` |
 | 240 | 0.06 | 0.00 | 0.069 | `funnel` |
 | 240 | 0.04 | 0.00 | 0.071 | `swell` |
 | 240 | 0.06 | 0.00 | 0.083 | `bristle` |
 | 240 | 0.09 | 0.00 | 0.087 | `orbitals` |
 | 240 | 0.11 | 0.00 | 0.088 | `magnetosphere` |
 | 240 | 0.14 | 0.00 | 0.089 | `fracture` |
-| 240 | 0.13 | 0.00 | 0.093 | `wireframe-lattice` |
+| 240 | 0.11 | 0.00 | 0.093 | `wireframe-lattice` |
+| 240 | 0.12 | 0.00 | 0.099 | `contour-grid` |
 | 240 | 0.12 | 0.00 | 0.101 | `louvre` |
+| 240 | 0.06 | 0.00 | 0.102 | `lacuna` |
 | 240 | 0.09 | 0.00 | 0.108 | `flow-field` |
 | 240 | 0.13 | 0.00 | 0.109 | `high-pass` |
+| 240 | 0.14 | 0.00 | 0.111 | `globe` |
 | 240 | 0.12 | 0.00 | 0.116 | `driftwork` |
 | 240 | 0.05 | 0.00 | 0.118 | `pleat` |
 | 240 | 0.08 | 0.00 | 0.118 | `cipher-bloom` |
+| 240 | 0.11 | 0.00 | 0.118 | `rift-survey` |
 | 240 | 0.08 | 0.00 | 0.135 | `infall` |
 | 240 | 0.06 | 0.00 | 0.136 | `longwave` |
 | 240 | 0.10 | 0.00 | 0.136 | `tidal-bridge` |
-| 240 | 0.14 | 0.00 | 0.137 | `globe` |
 | 240 | 0.12 | 0.00 | 0.138 | `parallax` |
 | 240 | 0.03 | 0.00 | 0.138 | `dust-lane` |
 | 240 | 0.13 | 0.00 | 0.139 | `dark-nebula` |
 | 240 | 0.12 | 0.00 | 0.140 | `signal-sphere` |
 | 240 | 0.08 | 0.00 | 0.141 | `moire` |
 | 240 | 0.05 | 0.00 | 0.142 | `terminator` |
+| 240 | 0.09 | 0.00 | 0.144 | `docking-approach` |
+| 240 | 0.13 | 0.00 | 0.150 | `borrowed-velocity` |
 
 **Sat (check)** is what `collection-check` gates on (chroma-floored; see
 Chunk 2.2), against the §1 ceiling of 0.06. It reads 0.00 for every piece:
