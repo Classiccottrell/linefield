@@ -299,6 +299,15 @@ A very large night planet filling the bottom-right corner in stipple: its city l
 - **Anchor:** the growth front on the upper-left limb, brightest where it meets the bottom edge
 - **Controls:** Scale, Speed, Stroke, Opacity, Saturation, Color Mode, Color A, Color B, Hue, Hue B, Invert, Glow, Angle, Motion, Phase, Density, Side, Land, Lights, Body, Stars, Nebula
 
+## Borrowed Velocity
+
+A bank of spacecraft trajectories sweeps past the night side of a planet. Light travels inward along the tracks and breaks out through the bend on the far limb.
+
+- **Tags:** celestial, kinetic, lines
+- **Text-safe zone:** left quarter below the inbound tracks
+- **Anchor:** the illuminated bend just off the right limb
+- **Controls:** Scale, Speed, Stroke, Opacity, Saturation, Color Mode, Color A, Color B, Hue, Hue B, Invert, Glow, Angle, Motion, Phase, Density, Deflection
+
 ## Rift Survey
 
 A moving scan descends a fractured canyon wall, crosses a narrow floor and climbs the far rim.
@@ -307,3 +316,12 @@ A moving scan descends a fractured canyon wall, crosses a narrow floor and climb
 - **Text-safe zone:** the upper left sky
 - **Anchor:** the bright transverse slice through the canyon
 - **Controls:** Scale, Speed, Stroke, Opacity, Saturation, Color Mode, Color A, Color B, Hue, Hue B, Invert, Glow, Angle, Motion, Phase, Density, Scan
+
+## Docking Approach
+
+A vessel approaches an illuminated berth through a succession of open station trusses.
+
+- **Tags:** celestial, kinetic, lines
+- **Text-safe zone:** the left margin outside the gantry
+- **Anchor:** the rectangular berth beyond the foreground trusses
+- **Controls:** Scale, Speed, Stroke, Opacity, Saturation, Color Mode, Color A, Color B, Hue, Hue B, Invert, Glow, Angle, Motion, Phase, Density, Approach

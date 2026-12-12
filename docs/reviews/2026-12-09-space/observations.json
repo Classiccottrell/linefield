@@ -1,0 +1,14 @@
+{
+  "count": 36,
+  "space": 9,
+  "thumbnailBytes": {
+    "png": 2146311,
+    "webp": 408216
+  },
+  "fpsAtMaximumDensity": {
+    "borrowed-velocity": 60,
+    "rift-survey": 60,
+    "docking-approach": 60
+  },
+  "renderer": "Headless Chromium, 1280 x 800. Phone crop 390 x 760."
+}

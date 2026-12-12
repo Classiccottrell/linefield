@@ -297,6 +297,21 @@
     "anchor": "the growth front on the upper-left limb, brightest where it meets the bottom edge"
   },
   {
+    "slug": "borrowed-velocity",
+    "title": "Borrowed Velocity",
+    "blurb": "A bank of spacecraft trajectories sweeps past the night side of a planet. Light travels inward along the tracks and breaks out through the bend on the far limb.",
+    "tags": [
+      "celestial",
+      "kinetic",
+      "lines"
+    ],
+    "hue": 207,
+    "hueB": 27,
+    "saturation": 0,
+    "safeZone": "left quarter below the inbound tracks",
+    "anchor": "the illuminated bend just off the right limb"
+  },
+  {
     "slug": "rift-survey",
     "title": "Rift Survey",
     "blurb": "A moving scan descends a fractured canyon wall, crosses a narrow floor and climbs the far rim.",
@@ -310,5 +325,20 @@
     "saturation": 0,
     "safeZone": "the upper left sky",
     "anchor": "the bright transverse slice through the canyon"
+  },
+  {
+    "slug": "docking-approach",
+    "title": "Docking Approach",
+    "blurb": "A vessel approaches an illuminated berth through a succession of open station trusses.",
+    "tags": [
+      "celestial",
+      "kinetic",
+      "lines"
+    ],
+    "hue": 208,
+    "hueB": 36,
+    "saturation": 0,
+    "safeZone": "the left margin outside the gantry",
+    "anchor": "the rectangular berth beyond the foreground trusses"
   }
 ]

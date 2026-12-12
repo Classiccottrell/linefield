@@ -4,6 +4,7 @@
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <title>linefield — generative line-art backgrounds</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 32 32%27%3E%3Crect width=%2732%27 height=%2732%27 rx=%277%27 fill=%27%230a0a0d%27/%3E%3Cpath d=%27M4 22C10 8 16 26 28 10%27 fill=%27none%27 stroke=%27%23ff6a3d%27 stroke-width=%272.4%27 stroke-linecap=%27round%27/%3E%3C/svg%3E" />
 <!-- Site pages only — never pieces/ or shared/, which stay dependency-free
      so a baked export runs offline. ClassicCottrell type system: Red Hat
      Display for display+body, Rosarivo italic for editorial accents. -->
@@ -44,7 +45,8 @@
   }
   .topbar .mark{font:700 15px/1 var(--font-display);letter-spacing:.01em}
   .topbar .mark span{color:var(--brand)}
-  .topbar nav{display:flex;gap:24px;font:12px/1 var(--font-mono)}
+  .topbar nav{display:flex;flex-wrap:wrap;gap:8px 24px;font:12px/1 var(--font-mono)}
+  @media (max-width:560px){.topbar{flex-wrap:wrap;gap:10px 16px;padding:12px 16px}.topbar nav{gap:8px 16px}}
   .topbar nav a{text-decoration:none;color:var(--muted)}
   .topbar nav a:hover{color:var(--ink)}
 
@@ -103,6 +105,7 @@
     position:relative;aspect-ratio:1/1;overflow:hidden;
     background:#000;display:block;text-decoration:none;
   }
+  .frame picture{display:contents}
   .frame img,.frame iframe{position:absolute;border:0;display:block}
   .frame img{inset:0;width:100%;height:100%;object-fit:cover}
   /* Sized/positioned from JS (goLive): a fixed 1280x800 box — the viewport
@@ -242,7 +245,10 @@
   <article class="card" data-collection="currents">
     <div class="stage">
       <a class="frame" href="pieces/flow-field/" data-src="pieces/flow-field/" aria-label="Open Flow Field">
-        <img src="thumbs/flow-field.png" alt="Flow Field preview" loading="lazy" width="300" height="300" />
+        <picture>
+          <source type="image/webp" srcset="thumbs/flow-field.webp" />
+          <img src="thumbs/flow-field.png" alt="Flow Field preview" loading="lazy" width="300" height="300" />
+        </picture>
       </a>
       <div class="actions">
         <a class="btn" href="pieces/flow-field/">Open</a>
@@ -258,7 +264,10 @@
   <article class="card" data-collection="currents">
     <div class="stage">
       <a class="frame" href="pieces/driftwork/" data-src="pieces/driftwork/" aria-label="Open Driftwork">
-        <img src="thumbs/driftwork.png" alt="Driftwork preview" loading="lazy" width="300" height="300" />
+        <picture>
+          <source type="image/webp" srcset="thumbs/driftwork.webp" />
+          <img src="thumbs/driftwork.png" alt="Driftwork preview" loading="lazy" width="300" height="300" />
+        </picture>
       </a>
       <div class="actions">
         <a class="btn" href="pieces/driftwork/">Open</a>
@@ -274,7 +283,10 @@
   <article class="card" data-collection="currents">
     <div class="stage">
       <a class="frame" href="pieces/longwave/" data-src="pieces/longwave/" aria-label="Open Longwave">
-        <img src="thumbs/longwave.png" alt="Longwave preview" loading="lazy" width="300" height="300" />
+        <picture>
+          <source type="image/webp" srcset="thumbs/longwave.webp" />
+          <img src="thumbs/longwave.png" alt="Longwave preview" loading="lazy" width="300" height="300" />
+        </picture>
       </a>
       <div class="actions">
         <a class="btn" href="pieces/longwave/">Open</a>
@@ -290,7 +302,10 @@
   <article class="card" data-collection="currents">
     <div class="stage">
       <a class="frame" href="pieces/mooring/" data-src="pieces/mooring/" aria-label="Open Mooring">
-        <img src="thumbs/mooring.png" alt="Mooring preview" loading="lazy" width="300" height="300" />
+        <picture>
+          <source type="image/webp" srcset="thumbs/mooring.webp" />
+          <img src="thumbs/mooring.png" alt="Mooring preview" loading="lazy" width="300" height="300" />
+        </picture>
       </a>
       <div class="actions">
         <a class="btn" href="pieces/mooring/">Open</a>
@@ -306,7 +321,10 @@
   <article class="card" data-collection="currents">
     <div class="stage">
       <a class="frame" href="pieces/rainfall/" data-src="pieces/rainfall/" aria-label="Open Rainfall">
-        <img src="thumbs/rainfall.png" alt="Rainfall preview" loading="lazy" width="300" height="300" />
+        <picture>
+          <source type="image/webp" srcset="thumbs/rainfall.webp" />
+          <img src="thumbs/rainfall.png" alt="Rainfall preview" loading="lazy" width="300" height="300" />
+        </picture>
       </a>
       <div class="actions">
         <a class="btn" href="pieces/rainfall/">Open</a>
@@ -322,7 +340,10 @@
   <article class="card" data-collection="currents">
     <div class="stage">
       <a class="frame" href="pieces/contrail/" data-src="pieces/contrail/" aria-label="Open Contrail">
-        <img src="thumbs/contrail.png" alt="Contrail preview" loading="lazy" width="300" height="300" />
+        <picture>
+          <source type="image/webp" srcset="thumbs/contrail.webp" />
+          <img src="thumbs/contrail.png" alt="Contrail preview" loading="lazy" width="300" height="300" />
+        </picture>
       </a>
       <div class="actions">
         <a class="btn" href="pieces/contrail/">Open</a>
@@ -338,7 +359,10 @@
   <article class="card" data-collection="currents">
     <div class="stage">
       <a class="frame" href="pieces/bristle/" data-src="pieces/bristle/" aria-label="Open Bristle">
-        <img src="thumbs/bristle.png" alt="Bristle preview" loading="lazy" width="300" height="300" />
+        <picture>
+          <source type="image/webp" srcset="thumbs/bristle.webp" />
+          <img src="thumbs/bristle.png" alt="Bristle preview" loading="lazy" width="300" height="300" />
+        </picture>
       </a>
       <div class="actions">
         <a class="btn" href="pieces/bristle/">Open</a>
@@ -355,7 +379,10 @@
   <article class="card" data-collection="volumes">
     <div class="stage">
       <a class="frame" href="pieces/globe/" data-src="pieces/globe/" aria-label="Open Globe">
-        <img src="thumbs/globe.png" alt="Globe preview" loading="lazy" width="300" height="300" />
+        <picture>
+          <source type="image/webp" srcset="thumbs/globe.webp" />
+          <img src="thumbs/globe.png" alt="Globe preview" loading="lazy" width="300" height="300" />
+        </picture>
       </a>
       <div class="actions">
         <a class="btn" href="pieces/globe/">Open</a>
@@ -371,7 +398,10 @@
   <article class="card" data-collection="volumes">
     <div class="stage">
       <a class="frame" href="pieces/funnel/" data-src="pieces/funnel/" aria-label="Open Funnel">
-        <img src="thumbs/funnel.png" alt="Funnel preview" loading="lazy" width="300" height="300" />
+        <picture>
+          <source type="image/webp" srcset="thumbs/funnel.webp" />
+          <img src="thumbs/funnel.png" alt="Funnel preview" loading="lazy" width="300" height="300" />
+        </picture>
       </a>
       <div class="actions">
         <a class="btn" href="pieces/funnel/">Open</a>
@@ -387,7 +417,10 @@
   <article class="card" data-collection="volumes">
     <div class="stage">
       <a class="frame" href="pieces/wireframe-lattice/" data-src="pieces/wireframe-lattice/" aria-label="Open Wireframe Lattice">
-        <img src="thumbs/wireframe-lattice.png" alt="Wireframe Lattice preview" loading="lazy" width="300" height="300" />
+        <picture>
+          <source type="image/webp" srcset="thumbs/wireframe-lattice.webp" />
+          <img src="thumbs/wireframe-lattice.png" alt="Wireframe Lattice preview" loading="lazy" width="300" height="300" />
+        </picture>
       </a>
       <div class="actions">
         <a class="btn" href="pieces/wireframe-lattice/">Open</a>
@@ -403,7 +436,10 @@
   <article class="card" data-collection="volumes">
     <div class="stage">
       <a class="frame" href="pieces/parallax/" data-src="pieces/parallax/" aria-label="Open Parallax">
-        <img src="thumbs/parallax.png" alt="Parallax preview" loading="lazy" width="300" height="300" />
+        <picture>
+          <source type="image/webp" srcset="thumbs/parallax.webp" />
+          <img src="thumbs/parallax.png" alt="Parallax preview" loading="lazy" width="300" height="300" />
+        </picture>
       </a>
       <div class="actions">
         <a class="btn" href="pieces/parallax/">Open</a>
@@ -419,7 +455,10 @@
   <article class="card" data-collection="volumes">
     <div class="stage">
       <a class="frame" href="pieces/dune/" data-src="pieces/dune/" aria-label="Open Dune">
-        <img src="thumbs/dune.png" alt="Dune preview" loading="lazy" width="300" height="300" />
+        <picture>
+          <source type="image/webp" srcset="thumbs/dune.webp" />
+          <img src="thumbs/dune.png" alt="Dune preview" loading="lazy" width="300" height="300" />
+        </picture>
       </a>
       <div class="actions">
         <a class="btn" href="pieces/dune/">Open</a>
@@ -435,7 +474,10 @@
   <article class="card" data-collection="volumes">
     <div class="stage">
       <a class="frame" href="pieces/louvre/" data-src="pieces/louvre/" aria-label="Open Louvre">
-        <img src="thumbs/louvre.png" alt="Louvre preview" loading="lazy" width="300" height="300" />
+        <picture>
+          <source type="image/webp" srcset="thumbs/louvre.webp" />
+          <img src="thumbs/louvre.png" alt="Louvre preview" loading="lazy" width="300" height="300" />
+        </picture>
       </a>
       <div class="actions">
         <a class="btn" href="pieces/louvre/">Open</a>
@@ -452,7 +494,10 @@
   <article class="card" data-collection="orbits">
     <div class="stage">
       <a class="frame" href="pieces/orbitals/" data-src="pieces/orbitals/" aria-label="Open Orbitals">
-        <img src="thumbs/orbitals.png" alt="Orbitals preview" loading="lazy" width="300" height="300" />
+        <picture>
+          <source type="image/webp" srcset="thumbs/orbitals.webp" />
+          <img src="thumbs/orbitals.png" alt="Orbitals preview" loading="lazy" width="300" height="300" />
+        </picture>
       </a>
       <div class="actions">
         <a class="btn" href="pieces/orbitals/">Open</a>
@@ -468,7 +513,10 @@
   <article class="card" data-collection="orbits">
     <div class="stage">
       <a class="frame" href="pieces/infall/" data-src="pieces/infall/" aria-label="Open Infall">
-        <img src="thumbs/infall.png" alt="Infall preview" loading="lazy" width="300" height="300" />
+        <picture>
+          <source type="image/webp" srcset="thumbs/infall.webp" />
+          <img src="thumbs/infall.png" alt="Infall preview" loading="lazy" width="300" height="300" />
+        </picture>
       </a>
       <div class="actions">
         <a class="btn" href="pieces/infall/">Open</a>
@@ -484,7 +532,10 @@
   <article class="card" data-collection="orbits">
     <div class="stage">
       <a class="frame" href="pieces/lacuna/" data-src="pieces/lacuna/" aria-label="Open Lacuna">
-        <img src="thumbs/lacuna.png" alt="Lacuna preview" loading="lazy" width="300" height="300" />
+        <picture>
+          <source type="image/webp" srcset="thumbs/lacuna.webp" />
+          <img src="thumbs/lacuna.png" alt="Lacuna preview" loading="lazy" width="300" height="300" />
+        </picture>
       </a>
       <div class="actions">
         <a class="btn" href="pieces/lacuna/">Open</a>
@@ -500,7 +551,10 @@
   <article class="card" data-collection="orbits">
     <div class="stage">
       <a class="frame" href="pieces/moire/" data-src="pieces/moire/" aria-label="Open Moiré">
-        <img src="thumbs/moire.png" alt="Moiré preview" loading="lazy" width="300" height="300" />
+        <picture>
+          <source type="image/webp" srcset="thumbs/moire.webp" />
+          <img src="thumbs/moire.png" alt="Moiré preview" loading="lazy" width="300" height="300" />
+        </picture>
       </a>
       <div class="actions">
         <a class="btn" href="pieces/moire/">Open</a>
@@ -517,7 +571,10 @@
   <article class="card" data-collection="surfaces">
     <div class="stage">
       <a class="frame" href="pieces/contour-grid/" data-src="pieces/contour-grid/" aria-label="Open Contour Grid">
-        <img src="thumbs/contour-grid.png" alt="Contour Grid preview" loading="lazy" width="300" height="300" />
+        <picture>
+          <source type="image/webp" srcset="thumbs/contour-grid.webp" />
+          <img src="thumbs/contour-grid.png" alt="Contour Grid preview" loading="lazy" width="300" height="300" />
+        </picture>
       </a>
       <div class="actions">
         <a class="btn" href="pieces/contour-grid/">Open</a>
@@ -533,7 +590,10 @@
   <article class="card" data-collection="surfaces">
     <div class="stage">
       <a class="frame" href="pieces/pleat/" data-src="pieces/pleat/" aria-label="Open Pleat">
-        <img src="thumbs/pleat.png" alt="Pleat preview" loading="lazy" width="300" height="300" />
+        <picture>
+          <source type="image/webp" srcset="thumbs/pleat.webp" />
+          <img src="thumbs/pleat.png" alt="Pleat preview" loading="lazy" width="300" height="300" />
+        </picture>
       </a>
       <div class="actions">
         <a class="btn" href="pieces/pleat/">Open</a>
@@ -549,7 +609,10 @@
   <article class="card" data-collection="surfaces">
     <div class="stage">
       <a class="frame" href="pieces/grain-field/" data-src="pieces/grain-field/" aria-label="Open Grain Field">
-        <img src="thumbs/grain-field.png" alt="Grain Field preview" loading="lazy" width="300" height="300" />
+        <picture>
+          <source type="image/webp" srcset="thumbs/grain-field.webp" />
+          <img src="thumbs/grain-field.png" alt="Grain Field preview" loading="lazy" width="300" height="300" />
+        </picture>
       </a>
       <div class="actions">
         <a class="btn" href="pieces/grain-field/">Open</a>
@@ -565,7 +628,10 @@
   <article class="card" data-collection="surfaces">
     <div class="stage">
       <a class="frame" href="pieces/swell/" data-src="pieces/swell/" aria-label="Open Swell">
-        <img src="thumbs/swell.png" alt="Swell preview" loading="lazy" width="300" height="300" />
+        <picture>
+          <source type="image/webp" srcset="thumbs/swell.webp" />
+          <img src="thumbs/swell.png" alt="Swell preview" loading="lazy" width="300" height="300" />
+        </picture>
       </a>
       <div class="actions">
         <a class="btn" href="pieces/swell/">Open</a>
@@ -581,7 +647,10 @@
   <article class="card" data-collection="surfaces">
     <div class="stage">
       <a class="frame" href="pieces/fracture/" data-src="pieces/fracture/" aria-label="Open Fracture">
-        <img src="thumbs/fracture.png" alt="Fracture preview" loading="lazy" width="300" height="300" />
+        <picture>
+          <source type="image/webp" srcset="thumbs/fracture.webp" />
+          <img src="thumbs/fracture.png" alt="Fracture preview" loading="lazy" width="300" height="300" />
+        </picture>
       </a>
       <div class="actions">
         <a class="btn" href="pieces/fracture/">Open</a>
@@ -598,7 +667,10 @@
   <article class="card" data-collection="codes">
     <div class="stage">
       <a class="frame" href="pieces/cipher-bloom/" data-src="pieces/cipher-bloom/" aria-label="Open Cipher Bloom">
-        <img src="thumbs/cipher-bloom.png" alt="Cipher Bloom preview" loading="lazy" width="300" height="300" />
+        <picture>
+          <source type="image/webp" srcset="thumbs/cipher-bloom.webp" />
+          <img src="thumbs/cipher-bloom.png" alt="Cipher Bloom preview" loading="lazy" width="300" height="300" />
+        </picture>
       </a>
       <div class="actions">
         <a class="btn" href="pieces/cipher-bloom/">Open</a>
@@ -614,7 +686,10 @@
   <article class="card" data-collection="codes">
     <div class="stage">
       <a class="frame" href="pieces/relay/" data-src="pieces/relay/" aria-label="Open Relay">
-        <img src="thumbs/relay.png" alt="Relay preview" loading="lazy" width="300" height="300" />
+        <picture>
+          <source type="image/webp" srcset="thumbs/relay.webp" />
+          <img src="thumbs/relay.png" alt="Relay preview" loading="lazy" width="300" height="300" />
+        </picture>
       </a>
       <div class="actions">
         <a class="btn" href="pieces/relay/">Open</a>
@@ -630,56 +705,68 @@
   <h3 class="group-head" data-collection="space">Space</h3>
   <article class="card" data-collection="space">
     <div class="stage">
-      <a class="frame" href="pieces/magnetosphere/" data-src="pieces/magnetosphere/" aria-label="Open Magnetosphere">
-        <img src="thumbs/magnetosphere.png" alt="Magnetosphere preview" loading="lazy" width="300" height="300" />
+      <a class="frame" href="pieces/borrowed-velocity/" data-src="pieces/borrowed-velocity/" aria-label="Open Borrowed Velocity">
+        <picture>
+          <source type="image/webp" srcset="thumbs/borrowed-velocity.webp" />
+          <img src="thumbs/borrowed-velocity.png" alt="Borrowed Velocity preview" loading="lazy" width="300" height="300" />
+        </picture>
       </a>
       <div class="actions">
-        <a class="btn" href="pieces/magnetosphere/">Open</a>
-        <button class="btn" type="button" data-embed="pieces/magnetosphere/">Copy embed</button>
-        <a class="btn" href="downloads/magnetosphere.html" download>Download</a>
+        <a class="btn" href="pieces/borrowed-velocity/">Open</a>
+        <button class="btn" type="button" data-embed="pieces/borrowed-velocity/">Copy embed</button>
+        <a class="btn" href="downloads/borrowed-velocity.html" download>Download</a>
       </div>
     </div>
     <div class="meta">
-      <h2 class="name">Magnetosphere</h2>
+      <h2 class="name">Borrowed Velocity</h2>
       <p class="collection-label">Space</p>
     </div>
   </article>
   <article class="card" data-collection="space">
     <div class="stage">
-      <a class="frame" href="pieces/dust-lane/" data-src="pieces/dust-lane/" aria-label="Open Dust Lane">
-        <img src="thumbs/dust-lane.png" alt="Dust Lane preview" loading="lazy" width="300" height="300" />
+      <a class="frame" href="pieces/rift-survey/" data-src="pieces/rift-survey/" aria-label="Open Rift Survey">
+        <picture>
+          <source type="image/webp" srcset="thumbs/rift-survey.webp" />
+          <img src="thumbs/rift-survey.png" alt="Rift Survey preview" loading="lazy" width="300" height="300" />
+        </picture>
       </a>
       <div class="actions">
-        <a class="btn" href="pieces/dust-lane/">Open</a>
-        <button class="btn" type="button" data-embed="pieces/dust-lane/">Copy embed</button>
-        <a class="btn" href="downloads/dust-lane.html" download>Download</a>
+        <a class="btn" href="pieces/rift-survey/">Open</a>
+        <button class="btn" type="button" data-embed="pieces/rift-survey/">Copy embed</button>
+        <a class="btn" href="downloads/rift-survey.html" download>Download</a>
       </div>
     </div>
     <div class="meta">
-      <h2 class="name">Dust Lane</h2>
+      <h2 class="name">Rift Survey</h2>
       <p class="collection-label">Space</p>
     </div>
   </article>
   <article class="card" data-collection="space">
     <div class="stage">
-      <a class="frame" href="pieces/tidal-bridge/" data-src="pieces/tidal-bridge/" aria-label="Open Tidal Bridge">
-        <img src="thumbs/tidal-bridge.png" alt="Tidal Bridge preview" loading="lazy" width="300" height="300" />
+      <a class="frame" href="pieces/docking-approach/" data-src="pieces/docking-approach/" aria-label="Open Docking Approach">
+        <picture>
+          <source type="image/webp" srcset="thumbs/docking-approach.webp" />
+          <img src="thumbs/docking-approach.png" alt="Docking Approach preview" loading="lazy" width="300" height="300" />
+        </picture>
       </a>
       <div class="actions">
-        <a class="btn" href="pieces/tidal-bridge/">Open</a>
-        <button class="btn" type="button" data-embed="pieces/tidal-bridge/">Copy embed</button>
-        <a class="btn" href="downloads/tidal-bridge.html" download>Download</a>
+        <a class="btn" href="pieces/docking-approach/">Open</a>
+        <button class="btn" type="button" data-embed="pieces/docking-approach/">Copy embed</button>
+        <a class="btn" href="downloads/docking-approach.html" download>Download</a>
       </div>
     </div>
     <div class="meta">
-      <h2 class="name">Tidal Bridge</h2>
+      <h2 class="name">Docking Approach</h2>
       <p class="collection-label">Space</p>
     </div>
   </article>
   <article class="card" data-collection="space">
     <div class="stage">
       <a class="frame" href="pieces/terminator/" data-src="pieces/terminator/" aria-label="Open Terminator">
-        <img src="thumbs/terminator.png" alt="Terminator preview" loading="lazy" width="300" height="300" />
+        <picture>
+          <source type="image/webp" srcset="thumbs/terminator.webp" />
+          <img src="thumbs/terminator.png" alt="Terminator preview" loading="lazy" width="300" height="300" />
+        </picture>
       </a>
       <div class="actions">
         <a class="btn" href="pieces/terminator/">Open</a>
@@ -694,8 +781,49 @@
   </article>
   <article class="card" data-collection="space">
     <div class="stage">
+      <a class="frame" href="pieces/dust-lane/" data-src="pieces/dust-lane/" aria-label="Open Dust Lane">
+        <picture>
+          <source type="image/webp" srcset="thumbs/dust-lane.webp" />
+          <img src="thumbs/dust-lane.png" alt="Dust Lane preview" loading="lazy" width="300" height="300" />
+        </picture>
+      </a>
+      <div class="actions">
+        <a class="btn" href="pieces/dust-lane/">Open</a>
+        <button class="btn" type="button" data-embed="pieces/dust-lane/">Copy embed</button>
+        <a class="btn" href="downloads/dust-lane.html" download>Download</a>
+      </div>
+    </div>
+    <div class="meta">
+      <h2 class="name">Dust Lane</h2>
+      <p class="collection-label">Space</p>
+    </div>
+  </article>
+  <article class="card" data-collection="space">
+    <div class="stage">
+      <a class="frame" href="pieces/magnetosphere/" data-src="pieces/magnetosphere/" aria-label="Open Magnetosphere">
+        <picture>
+          <source type="image/webp" srcset="thumbs/magnetosphere.webp" />
+          <img src="thumbs/magnetosphere.png" alt="Magnetosphere preview" loading="lazy" width="300" height="300" />
+        </picture>
+      </a>
+      <div class="actions">
+        <a class="btn" href="pieces/magnetosphere/">Open</a>
+        <button class="btn" type="button" data-embed="pieces/magnetosphere/">Copy embed</button>
+        <a class="btn" href="downloads/magnetosphere.html" download>Download</a>
+      </div>
+    </div>
+    <div class="meta">
+      <h2 class="name">Magnetosphere</h2>
+      <p class="collection-label">Space</p>
+    </div>
+  </article>
+  <article class="card" data-collection="space">
+    <div class="stage">
       <a class="frame" href="pieces/dark-nebula/" data-src="pieces/dark-nebula/" aria-label="Open Dark Nebula">
-        <img src="thumbs/dark-nebula.png" alt="Dark Nebula preview" loading="lazy" width="300" height="300" />
+        <picture>
+          <source type="image/webp" srcset="thumbs/dark-nebula.webp" />
+          <img src="thumbs/dark-nebula.png" alt="Dark Nebula preview" loading="lazy" width="300" height="300" />
+        </picture>
       </a>
       <div class="actions">
         <a class="btn" href="pieces/dark-nebula/">Open</a>
@@ -710,8 +838,30 @@
   </article>
   <article class="card" data-collection="space">
     <div class="stage">
+      <a class="frame" href="pieces/tidal-bridge/" data-src="pieces/tidal-bridge/" aria-label="Open Tidal Bridge">
+        <picture>
+          <source type="image/webp" srcset="thumbs/tidal-bridge.webp" />
+          <img src="thumbs/tidal-bridge.png" alt="Tidal Bridge preview" loading="lazy" width="300" height="300" />
+        </picture>
+      </a>
+      <div class="actions">
+        <a class="btn" href="pieces/tidal-bridge/">Open</a>
+        <button class="btn" type="button" data-embed="pieces/tidal-bridge/">Copy embed</button>
+        <a class="btn" href="downloads/tidal-bridge.html" download>Download</a>
+      </div>
+    </div>
+    <div class="meta">
+      <h2 class="name">Tidal Bridge</h2>
+      <p class="collection-label">Space</p>
+    </div>
+  </article>
+  <article class="card" data-collection="space">
+    <div class="stage">
       <a class="frame" href="pieces/signal-sphere/" data-src="pieces/signal-sphere/" aria-label="Open Signal Sphere">
-        <img src="thumbs/signal-sphere.png" alt="Signal Sphere preview" loading="lazy" width="300" height="300" />
+        <picture>
+          <source type="image/webp" srcset="thumbs/signal-sphere.webp" />
+          <img src="thumbs/signal-sphere.png" alt="Signal Sphere preview" loading="lazy" width="300" height="300" />
+        </picture>
       </a>
       <div class="actions">
         <a class="btn" href="pieces/signal-sphere/">Open</a>
@@ -724,27 +874,14 @@
       <p class="collection-label">Space</p>
     </div>
   </article>
-  <article class="card" data-collection="space">
-    <div class="stage">
-      <a class="frame" href="pieces/rift-survey/" data-src="pieces/rift-survey/" aria-label="Open Rift Survey">
-        <img src="thumbs/rift-survey.png" alt="Rift Survey preview" loading="lazy" width="300" height="300" />
-      </a>
-      <div class="actions">
-        <a class="btn" href="pieces/rift-survey/">Open</a>
-        <button class="btn" type="button" data-embed="pieces/rift-survey/">Copy embed</button>
-        <a class="btn" href="downloads/rift-survey.html" download>Download</a>
-      </div>
-    </div>
-    <div class="meta">
-      <h2 class="name">Rift Survey</h2>
-      <p class="collection-label">Space</p>
-    </div>
-  </article>
   <h3 class="group-head" data-collection="old-roads">Old Roads</h3>
   <article class="card" data-collection="old-roads">
     <div class="stage">
       <a class="frame" href="pieces/beacons/" data-src="pieces/beacons/" aria-label="Open Beacons">
-        <img src="thumbs/beacons.png" alt="Beacons preview" loading="lazy" width="300" height="300" />
+        <picture>
+          <source type="image/webp" srcset="thumbs/beacons.webp" />
+          <img src="thumbs/beacons.png" alt="Beacons preview" loading="lazy" width="300" height="300" />
+        </picture>
       </a>
       <div class="actions">
         <a class="btn" href="pieces/beacons/">Open</a>
@@ -760,7 +897,10 @@
   <article class="card" data-collection="old-roads">
     <div class="stage">
       <a class="frame" href="pieces/high-pass/" data-src="pieces/high-pass/" aria-label="Open High Pass">
-        <img src="thumbs/high-pass.png" alt="High Pass preview" loading="lazy" width="300" height="300" />
+        <picture>
+          <source type="image/webp" srcset="thumbs/high-pass.webp" />
+          <img src="thumbs/high-pass.png" alt="High Pass preview" loading="lazy" width="300" height="300" />
+        </picture>
       </a>
       <div class="actions">
         <a class="btn" href="pieces/high-pass/">Open</a>
@@ -776,7 +916,10 @@
   <article class="card" data-collection="old-roads">
     <div class="stage">
       <a class="frame" href="pieces/old-road/" data-src="pieces/old-road/" aria-label="Open Old Road">
-        <img src="thumbs/old-road.png" alt="Old Road preview" loading="lazy" width="300" height="300" />
+        <picture>
+          <source type="image/webp" srcset="thumbs/old-road.webp" />
+          <img src="thumbs/old-road.png" alt="Old Road preview" loading="lazy" width="300" height="300" />
+        </picture>
       </a>
       <div class="actions">
         <a class="btn" href="pieces/old-road/">Open</a>
@@ -1558,6 +1701,29 @@ const PIECES = [
     "collection": "space"
   },
   {
+    "slug": "borrowed-velocity",
+    "title": "Borrowed Velocity",
+    "blurb": "A bank of spacecraft trajectories sweeps past the night side of a planet. Light travels inward along the tracks and breaks out through the bend on the far limb.",
+    "tags": [
+      "celestial",
+      "kinetic",
+      "lines"
+    ],
+    "hue": 207,
+    "hueB": 27,
+    "saturation": 0,
+    "safeZone": "left quarter below the inbound tracks",
+    "anchor": "the illuminated bend just off the right limb",
+    "presets": [
+      "whisper",
+      "ink",
+      "neon",
+      "drift",
+      "dense"
+    ],
+    "collection": "space"
+  },
+  {
     "slug": "rift-survey",
     "title": "Rift Survey",
     "blurb": "A moving scan descends a fractured canyon wall, crosses a narrow floor and climbs the far rim.",
@@ -1571,6 +1737,29 @@ const PIECES = [
     "saturation": 0,
     "safeZone": "the upper left sky",
     "anchor": "the bright transverse slice through the canyon",
+    "presets": [
+      "whisper",
+      "ink",
+      "neon",
+      "drift",
+      "dense"
+    ],
+    "collection": "space"
+  },
+  {
+    "slug": "docking-approach",
+    "title": "Docking Approach",
+    "blurb": "A vessel approaches an illuminated berth through a succession of open station trusses.",
+    "tags": [
+      "celestial",
+      "kinetic",
+      "lines"
+    ],
+    "hue": 208,
+    "hueB": 36,
+    "saturation": 0,
+    "safeZone": "the left margin outside the gantry",
+    "anchor": "the rectangular berth beyond the foreground trusses",
     "presets": [
       "whisper",
       "ink",

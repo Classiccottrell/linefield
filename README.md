@@ -167,6 +167,7 @@ tooling" below and CONTRIBUTING.md.
 
 ## Pieces
 
+- `borrowed-velocity` — open spacecraft trajectories light up as they swing past the night side of a planet
 - `flow-field` — particles confined to one soft, organic region around a quiet central void, trailing hairlines that brighten only where they cross
 - `contour-grid` — the contour lines of one island, cropped as a single landform with its summit as the brightest point
 - `moire` — two gratings of straight lines in one disc, rocking so broad moiré bands sweep across it
@@ -200,6 +201,7 @@ tooling" below and CONTRIBUTING.md.
 - `high-pass` — a jagged peak in cross-section, the wind tearing a plume of spindrift off its crest that sags into the lee and frays downwind in clumps
 - `old-road` — a pale track winding toward the viewer over dark moonlit moorland in fine stipple, dropping out of sight behind each rise and coming back in fragments toward the horizon on a slow walk up the road
 - `signal-sphere` — a very large night planet filling the bottom-right corner in stipple, its city lights and links drawing themselves along the edge that rolls into view and growing denser the longer you watch, under a shimmering airglow limb and a deep-space sky
+- `docking-approach` — A vessel approaches an illuminated berth through a succession of open station trusses.
 - `rift-survey` — A moving scan descends a fractured canyon wall, crosses a narrow floor and climbs the far rim.
 
 Every piece shares 14 visual controls (scale, speed, stroke, opacity,
