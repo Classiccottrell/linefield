@@ -1574,7 +1574,7 @@ function createOrbit({
     const lines = Math.max(10, Math.round(BASE_LINES * values.density));
     const light = values.invert ? 0.14 : 0.88 - 0.26 * values.saturation;
     const lineWidth = 0.5 + values.stroke * 0.4;
-    const peak = values.opacity * (values.invert ? 0.5 : 0.38);
+    const peak = values.opacity * (values.invert ? 0.60 : 0.54);
     const edgeAlpha = values.opacity * (values.invert ? 0.7 : 0.45);
 
     // Speed is the tempo of everything (Speed 0 is a still frame): the flex
@@ -1585,7 +1585,7 @@ function createOrbit({
     const t = elapsed * values.speed;
     const wave = (t / FLEX_PERIOD) * Math.PI * 2 + values.phase * Math.PI + 3.2;
     const fl = (t / FLOAT_PERIOD) * Math.PI * 2;
-    const amp = half * 0.42 * values.motion;
+    const amp = half * 0.54 * values.motion;
     const bob = S * 0.018 * Math.sin(fl);
 
     const view = {
@@ -1601,7 +1601,7 @@ function createOrbit({
     const heightAt = (u, v) => {
       const fold = Math.sin(0.9 * u + 2.2 * v + wave);
       const cross = Math.cos(1.5 * u - 0.5 * v - wave * 0.6);
-      return amp * (0.75 * fold + 0.35 * cross * (0.5 + 0.5 * u));
+      return amp * (0.69 * fold + 0.19 * cross + 0.34 * Math.tanh(3.2 * (u + 0.31 * v - 0.20 * Math.sin(wave))));
     };
 
     let bestW = -1;
@@ -1633,7 +1633,7 @@ function createOrbit({
           const facing = (n.x * q.x + n.y * q.y + n.z * vz)
             / (Math.hypot(n.x, n.y, n.z) * Math.hypot(q.x, q.y, vz));
           const graze = 1 - Math.abs(facing);
-          weights.push(0.28 + 0.72 * graze * graze * graze * graze);
+          weights.push(0.21 + 0.79 * graze ** 3);
         }
         const pts = camera.projectPath(model);
         for (let j = 0; j <= SEG; j++) {

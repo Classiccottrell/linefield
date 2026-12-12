@@ -4,6 +4,7 @@
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <title>linefield — generative line-art backgrounds</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 32 32%27%3E%3Crect width=%2732%27 height=%2732%27 rx=%277%27 fill=%27%230a0a0d%27/%3E%3Cpath d=%27M4 22C10 8 16 26 28 10%27 fill=%27none%27 stroke=%27%23ff6a3d%27 stroke-width=%272.4%27 stroke-linecap=%27round%27/%3E%3C/svg%3E" />
 <!-- Site pages only — never pieces/ or shared/, which stay dependency-free
      so a baked export runs offline. ClassicCottrell type system: Red Hat
      Display for display+body, Rosarivo italic for editorial accents. -->
@@ -44,7 +45,8 @@
   }
   .topbar .mark{font:700 15px/1 var(--font-display);letter-spacing:.01em}
   .topbar .mark span{color:var(--brand)}
-  .topbar nav{display:flex;gap:24px;font:12px/1 var(--font-mono)}
+  .topbar nav{display:flex;flex-wrap:wrap;gap:8px 24px;font:12px/1 var(--font-mono)}
+  @media (max-width:560px){.topbar{flex-wrap:wrap;gap:10px 16px;padding:12px 16px}.topbar nav{gap:8px 16px}}
   .topbar nav a{text-decoration:none;color:var(--muted)}
   .topbar nav a:hover{color:var(--ink)}
 
