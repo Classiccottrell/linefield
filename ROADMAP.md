@@ -26,6 +26,8 @@ work it describes. Work goes one named chunk at a time (see
 
 **Follow one drawing through the product.** The featured preview and the cards share one live animation. Filter, search and save pieces, then open an editor, pause a frame or hide the controls. Collection links preserve the gallery context. Each new drawing exposes two subject controls and five tuned presets. The new drawing helper redraws paths at the requested PNG resolution, preserves stroke widths and opacity in SVG and uses normal alpha compositing so overlapping sheets of tissue and linework keep their detail. The gallery supplies the authored default. A baked export from the editor carries the visitor’s settings.
 
+**Drawing speed.** Lantern Bell, Manta Crossing and Night Bloom reuse geometry shared by many lines within a frame. The manta also keeps its underlying wing mesh across frames until the density changes. [Measurements and visual comparisons](docs/reviews/2026-12-23-field-studies/README.md#drawing-speed) cover gallery, desktop and phone layouts. At maximum density the manta went from 31 to 52 fps at gallery size in the software renderer.
+
 **Release checks.** Review the committed thumbnails together and run the full gates below. `npm run test-drawings` checks Parallax at zero and full lens depth and verifies SVG stroke widths, opacity, dots, polygons and text. `npm run test-gallery` exercises navigation, saved pieces, the embed destination, touch controls, reduced motion and the new PNG and SVG downloads. The release checks also compare the published metadata and standalone scripts against current source. Review the two formats separately. SVG carries geometry, while PNG keeps the canvas effects. Phone checks use emulated viewports. Sustained frame rate on physical devices and final art direction remain human review items.
 
 ---
@@ -589,6 +591,7 @@ Ink, not hue, is now the axis that tells pieces apart.
 | 240 | 0.08 | 0.00 | 0.120 | `contour-grid` |
 | 240 | 0.06 | 0.00 | 0.129 | `night-bloom` |
 | 240 | 0.07 | 0.00 | 0.130 | `spiral-court` |
+| 240 | 0.12 | 0.00 | 0.131 | `borrowed-velocity` |
 | 240 | 0.12 | 0.00 | 0.132 | `signal-sphere` |
 | 240 | 0.08 | 0.00 | 0.135 | `infall` |
 | 240 | 0.05 | 0.00 | 0.135 | `seed-clock` |
@@ -600,7 +603,6 @@ Ink, not hue, is now the axis that tells pieces apart.
 | 240 | 0.11 | 0.00 | 0.140 | `globe` |
 | 240 | 0.08 | 0.00 | 0.141 | `driftwork` |
 | 240 | 0.08 | 0.00 | 0.141 | `moire` |
-| 240 | 0.13 | 0.00 | 0.141 | `borrowed-velocity` |
 | 240 | 0.11 | 0.00 | 0.142 | `dark-nebula` |
 | 240 | 0.05 | 0.00 | 0.142 | `terminator` |
 | 240 | 0.07 | 0.00 | 0.144 | `tidal-arcade` |

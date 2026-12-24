@@ -1510,6 +1510,32 @@ function createLinework({ pieceId, defaults, presets, extraControls, draw, perio
   const seed = n => { const r = 831.25 * sin(n * 374.5 + 48); return r - Math.floor(r); };
   const bell = t => exp(-t * t);
 
+  // Both wings share one mesh. Rebuild it only when the density changes.
+  // Each frame updates the spar, wing flex and viewing angle.
+  const segments = 100;
+  function restVertex(u, t) {
+    const i = Math.min(segments - 1, Math.floor(u * segments));
+    const head = -255 + 322 * u ** 1.35 + 30 * bell((u - 0.26) * 9);
+    const chord = (1 - u) ** 0.93 * (332 + 164 * bell(4.5 * u) - 47 * sin(PI * u));
+    const camber = (31 + 49 * bell(6 * u)) * sin(PI * t ** 0.78) * (1 - u);
+    return { i, f: u * segments - i, u, t, y: head + t * chord, camber, bend: sin(PI * u) };
+  }
+  function wingMesh(density) {
+    const ribs = Math.ceil(114 * density), contours = Math.ceil(37 * density);
+    const sample = (n, at) => Array.from({ length: n + 1 }, (_, i) => at(i / n));
+    return {
+      density,
+      ribs: Array.from({ length: ribs }, (_, i) => {
+        const u = i / ribs;
+        return { u, path: sample(22, t => restVertex(u + 0.073 * sin(PI * u) * t, t)) };
+      }),
+      contours: Array.from({ length: contours + 1 }, (_, i) => {
+        const t = (1 - cos(PI * i / contours)) * 0.5;
+        return { t, path: sample(82, u => restVertex(u, t)) };
+      }),
+    };
+  }
+  let wing;
   createLinework({
     pieceId: 'manta-crossing', period: 24, span: 1290,
     defaults: { hue: 212, hueB: 156, saturation: 0, colorMode: 'gradient', colorA: '#4d9cff', colorB: '#6bffc3' },
@@ -1531,12 +1557,14 @@ function createLinework({ pieceId, defaults, presets, extraControls, draw, perio
       const pitch = 0.76 + 0.09 * v.motion * cos(time + 0.4);
       const x0 = 30 * v.motion * cos(time + 0.75);
       const y0 = -36 + 16 * v.motion * sin(stroke + 2.2);
+      const cr = cos(roll), sr = sin(roll), cp = cos(pitch), sp = sin(pitch);
+      const ct = cos(turn), st = sin(turn);
       function project(x, y, z = 0) {
-        const u = x * cos(roll) - z * sin(roll);
-        const d = x * sin(roll) + z * cos(roll);
-        const w = y * cos(pitch) - d * sin(pitch);
-        const k = 2350 / (2350 - y * sin(pitch) - d * cos(pitch));
-        return [x0 + k * (cos(turn) * u - sin(turn) * w), y0 + k * (sin(turn) * u + cos(turn) * w)];
+        const u = x * cr - z * sr;
+        const d = x * sr + z * cr;
+        const w = y * cp - d * sp;
+        const k = 2350 / (2350 - y * sp - d * cp);
+        return [x0 + k * (ct * u - st * w), y0 + k * (st * u + ct * w)];
       }
 
       // Plankton slides aft. The fade at each boundary hides the wrap.
@@ -1550,7 +1578,7 @@ function createLinework({ pieceId, defaults, presets, extraControls, draw, perio
       // Integrate angle along the leading spar to preserve its length on
       // a downstroke. The trailing membrane follows with a second delay.
       const spar = [[0, 0]];
-      const segments = 100;
+      if (wing?.density !== v.density) wing = wingMesh(v.density);
       for (let i = 1; i <= segments; i++) {
         const u = i / segments;
         const angle = u ** 1.2 * (0.43 + v.flex * 0.57)
@@ -1558,16 +1586,11 @@ function createLinework({ pieceId, defaults, presets, extraControls, draw, perio
         const [x, z] = spar[i - 1];
         spar.push([x + 606 * cos(angle) / segments, z + 606 * sin(angle) / segments]);
       }
-      function skin(side, u, t) {
-        const i = Math.min(segments - 1, Math.floor(u * segments));
-        const f = u * segments - i;
+      function skin(side, { i, f, u, t, y, camber, bend }) {
         const x = spar[i][0] + f * (spar[i + 1][0] - spar[i][0]);
         const z = spar[i][1] + f * (spar[i + 1][1] - spar[i][1]);
-        const head = -255 + 322 * u ** 1.35 + 30 * bell((u - 0.26) * 9);
-        const chord = (1 - u) ** 0.93 * (332 + 164 * bell(4.5 * u) - 47 * sin(PI * u));
-        const camber = (31 + 49 * bell(6 * u)) * sin(PI * t ** 0.78) * (1 - u);
-        const flex = v.motion * v.flex * 66 * sin(PI * u) * t * cos(stroke - 3 * u - t);
-        return project(side * x, head + t * chord, z + camber - flex);
+        const flex = v.motion * v.flex * 66 * bend * t * cos(stroke - 3 * u - t);
+        return project(side * x, y, z + camber - flex);
       }
 
       // A narrow whip tapers through a reversing S, with a low dorsal fin
@@ -1585,20 +1608,17 @@ function createLinework({ pieceId, defaults, presets, extraControls, draw, perio
         for (let i = 0; i < 12; i++) {
           curve(20, t => project(side * (15 + t * (55 - i * 2)), 199 + (61 - 3 * i) * sin(PI * t) - 53 * t, -9), 0.41, 0.22);
         }
-        const point = (u, t) => skin(side, u, t);
+        const deform = p => skin(side, p);
+        const point = (u, t) => deform(restVertex(u, t));
         // A field of curved cross sections reads the pressure on the fin.
-        const ribs = Math.ceil(114 * v.density);
-        for (let i = 0; i < ribs; i++) {
-          const u = i / ribs;
+        for (const { u, path } of wing.ribs) {
           const light = 0.5 + 0.5 * cos(8 * u - stroke - side * roll);
           const alpha = 0.22 + 0.46 * light ** 2 + 0.15 * u ** 4;
-          curve(22, t => point(u + 0.073 * sin(PI * u) * t, t), alpha, 0.19 + u * 0.76, 0.91);
+          line(path.map(deform), alpha, 0.19 + u * 0.76, 0.91);
         }
-        const contours = Math.ceil(37 * v.density);
-        for (let i = 0; i <= contours; i++) {
-          const t = (1 - cos(PI * i / contours)) * 0.5;
-          const edge = i === 0 || i === contours;
-          curve(82, u => point(u, t), edge ? 1 : 0.2 + 0.57 * (1 - t) ** 8 + 0.16 * t ** 8,
+        for (const { t, path } of wing.contours) {
+          const edge = t === 0 || t === 1;
+          line(path.map(deform), edge ? 1 : 0.2 + 0.57 * (1 - t) ** 8 + 0.16 * t ** 8,
             0.92 - 0.84 * t, edge ? 1.8 : 0.83);
         }
 

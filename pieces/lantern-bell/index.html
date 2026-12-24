@@ -62,14 +62,28 @@
 
       // A bell of revolution. Each lappet gathers into the same meridian
       // that feeds a tentacle, even while the mouth is closing.
-      function bell(a, u, inset = 0) {
-        const fluting = cos(a * count);
-        const skirt = u ** 6;
-        const arc = u * (1.78 + 0.49 * pulse);
-        const radius = (wide * sin(arc) - inset * u) * (1 + 0.022 * skirt * fluting + 0.012 * cos(a * 8));
-        const y = -height * (cos(arc) - cos(1.78 + 0.49 * pulse)) / (1 - cos(1.78 + 0.49 * pulse));
-        return place(radius * cos(a), y + radius * pitch * sin(a) + skirt * (6 * fluting + 4 * sin(a * 8 + beat)) - inset * 0.55);
+      // A latitude shares its radius and height. A meridian shares the
+      // same fluting around every ring. Sample each once per pose.
+      const opening = 1.78 + 0.49 * pulse;
+      const lip = cos(opening);
+      function latitude(u, inset = 0) {
+        const arc = u * opening;
+        return {
+          u, inset, skirt: u ** 6,
+          radius: wide * sin(arc) - inset * u,
+          y: -height * (cos(arc) - lip) / (1 - lip),
+        };
       }
+      function meridian(a) {
+        const fluting = cos(a * count);
+        return { x: cos(a), z: sin(a), fluting, rib: 0.012 * cos(a * 8),
+          ripple: 6 * fluting + 4 * sin(a * 8 + beat) };
+      }
+      function surface(m, row) {
+        const r = row.radius * (1 + 0.022 * row.skirt * m.fluting + m.rib);
+        return place(r * m.x, row.y + r * pitch * m.z + row.skirt * m.ripple - row.inset * 0.55);
+      }
+      const bell = (a, u, inset) => surface(meridian(a), latitude(u, inset));
 
       // Marine snow falls past the bell at different speeds.
       for (let i = 0; i < 155 * v.density; i++) {
@@ -82,12 +96,15 @@
       // Separate the far side, canopy and near lip to let light collect
       // only where folds overlap. The lower rim is a doubled glass edge.
       function rim(side) {
+        const edge = Array.from({ length: 193 }, (_, i) => meridian((side + i / 192) * PI));
         for (let j = 0; j < 9; j++) {
-          curve(192, u => bell((side + u) * PI, 1 - 0.006 * j, 2 * sin(j * 0.94)),
+          const row = latitude(1 - 0.006 * j, 2 * sin(j * 0.94));
+          line(edge.map(m => surface(m, row)),
             (side ? 0.46 : 1) * (j === 0 || j === 5 ? 0.98 : 0.25), 0.26, j === 0 ? 1.9 : 0.9);
         }
       }
       rim(1);
+      const rows = Array.from({ length: 31 }, (_, i) => latitude(i / 30));
       const ribs = 8 * Math.round(23 * v.density);
       for (let i = 0; i < ribs; i++) {
         const a = TAU * i / ribs;
@@ -95,13 +112,16 @@
         const key = (0.5 + 0.5 * cos(a * 8)) ** 3;
         const sideLight = 0.6 + 0.4 * cos(a - 2.3);
         const alpha = (near ? 1 : 0.28) * (0.11 + 0.56 * key + 0.21 * sideLight);
-        curve(30, u => bell(a + 0.06 * sin(u * PI) * sin(4 * a + time), u), alpha, 0.12 + 0.2 * key, key > 0.9 ? 1.17 : 0.72);
+        const twist = sin(4 * a + time);
+        line(rows.map(row => surface(meridian(a + 0.06 * sin(row.u * PI) * twist), row)), alpha, 0.12 + 0.2 * key, key > 0.9 ? 1.17 : 0.72);
       }
       // Grazing rings at the crown, then finer arcs around the skirt.
+      const angles = Array.from({ length: 153 }, (_, i) => meridian(TAU * (i / 152)));
       const rings = Math.ceil(31 * v.density);
       for (let i = 1; i <= rings; i++) {
         const u = 0.04 + 0.9 * i / rings;
-        curve(152, t => bell(TAU * t, u), 0.105 + 0.3 * (1 - u) ** 3 + 0.11 * u ** 5, 0.03 + u * 0.29, 0.74);
+        const row = latitude(u);
+        line(angles.map(m => surface(m, row)), 0.105 + 0.3 * (1 - u) ** 3 + 0.11 * u ** 5, 0.03 + u * 0.29, 0.74);
       }
       for (let j = 0; j < 8; j++) {
         const a = j * TAU / 8 + 0.12;
@@ -151,24 +171,29 @@
       for (let arm = 0; arm < 4; arm++) {
         const a = arm * TAU / 4 + 0.33;
         const len = [412, 510, 454, 525][arm];
-        function fold(t, f) {
+        // Each cross section has one origin and two slopes. The threads
+        // use different offsets along the same section.
+        function section(t) {
           const wave = 12 * t + a - 2 * time;
           const twist = 13 * t + arm * 4 + time;
           const w = (12 + 28 * sin(PI * pow(t, 0.72))) * (1 - t ** 4);
           const pleat = 0.38 * sin(39 * t + 2 * wave + arm) + 0.15 * cos(95 * t - beat + a);
-          const x = (64 + t * 54) * cos(a) + 36 * sin(wave) + drift(t * 0.93, a)
-            + f * w * (cos(twist) + pleat) + 14 * sin(twist * 1.8);
-          const y = -51 + t * len + 16 * sin(a) + w * f * (0.44 * sin(twist) + 0.3 * pleat);
-          return place(x, y);
+          const cx = (64 + t * 54) * cos(a) + 36 * sin(wave) + drift(t * 0.93, a);
+          const cy = -51 + t * len + 16 * sin(a);
+          const dx = cos(twist) + pleat, dy = 0.44 * sin(twist) + 0.3 * pleat;
+          const shift = 14 * sin(twist * 1.8);
+          return f => place(cx + f * w * dx + shift, cy + w * f * dy);
         }
+        const folds = Array.from({ length: 115 }, (_, i) => section(i / 114));
         const n = Math.round(15 * v.density);
         for (let j = 0; j <= n; j++) {
           const f = 2 * j / n - 1;
-          curve(114, t => fold(t, f), 0.27 + 0.58 * f ** 6, 0.42 + 0.22 * f + 0.08 * arm, 0.95);
+          line(folds.map(fold => fold(f)), 0.27 + 0.58 * f ** 6, 0.42 + 0.22 * f + 0.08 * arm, 0.95);
         }
         for (let j = 0; j < 70 * v.density; j++) {
           const t = j / (70 * v.density);
-          line([fold(t, -1), fold(t, 1)], 0.18, 0.44 + 0.5 * t, 0.82);
+          const fold = section(t);
+          line([fold(-1), fold(1)], 0.18, 0.44 + 0.5 * t, 0.82);
         }
       }
       rim(0);

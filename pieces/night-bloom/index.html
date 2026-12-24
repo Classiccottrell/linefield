@@ -51,7 +51,8 @@
       const y0 = 105 + 14 * v.motion * cos(2 * time);
       const rotation = 0.13 + 0.19 * v.motion * cos(time);
       const pitch = 0.21 + 0.41 * v.tilt;
-      const project = (x, y, z) => [x0 + x, y0 + y * pitch - z * sqrt(1 - pitch * pitch)];
+      const liftScale = sqrt(1 - pitch * pitch);
+      const project = (x, y, z) => [x0 + x, y0 + y * pitch - z * liftScale];
 
       // Each ring's broken outer edge disappears before the next crest
       // reaches it. Skip the rear arc where it passes behind the flower.
@@ -93,15 +94,21 @@
           const tip = len * cos(tilt);
           const lift = len * sin(tilt);
           const width = 97 - 14 * tier;
-          function petal(t, f) {
+          // Each longitudinal vein crosses the same 26 sections. Bend
+          // the centreline once and place the veins across each section.
+          const sway = 0.046 * v.motion * sin(time * 2 + i);
+          function section(t) {
             const belly = Math.max(0, sin(PI * t ** 1.13)) ** 0.91;
             const r = tip * t + 35 * belly - 15 * t ** 5;
-            const w = f * width * belly;
-            const z = tier * 11 + lift * t + 42 * t ** 5 - (26 + 8 * tier) * belly
-              + 28 * f * f * belly + twist * w;
-            const b = a + twist * t + 0.046 * v.motion * sin(time * 2 + i) * t;
-            return project(r * cos(b) - w * sin(b), r * sin(b) + w * cos(b), z);
+            const height = tier * 11 + lift * t + 42 * t ** 5 - (26 + 8 * tier) * belly;
+            const b = a + twist * t + sway * t;
+            const c = cos(b), s = sin(b);
+            return f => {
+              const w = f * width * belly;
+              return project(r * c - w * s, r * s + w * c, height + 28 * f * f * belly + twist * w);
+            };
           }
+          const petal = Array.from({ length: 26 }, (_, j) => section(j / 25));
           const ribs = Math.max(4, Math.round(16 * v.density));
           const color = 0.28 + 0.19 * tier + 0.24 * depth;
           const shade = 0.56 + 0.49 * depth;
@@ -109,13 +116,13 @@
             const f = 2 * j / ribs - 1;
             const border = j === 0 || j === ribs;
             const sheen = 0.27 + 0.58 * f ** 6 + 0.22 * (1 - abs(f)) ** 6;
-            curve(25, t => petal(t, f), border ? 0.52 + 0.46 * depth : shade * sheen,
+            line(petal.map(at => at(f)), border ? 0.52 + 0.46 * depth : shade * sheen,
               color + 0.12 * f, border ? 1.49 : 0.82);
           }
           const ribsAcross = Math.ceil(10 * v.density);
           for (let j = 0; j < ribsAcross; j++) {
             const t = (j + 0.5) / ribsAcross;
-            curve(9, s => petal(t + 0.13 * (1 - t) * s, s * 2 - 1), shade * 0.21, color, 0.72);
+            curve(9, s => section(t + 0.13 * (1 - t) * s)(s * 2 - 1), shade * 0.21, color, 0.72);
           }
         }
       }

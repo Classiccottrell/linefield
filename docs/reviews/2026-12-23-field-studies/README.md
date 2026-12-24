@@ -45,6 +45,22 @@ Each pair shows the previous thumbnail on the left and its revision on the right
 - In [Space](https://classiccottrell.github.io/linefield/?collection=space), follow an inbound trace around the planet, move the scan across the rift and watch the floor lights approach the pressure door.
 - Try the same edit while paused. Flow Field should retain its trails. Signal Sphere should keep its previous frame visible while preparing a new one.
 
+## Drawing speed
+
+Lantern Bell reuses each latitude of the bell and each fold of an arm. Manta Crossing stores a single wing mesh until the density changes. Night Bloom bends the centre of a petal once for all its veins.
+
+These are average frames per second at **maximum density**, rounded to a whole frame. Each pair compares [the earlier drawing code](https://github.com/Classiccottrell/linefield/tree/e6c05da9b7828cd7bddb9db4ac11c2d64960e757/pieces) with the revised version.
+
+| Piece | Gallery 640 × 400 | Desktop 1280 × 800 | Phone viewport 390 × 844 |
+| --- | --- | --- | --- |
+| Lantern Bell | 28 → 39 | 18 → 24 | 25 → 37 |
+| Manta Crossing | 31 → 52 | 23 → 30 | 34 → 51 |
+| Night Bloom | 49 → 57 | 30 → 34 | 47 → 55 |
+
+[Both runs, including default density](observations.json) used headless Chromium on Linux with software Canvas 2D. Each sample counted animation frames for 2.95 seconds after a 1.15-second warm-up. The second run reversed the order of the versions. At default density, the desktop result for Night Bloom was effectively unchanged at 40 and 39 fps.
+
+For each piece, the comparison covered the default, all five presets and four combinations of density, motion and subject controls. At 13 points in the loop, on both wide and portrait canvases, the coordinates, opacity, stroke weights and colour inputs matched across 260 poses per piece. The comparison included 15,612,298 path points and dots.
+
 ## Scope of review
 
 The screen checks use headless browsers and emulated phone viewports. On Linux, Chromium 151.0.7922.34, Firefox 153.0 and WebKit 26.5 each displayed all 42 drawings and produced changing pixels with no uncaught page errors. The gallery checks covered switching the featured piece, search, pausing and a phone-sized editor.

@@ -227,6 +227,22 @@ async function artworkExports() {
       return !doc.querySelector('parsererror') && doc.querySelectorAll('polyline[opacity]').length > 50;
     }, svg);
     assert.ok(valid, slug + ' is missing editable paths');
+
+    // The two wings reuse one mesh until the density changes. Check the
+    // paths in the export so a change to just the speckles cannot pass.
+    if (slug === 'manta-crossing') {
+      const count = source => source.split('<polyline ').length - 1;
+      const density = await page.evaluate(() => window.__LF_VALUES__.density);
+      const change = value => page.evaluate(n => {
+        window.__LF_PANEL__.setValue('density', n, { persist: false });
+      }, value);
+      await change(2);
+      const dense = (await download('svg')).toString();
+      assert.ok(count(dense) > count(svg), 'Manta wing mesh ignored density');
+      await change(density);
+      const restored = (await download('svg')).toString();
+      assert.ok(restored === svg, 'Restoring density changed the paused manta');
+    }
   }
   await page.close();
   console.log('  exports · high-resolution PNGs and editable SVGs from the mobile menu');
