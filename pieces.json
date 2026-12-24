@@ -32,7 +32,7 @@
     "blurb": "A handrail curls into a lightwell as the sun moves across the steps.",
     "tags": ["perspective", "spiral", "staircase", "stairs"],
     "hue": 24, "hueB": 323, "saturation": 0,
-    "safeZone": "upper left",
+    "safeZone": "lower left",
     "anchor": "the inner turn of the stair"
   },
   {

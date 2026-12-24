@@ -34,7 +34,7 @@ Moonlight passes through a stone arcade and breaks into short strokes on the ris
 A handrail curls into a lightwell as the sun moves across the steps.
 
 - **Tags:** perspective, spiral, staircase, stairs
-- **Text-safe zone:** upper left
+- **Text-safe zone:** lower left
 - **Anchor:** the inner turn of the stair
 - **Controls:** Scale, Speed, Stroke, Opacity, Saturation, Color Mode, Color A, Color B, Hue, Hue B, Invert, Glow, Angle, Motion, Phase, Density, Flight rise, View tilt
 

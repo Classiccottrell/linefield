@@ -23,6 +23,18 @@ The four columns show the start and three quarter points of each default loop. A
 
 ![Four moments in each of the six new loops](cycles.png)
 
+## Using the drawings behind a headline
+
+These tests place a two-line heading over the standalone animation at its default settings. For each drawing, the frame shown has the most bright pixels behind the heading among samples taken every half second. The headings belong to the example page. The downloads contain the drawings alone.
+
+![Headline placement for each drawing at 1280 × 800](headlines.png)
+
+At 390 × 844, the space above or below the subject accommodates the same short titles.
+
+![Phone layouts for all six pieces at 390 × 844](phones.png)
+
+Use the **lower left** for Spiral Court. The outside rail sweeps behind the upper left as the stair turns. Keep long titles on two lines and recheck placement if you increase Scale or change Angle.
+
 ## Earlier pieces
 
 Each pair shows the previous thumbnail on the left and its revision on the right. Both use the project’s default capture viewport of 1280 × 800. The previous images come from [the gallery at 220b3fd](https://github.com/Classiccottrell/linefield/tree/220b3fd0c3c8ff5cbad372c42aa2365cee7566f1/thumbs).

@@ -1505,7 +1505,7 @@ function createLinework({ pieceId, defaults, presets, extraControls, draw, perio
 // --- piece script ---
 
   // Follow a single unbroken handrail down into a pool of light.
-  // Text-safe zone: upper left. Anchor: the bright inner railing at the well.
+  // Text-safe zone: lower left. Anchor: the inner turn of the stair.
   const { sin, cos, PI, exp } = Math;
   const TAU = 2 * PI;
   const blend = t => Math.max(0, Math.min(1, t));

@@ -14,7 +14,7 @@ work it describes. Work goes one named chunk at a time (see
 
 ## Field studies · 2026-12-24
 
-**Review the drawings.** [Six new compositions and thirteen before/after pairs](docs/reviews/2026-12-23-field-studies/README.md) compare the new work with the gallery at `220b3fd`. The library grows from 36 to 42 pieces and from seven to ten collections. Each new collection pairs two distinct kinds of movement.
+**Review the drawings.** [Six new compositions and thirteen before/after pairs](docs/reviews/2026-12-23-field-studies/README.md) compare the new work with the gallery at `220b3fd`. The library grows from 36 to 42 pieces and from seven to ten collections. Each new collection pairs two distinct kinds of movement. [Headline examples](docs/reviews/2026-12-23-field-studies/README.md#using-the-drawings-behind-a-headline) show the recommended text positions on wide and narrow screens. Spiral Court uses the lower left to avoid the approach of the outer railing.
 
 | Collection | First composition | Second composition |
 | --- | --- | --- |
