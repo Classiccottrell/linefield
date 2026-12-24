@@ -1,0 +1,116 @@
+// Canvas pen for pieces drawn in a 1,000-unit field. The same geometry is
+// replayed for the viewport, high-resolution prints and editable vectors.
+import { createControlPanel } from './controls.js';
+import { createLoop } from './anim.js';
+import { hslToRgb, paletteHsl } from './color.js';
+import { bakeHtml, describeForAI, exportPng, exportSource, exportSvg } from './export.js';
+
+export function createLinework({ pieceId, defaults, presets, extraControls, draw, period, span = 1100 }) {
+  const canvas = document.querySelector('#canvas');
+  const baked = window.__LF_BAKED_VALUES__;
+  let clock = 0;
+  const panel = baked ? null : createControlPanel({
+    pieceId, defaults, presets, extraControls,
+    onChange() {},
+  });
+  const v = baked || panel.values;
+
+  function render(target, resolution = 1, vectors = null) {
+    const ctx = target.getContext('2d');
+    const w = canvas.width, h = canvas.height;
+    const zoom = Math.min(h / 1000, w / span) * (0.28 + 0.72 * v.scale);
+    const a = v.angle * Math.PI / 180;
+    const c = Math.cos(a) * zoom, s = Math.sin(a) * zoom;
+    const ink = (0.28 + 0.62 * v.stroke) * Math.max(0.68, Math.min(1.8, h / 800, w / span));
+    ctx.setTransform(resolution, 0, 0, resolution, 0, 0);
+    ctx.globalAlpha = 1;
+    ctx.fillStyle = v.invert ? '#f2f2f4' : '#0a0a0d';
+    ctx.fillRect(0, 0, w, h);
+    if (!v.opacity) return;
+    ctx.transform(c, s, -s, c, w / 2, h / 2);
+    ctx.lineJoin = ctx.lineCap = 'round';
+    const palette = Array.from({ length: 32 }, (_, i) => {
+      const { h, s } = paletteHsl(v, i / 31);
+      return 'rgb(' + hslToRgb(h, s, v.invert ? 0.1 + s * 0.3 : 0.9 - s * 0.28).join(',') + ')';
+    });
+    const color = t => palette[Math.max(0, Math.min(31, Math.round(31 * t)))];
+    const project = ([x, y]) => [w / 2 + c * x - s * y, h / 2 + s * x + c * y];
+
+    function line(points, alpha, tone = 0, weight = 1) {
+      if (alpha < 0.006 || points.length < 2) return;
+      const opacity = Math.min(1, alpha * v.opacity);
+      const width = ink * weight;
+      ctx.strokeStyle = color(tone);
+      ctx.beginPath();
+      ctx.moveTo(points[0][0], points[0][1]);
+      for (let i = 1; i < points.length; i++) ctx.lineTo(points[i][0], points[i][1]);
+      if (v.glow && alpha > 0.18) {
+        ctx.globalAlpha = opacity * 0.16 * v.glow;
+        ctx.lineWidth = (width + 3.5 * v.glow) / zoom;
+        ctx.stroke();
+      }
+      ctx.globalAlpha = opacity;
+      ctx.lineWidth = width / zoom;
+      ctx.stroke();
+      if (vectors) {
+        vectors.paths.push(points.map(project));
+        vectors.strokes.push({ opacity, width });
+      }
+    }
+    function curve(n, sample, alpha, tone, weight) {
+      const path = [];
+      for (let i = 0; i <= n; i++) path.push(sample(i / n));
+      line(path, alpha, tone, weight);
+    }
+    function dot(x, y, radius, alpha, tone = 0) {
+      if (alpha < 0.006 || radius <= 0) return;
+      const r = radius * ink;
+      ctx.fillStyle = color(tone);
+      ctx.globalAlpha = Math.min(1, alpha * v.opacity);
+      ctx.beginPath();
+      ctx.arc(x, y, r / zoom, 0, 2 * Math.PI);
+      ctx.fill();
+      if (vectors) {
+        const [cx, cy] = project([x, y]);
+        vectors.circles.push({ cx, cy, r, opacity: ctx.globalAlpha });
+      }
+    }
+    draw({ v, line, dot, curve, time: 2 * Math.PI * (clock / period + v.phase * 0.37), aspect: w / h });
+  }
+
+  const loop = createLoop({
+    onFrame(dt) {
+      clock = (clock + dt * v.speed) % period;
+      render(canvas);
+    },
+  });
+  function resize() {
+    canvas.width = innerWidth;
+    canvas.height = innerHeight;
+    render(canvas);
+  }
+  addEventListener('resize', resize);
+  resize();
+  loop.start();
+
+  if (baked) return;
+  for (const factor of [2, 4]) {
+    document.getElementById('btn-png-' + factor + 'x').onclick = () => {
+      const print = document.createElement('canvas');
+      print.width = canvas.width * factor;
+      print.height = canvas.height * factor;
+      render(print, factor);
+      exportPng(print);
+    };
+  }
+  document.getElementById('btn-svg').onclick = () => {
+    const vectors = { paths: [], circles: [], strokes: [], width: canvas.width, height: canvas.height };
+    render(canvas, 1, vectors);
+    exportSvg(vectors.paths, vectors);
+  };
+  document.getElementById('btn-baked').onclick = () => {
+    bakeHtml({ sourceHtml: document.documentElement.outerHTML, values: v }).catch(console.error);
+  };
+  document.getElementById('btn-source').onclick = () => exportSource().catch(console.error);
+  document.getElementById('btn-prompt').onclick = () => describeForAI({ pieceName: pieceId, values: v });
+}

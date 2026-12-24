@@ -194,6 +194,7 @@
   const currentValues = baked || panel.values;
 
   function applyResize({ width, height }) {
+    if (canvas.width === width && canvas.height === height && particles.length) return;
     canvas.width = width;
     canvas.height = height;
     seedParticles(currentValues);
@@ -232,7 +233,24 @@
     out[1] = Math.sin(a) * m;
   }
 
-  function drawFrame(dt, elapsed, values) {
+  // A paused field has no frame history on first paint, after a resize
+  // or after reseeding. Integrate a short streamline backwards from the
+  // head in that case. Palette-only edits reuse the exact frozen paths.
+  function traceStill(p, f, elapsed, values) {
+    let { x, y } = p;
+    const step = 90 * (values.speed || 1) * 0.016;
+    p.trail = [];
+    for (let i = 0; i < 28; i++) {
+      if (maskValue(x, y, canvas.width, canvas.height, f) <= 0) break;
+      p.trail.push([x, y]);
+      const a = fieldAngle(x, y, elapsed, values);
+      x -= Math.cos(a) * step;
+      y -= Math.sin(a) * step;
+    }
+    p.trail.reverse();
+  }
+  let geometry = '';
+  function drawFrame(dt, elapsed, values, frozen) {
     const W = canvas.width, H = canvas.height;
     const light = values.invert ? 0.14 : 0.86 - 0.24 * values.saturation;
     const stopA = paletteHsl(values, 0);
@@ -269,34 +287,41 @@
     while (particles.length < want) particles.push(spawn(f));
     if (particles.length > want) particles.length = want;
 
+    const key = [values.scale, values.angle, values.motion].join();
+    const retrace = frozen && geometry !== key;
+    geometry = key;
     for (const p of particles) {
       // Mask read at the pre-move position: this frame's stroke belongs to
       // where the particle currently is, not where it's about to land.
       const m = maskValue(p.x, p.y, W, H, f);
       const angle = fieldAngle(p.x, p.y, elapsed, values);
-      const speed = 90 * values.speed * (dt || 0.016);
-      // The cursor's pull, in the modes the object's own particles obey
-      // (zero unless an object shares the page).
-      const pull = companion.cursor(p.x, p.y);
-      const nx = p.x + Math.cos(angle) * speed + pull[0] * CURSOR_PULL * (dt || 0.016);
-      const ny = p.y + Math.sin(angle) * speed + pull[1] * CURSOR_PULL * (dt || 0.016);
+      if (frozen) {
+        if (retrace || !p.trail.length) traceStill(p, f, elapsed, values);
+      } else {
+        const speed = 90 * values.speed * (dt || 0.016);
+        // The cursor's pull, in the modes the object's own particles obey
+        // (zero unless an object shares the page).
+        const pull = companion.cursor(p.x, p.y);
+        const nx = p.x + Math.cos(angle) * speed + pull[0] * CURSOR_PULL * (dt || 0.016);
+        const ny = p.y + Math.sin(angle) * speed + pull[1] * CURSOR_PULL * (dt || 0.016);
 
-      if (m > 0) p.trail.push([p.x, p.y]);
-      if (p.trail.length > TRAIL_MAX) p.trail.shift();
+        if (m > 0) p.trail.push([p.x, p.y]);
+        if (p.trail.length > TRAIL_MAX) p.trail.shift();
 
-      p.x = nx;
-      p.y = ny;
+        p.x = nx;
+        p.y = ny;
 
-      // Respawn on leaving the canvas OR the mask (not the canvas alone) —
-      // otherwise the field advects particles back out to uniform coverage
-      // within a few seconds and the void/negative space collapses.
-      const outOfMask = maskValue(p.x, p.y, W, H, f) <= 0;
-      if (p.x < 0 || p.x > W || p.y < 0 || p.y > H || outOfMask) {
-        const spot = sampleFocusPoint(W, H, f);
-        p.x = spot.x;
-        p.y = spot.y;
-        p.trail = [];
-        continue;
+        // Respawn on leaving the canvas OR the mask (not the canvas alone) —
+        // otherwise the field advects particles back out to uniform coverage
+        // within a few seconds and the void/negative space collapses.
+        const outOfMask = maskValue(p.x, p.y, W, H, f) <= 0;
+        if (p.x < 0 || p.x > W || p.y < 0 || p.y > H || outOfMask) {
+          const spot = sampleFocusPoint(W, H, f);
+          p.x = spot.x;
+          p.y = spot.y;
+          p.trail = [];
+          continue;
+        }
       }
 
       if (p.trail.length < 2) continue;
@@ -353,9 +378,9 @@
   }
 
   const loop = createLoop({
-    onFrame(dt, elapsed) {
+    onFrame(dt, elapsed, frozen) {
       resizeBatcher.evaluate();
-      drawFrame(dt, elapsed, currentValues);
+      drawFrame(dt, elapsed, currentValues, frozen);
     },
   });
   loop.start();

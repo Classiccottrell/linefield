@@ -1,0 +1,132 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>linefield — seed clock</title>
+<style>
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #0a0a0d; }
+  canvas { display: block; width: 100vw; height: 100vh; }
+  .lf-export-row { position: fixed; top: 12px; right: 12px; display: flex; gap: 6px; z-index: 9999; }
+  .lf-export-row button { background: #222; color: #eee; border: 1px solid #444; border-radius: 4px;
+    padding: 4px 8px; font: 11px -apple-system, sans-serif; cursor: pointer; }
+</style>
+</head>
+<body>
+<canvas id="canvas" aria-label="A breeze bends a single dandelion. Individual seeds peel away, turn upright and sail across the frame."></canvas>
+<div class="lf-export-row" data-lf-panel>
+  <button id="btn-baked">Baked HTML</button>
+  <button id="btn-source">Source</button>
+  <button id="btn-png-2x">PNG 2x</button>
+  <button id="btn-png-4x">PNG 4x</button>
+  <button id="btn-svg">SVG</button>
+  <button id="btn-prompt">Copy AI Prompt</button>
+</div>
+<script type="module">
+  import { createLinework } from '../../shared/linework.js';
+
+  // A gust runs up the stem and frees a few parachutes from a globe of silk.
+  // Text-safe zone: lower right. Anchor: silver tufts along the windward rim.
+  const { PI, sin, cos, sqrt } = Math;
+  const TAU = 2 * PI;
+  const wrap = n => n - Math.floor(n);
+  const seed = i => wrap(sin(93.371 * i + 27.39) * 427.33);
+
+  createLinework({
+    pieceId: 'seed-clock', period: 24, span: 1120,
+    defaults: { hue: 145, hueB: 48, saturation: 0, colorMode: 'gradient', colorA: '#78ffb0', colorB: '#ffe580' },
+    extraControls: [
+      { name: 'gust', label: 'Breeze', type: 'range', min: 0, max: 1, step: 0.01, default: 0.49 },
+      { name: 'shed', label: 'Seed fall', type: 'range', min: 0, max: 1, step: 0.01, default: 0.47 },
+    ],
+    presets: {
+      whisper: { density: 0.61, scale: 0.8, opacity: 0.74, gust: 0.21, shed: 0.76 },
+      ink: { scale: 1.28, angle: 12, stroke: 1.29, gust: 0.78, shed: 0.3 },
+      neon: { colorMode: 'gradient', saturation: 0.84, colorA: '#ff9279', colorB: '#ffdf5e', glow: 1.1, shed: 0.56 },
+      drift: { speed: 0.39, angle: 342, motion: 1.42, scale: 0.93, gust: 0.85, shed: 0.8 },
+      dense: { density: 1.64, scale: 1.34, stroke: 0.78, angle: 9, gust: 0.19, shed: 0.13 },
+    },
+    draw({ v, time, line, curve, dot, aspect }) {
+      const wind = (44 * sin(2 * time) + 19 * sin(4 * time + 0.6)) * v.gust * v.motion;
+      const x0 = (aspect < 0.83 ? -108 : -217) + 80 * (v.gust - 0.5) + wind;
+      const y0 = -58 - 8 * cos(time * 2);
+      const lean = 0.18 + 0.58 * v.gust + wind * 0.002;
+      const stem = (t, f) => [
+        x0 - t * (189 + 185 * v.gust + wind) + t * t * 167 + 10 * f * (1 + t * 0.64),
+        y0 + t * (aspect < 0.83 ? 1190 : 690) + 5 * f,
+      ];
+      for (let i = 0; i < 15; i++) {
+        const f = i / 7 - 1;
+        curve(36, t => stem(t, f), 0.13 + 0.59 * ((f + 1) / 2) ** 4 + 0.15 * f ** 4, 0.12);
+      }
+      for (let i = 0; i < 87; i++) {
+        const t = 0.08 + seed(i + 3) * 0.92;
+        const side = i % 2 ? 1 : -1;
+        line([stem(t, side), stem(t - 0.013, side * (1 + 0.53 * seed(i)))], 0.48, 0.24, 0.84);
+      }
+
+      // A pappus is a shallow tilted cone. Its projected far-side hairs
+      // foreshorten as the seed turns towards the viewer.
+      function parachute(x, y, a, scale, z, light, number, free) {
+        const dx = cos(a) * scale, dy = sin(a) * scale;
+        const at = (u, w) => [x + dx * u - dy * w, y + dy * u + dx * w];
+        const len = 113 + 38 * seed(number);
+        const curveBias = (seed(number + 321) - 0.5) * 26 + 3.6 * sin(number + time * 4) * v.motion;
+        curve(7, t => at(len * t, curveBias * t * (t - 1)), light * 0.84, 0.4, free ? 1.37 : 0.99);
+        for (const f of [-1, 0, 1]) {
+          curve(5, t => at(-27 * t, f * sin(PI * t) * 2.3), light, 0.22, 1.3);
+        }
+        const hairs = free ? 35 : 17;
+        const radius = free ? 70 : 57;
+        for (let j = 0; j < hairs; j++) {
+          const b = j / hairs * TAU + 0.16 * sin(number);
+          const w = radius * sin(b);
+          const h = 22 + cos(b) * z * radius * 0.79 + 13 * seed(j + number);
+          const tip = at(len + h, w);
+          line([at(len, 0), at(len + h * 0.66 + 5, w * 0.4), tip],
+            light * (0.42 + 0.43 * seed(j * 2 + number)), 0.63 + 0.36 * sin(b * 0.5), free ? 1.08 : 0.83);
+          if (j % 3 === 0) dot(...tip, free ? 1.24 : 0.95, light * 0.99, 0.9);
+        }
+        dot(...at(len, 0), 1.79, light, 0.88);
+      }
+
+      // A Fibonacci sphere distributes the stems evenly without a visible
+      // grid. Cull a widening crescent on the leeward side as seeds are shed.
+      const n = Math.ceil(v.density * 149);
+      const arc = PI * (3 - sqrt(5));
+      for (let i = 0; i < n; i++) {
+        const z = 2 * (i + 0.5) / n - 1;
+        const r = sqrt(1 - z * z);
+        const a = i * arc + lean + 0.049 * v.motion * sin(time * 3 + i * 0.42);
+        const u = 0.21 + r * 0.87;
+        const opening = r * cos(i * arc + 1.02);
+        if (opening > 1.01 - 0.61 * v.shed && seed(i + 9) < 0.86) continue;
+        const R = 82 * r + 8;
+        const brightness = (0.76 + 0.26 * z) * (0.51 + 0.5 * r) * (0.82 + 0.27 * seed(i + 90));
+        parachute(x0 + R * cos(a), y0 + R * sin(a), a, u, z, brightness, i, false);
+      }
+      for (let i = 0; i < 194; i++) {
+        const a = i * arc;
+        const r = 63 * sqrt(i / 194);
+        dot(x0 + r * cos(a), y0 + r * sin(a), 0.73 + 1.47 * seed(i), 0.28 + 0.71 * seed(i + 11), 0.08);
+      }
+
+      // Detached achenes turn seed-end down. The start of each trajectory
+      // is at the missing patch. Fade only as the next seed takes its place.
+      const free = Math.round(2 + 11 * v.shed);
+      for (let i = 0; i < free; i++) {
+        const t = wrap(time / TAU + i / free);
+        const a = lean - 1.1 + (seed(i + 42) - 0.5) * 1.32;
+        const turn = 1 - (1 - t) ** 6;
+        const sway = v.motion * sin(t * 14 + i * 3);
+        const angle = a * (1 - turn) + turn * (-1.31 + sway * 0.69);
+        const x = x0 + 82 * cos(a) + t * (673 + v.gust * 379) + 31 * sway * t;
+        const y = y0 + 82 * sin(a) + t * (seed(i + 17) * 521 - 221) + 57 * sin(13 * t + i) * turn;
+        const alpha = Math.min(1, 16 * t, 7 * (1 - t));
+        parachute(x, y, angle, 0.46 + 0.61 * seed(i + 47), 0.41 * cos(time * 3 + i), alpha, 368 + i, true);
+      }
+    },
+  });
+</script>
+</body>
+</html>

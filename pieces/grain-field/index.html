@@ -80,7 +80,7 @@
     out[1] = Math.sin(a) * m;
   }
   const CURSOR_NUDGE = 34; // px a grain is displaced at the cursor's full strength
-  const BASE_COUNT = 5600;
+  const BASE_COUNT = 4540;
   // Cloud anchor, normalized to the frame. Right of centre, clear of the
   // hero copy's wider-than-a-third reach.
   const CLOUD = { x: 0.74, y: 0.48 };
@@ -192,7 +192,7 @@
     const len = values.grain;
     const light = values.invert ? 0.16 : 0.86 - 0.24 * values.saturation;
     const lineWidth = 0.4 + values.stroke * 0.45;
-    const baseAlpha = values.opacity * (values.invert ? 0.32 : 0.24);
+    const baseAlpha = values.opacity * (values.invert ? 0.62 : 0.69);
     const angleRad = (values.angle * Math.PI) / 180;
     // Speed is the wander's rate; Motion is purely its amplitude — the
     // two stay independent, as do both from Phase, which offsets every
@@ -233,7 +233,11 @@
         x += pull[0] * CURSOR_NUDGE;
         y += pull[1] * CURSOR_NUDGE;
       }
-      const a = ph * 0.5 + angleRad;
+      // Curl the bright grains near the nucleus into a short eddy. The
+      // perimeter keeps its quiet falloff behind copy on a composed page.
+      const radius = Math.hypot(hx, hy) / SPREAD;
+      const focus = Math.exp(-2.6 * radius);
+      const a = ph * 0.5 + angleRad + focus * (Math.atan2(hy, hx) + Math.PI / 2);
 
       const mix = (Math.sin(gr.j + elapsed * 0.1) + 1) / 2;
       const { h, s } = paletteHsl(values, mix);
@@ -241,8 +245,9 @@
       ctx.strokeStyle = `rgba(${r},${g},${b},${Math.min(1, baseAlpha)})`;
       ctx.lineWidth = lineWidth;
 
-      const ex = x + Math.cos(a) * len;
-      const ey = y + Math.sin(a) * len;
+      const length = len * (0.74 + 0.92 * focus);
+      const ex = x + Math.cos(a) * length;
+      const ey = y + Math.sin(a) * length;
       ctx.beginPath();
       ctx.moveTo(x, y);
       ctx.lineTo(ex, ey);

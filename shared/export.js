@@ -29,11 +29,14 @@ export function exportPng(canvas, { multiplier = 1 } = {}) {
 // SVG native <text> elements instead of polylines, since a glyph has no
 // meaningful line-segment geometry to export. Stroke-path pieces never pass
 // it, so their output is byte-identical to before this option existed.
-export function exportSvg(paths, { width = 800, height = 600, texts = [], polygons = [], circles = [] } = {}) {
+export function exportSvg(paths, { width = 800, height = 600, texts = [], polygons = [], circles = [], strokes = [] } = {}) {
   const polylines = paths
-    .map((pts) => {
+    .map((pts, i) => {
       const pointsAttr = pts.map(([x, y]) => `${x.toFixed(2)},${y.toFixed(2)}`).join(' ');
-      return `<polyline points="${pointsAttr}" fill="none" stroke="black" stroke-width="1" />`;
+      const pen = strokes[i];
+      const weight = Number.isFinite(pen?.width) ? pen.width.toFixed(3) : 1;
+      const alpha = Number.isFinite(pen?.opacity) ? ` opacity="${pen.opacity.toFixed(4)}"` : '';
+      return `<polyline points="${pointsAttr}" fill="none" stroke="black" stroke-width="${weight}"${alpha} />`;
     })
     .join('\n');
 
@@ -165,7 +168,7 @@ async function inlineSharedModules(pieceScriptSrc) {
 
 export async function bakeHtml({ sourceHtml, values }) {
   const doc = new DOMParser().parseFromString(sourceHtml, 'text/html');
-  doc.querySelectorAll('[data-lf-panel]').forEach((el) => el.remove());
+  doc.querySelectorAll('[data-lf-panel], #lf-panel-css').forEach((el) => el.remove());
 
   const pieceScript = doc.querySelector('script[type="module"]');
   const pieceScriptSrc = pieceScript ? pieceScript.textContent : '';
@@ -189,6 +192,15 @@ export function describeForAI({ pieceName, values }) {
     .map(([k, v]) => `${k}=${typeof v === 'number' ? v.toFixed(2) : v}`)
     .join(', ');
   const text = `A generative line-art background piece called "${pieceName}", rendered on an HTML canvas with parameters: ${parts}.`;
-  if (navigator.clipboard) navigator.clipboard.writeText(text);
+  const fallback = () => window.prompt('Copy the prompt', text);
+  if (navigator.clipboard) {
+    navigator.clipboard.writeText(text).then(() => {
+      const feedback = document.querySelector('.lf-copied');
+      if (!feedback) return;
+      feedback.textContent = 'Prompt copied';
+      clearTimeout(feedback.timer);
+      feedback.timer = setTimeout(() => { feedback.textContent = ''; }, 1800);
+    }, fallback);
+  } else fallback();
   return text;
 }

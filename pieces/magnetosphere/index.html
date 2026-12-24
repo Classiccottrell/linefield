@@ -87,12 +87,12 @@
     r0: 1, Lmin: 5.5, Lmax: 400, dayLs: [6.5, 9, 12, 15.5, 19.5, 24], nightLs: [7.5, 11, 16], nNightSeeds: 300, M: 320,
     Xm: 9, flat: 0.45,
     Rc: 11, cw: 1.6, ct: 0.4, xT0: -2, xT: 30, pk: 0.78, pw: 8, py: 5, pTail: 0.5,
-    nLobe: 24, jit: 0.8, fadeIn: 0.15, fadeOut: 0.3, lobeA: 0.33, sheetBoost: 0.3, burst: 0.6,
-    dayA: 0.42, nightA: 0.36, f0: 2.4, f1: 7, lw: 0.6, amax: 1,
+    nLobe: 24, jit: 0.8, fadeIn: 0.15, fadeOut: 0.3, lobeA: 0.49, sheetBoost: 0.42, burst: 0.7,
+    dayA: 0.78, nightA: 0.64, f0: 2.4, f1: 7, lw: 0.84, amax: 1,
     rxBoost: 6, rxW: 6, rxH: 2.2, dip: 0.07,
     nRx: 2600, rxU: 14, rxV: 2.4, rxEarth: 0.45, rxN: 1, rxRun: 10, rxSpread: 6, rxA: 0.42, rxFloor: 0.1, rxFloorT: 0.28,
-    bow: 13.5, nWind: 2600, windDt: 0.25, windTw: 96, windOut: [-2, 9], windN: 1, windA: 0.2, windDot: 0.4, windLen: 4,
-    rideW: 0.9, rideV: 0.4, rideA: 1.6, flash: 2.5, flashT: 3, wingW: 0.6, bowA: 0.05, windSig: 13,
+    bow: 13.5, nWind: 2600, windDt: 0.25, windTw: 96, windOut: [-2, 9], windN: 1, windA: 0.34, windDot: 0.62, windLen: 4,
+    rideW: 0.9, rideV: 0.4, rideA: 1.6, flash: 2.5, flashT: 3, wingW: 0.6, bowA: 0.23, windSig: 13,
     breath: 0.05, flap: 0.6, flapN: 1, flapK: 8, flapY: 5, windPush: 0.03,
     tailA: 75.5, tailB: 101.5,
   };
@@ -458,8 +458,8 @@
       rb.poly(0, X, Y, A, n); rb.flush(0.6 * sw, op);
     }
     // the body: tiny and quiet
-    ctx.globalAlpha = 0.5 * op;
-    ctx.beginPath(); ctx.arc(mapX(0, 0), mapY(0, 0), 1.6 * Math.sqrt(k), 0, TAU); ctx.fill();
+    ctx.globalAlpha = 0.94 * op;
+    ctx.beginPath(); ctx.arc(mapX(0, 0), mapY(0, 0), 3.2 * Math.sqrt(k), 0, TAU); ctx.fill();
     ctx.globalAlpha = 1;
     ctx.globalCompositeOperation = 'source-over';
   }

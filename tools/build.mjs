@@ -159,11 +159,6 @@ export function verifyManifest() {
   return manifest;
 }
 
-// Several pieces build their look over many frames — infall's spiral arms
-// and flow-field's ribbons are trail-accumulated — so a first-frame capture
-// misrepresents them. Wait long enough for the image to establish.
-const SETTLE_MS = 4000;
-
 // `render` returns either a plain result, or `{ result, commit }` where
 // `commit` performs the actual filesystem write. When given, the write is
 // deferred until AFTER the console-error check below, so a piece that logs
@@ -199,8 +194,10 @@ async function withPage(browser, url, render, { deterministic = false, scale = 0
     // Stale saved values outrank a piece's defaults, so clear and reload.
     await page.evaluate(() => localStorage.clear());
     await page.reload({ waitUntil: 'load' });
+    // Only raster captures need four seconds of simulated trail history.
+    // Metadata and exports use the control panel, which is ready on load.
     if (deterministic) await stepFrames(page);
-    else await page.waitForTimeout(SETTLE_MS);
+    else await page.waitForFunction(() => !!window.__LF_VALUES__);
     const out = await render(page);
     if (errors.length) {
       throw new Error(`${url} reported console errors:\n  ${errors.join('\n  ')}`);
@@ -470,30 +467,31 @@ function escapeHtml(s) {
   return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 }
 
-// Art-first card (ROADMAP Phase 3.1): the square thumbnail dominates, name
-// plus one small mono collection label sit below it, and Open/Copy embed/
-// Download live in an overlay revealed on hover/focus (CSS only — see
-// tools/templates/gallery.html's .stage/.actions rules). `collectionTitle`
-// is the human-readable label; `collectionId` drives the chip filter via
-// data-collection, same attribute the filter script reads.
+// Real links and stills are available before the gallery script runs.
 function cardHtml(p, collectionId, collectionTitle) {
-  return `  <article class="card" data-collection="${escapeHtml(collectionId)}">
+  const title = escapeHtml(p.title);
+  return `  <article class="card" data-collection="${escapeHtml(collectionId)}" data-slug="${p.slug}">
     <div class="stage">
-      <a class="frame" href="pieces/${p.slug}/" data-src="pieces/${p.slug}/" aria-label="Open ${escapeHtml(p.title)}">
+      <a class="frame" href="pieces/${p.slug}/" data-src="pieces/${p.slug}/" aria-label="Open ${title} in the editor">
         <picture>
           <source type="image/webp" srcset="thumbs/${p.slug}.webp" />
-          <img src="thumbs/${p.slug}.png" alt="${escapeHtml(p.title)} preview" loading="lazy" width="300" height="300" />
+          <img src="thumbs/${p.slug}.png" alt="${escapeHtml(p.blurb)}" loading="lazy" width="640" height="400" />
         </picture>
+        <span class="open-hint">Open editor <svg><use href="#arrow"/></svg></span>
       </a>
-      <div class="actions">
-        <a class="btn" href="pieces/${p.slug}/">Open</a>
-        <button class="btn" type="button" data-embed="pieces/${p.slug}/">Copy embed</button>
-        <a class="btn" href="downloads/${p.slug}.html" download>Download</a>
-      </div>
+      <button class="icon save" type="button" aria-pressed="false" aria-label="Save ${title}" title="Save piece">
+        <svg><use href="#heart"/></svg>
+      </button>
     </div>
     <div class="meta">
-      <h2 class="name">${escapeHtml(p.title)}</h2>
-      <p class="collection-label">${escapeHtml(collectionTitle)}</p>
+      <div>
+        <h3 class="name"><a href="pieces/${p.slug}/">${title}</a></h3>
+        <p class="collection-label">${escapeHtml(collectionTitle)}</p>
+      </div>
+      <div class="actions">
+        <button class="icon" type="button" data-embed="downloads/${p.slug}.html" title="Copy embed" aria-label="Copy embed for ${title}"><svg><use href="#embed"/></svg></button>
+        <a class="icon" href="downloads/${p.slug}.html" download title="Download HTML" aria-label="Download ${title} HTML"><svg><use href="#download"/></svg></a>
+      </div>
     </div>
   </article>`;
 }
@@ -502,21 +500,26 @@ export function buildGallery(manifest) {
   const template = readFileSync(join(ROOT, 'tools', 'templates', 'gallery.html'), 'utf8');
   const collections = loadCollections();
 
-  // Cards render grouped, in collections.json's own order — a full-width
-  // heading per group, then that group's cards. verifyManifest() already
-  // guarantees every manifest slug has exactly one collection and every
-  // collection slug exists, so every piece lands in exactly one group here.
   const bySlug = new Map();
   for (const c of collections) for (const slug of c.slugs) bySlug.set(slug, c);
   const pieceById = new Map(manifest.map((p) => [p.slug, p]));
-  const cardBlocks = [];
-  for (const c of collections) {
-    const pieces = c.slugs.map((slug) => pieceById.get(slug)).filter(Boolean);
-    if (!pieces.length) continue;
-    cardBlocks.push(`  <h3 class="group-head" data-collection="${escapeHtml(c.id)}">${escapeHtml(c.title)}</h3>`);
-    cardBlocks.push(...pieces.map((p) => cardHtml(p, c.id, c.title)));
+  // The six field studies open the exhibition. Show each new subject once
+  // in the first row, with the lead artwork further down to avoid a repeat.
+  const studies = ['lantern-bell', 'manta-crossing', 'tidal-arcade', 'spiral-court', 'seed-clock', 'night-bloom']
+    .filter(slug => bySlug.has(slug));
+  if (!studies.length) studies.push(manifest[0].slug);
+  const order = [];
+  // Round-robin through the featured collections, saving the hero for last.
+  const queues = collections.map(c => c.slugs.filter(id => id !== studies[0] && studies.includes(id)));
+  while (queues.some(group => group.length)) {
+    for (const group of queues) if (group.length) order.push(group.shift());
   }
-  const cards = cardBlocks.join('\n');
+  order.push(studies[0]);
+  const remaining = collections.flatMap(c => c.slugs).filter(slug => !studies.includes(slug));
+  const cards = [...order, ...remaining].map(slug => {
+    const c = bySlug.get(slug);
+    return cardHtml(pieceById.get(slug), c.id, c.title);
+  }).join('\n');
 
   // Function replacers so a literal `$&`/`$'`/`` $` ``/`$$` in card markup or
   // JSON is never interpreted as a String.replace substitution pattern.
@@ -529,10 +532,16 @@ export function buildGallery(manifest) {
   const publicManifest = manifest.map(({ actualDefaults, controlSpecs, ...rest }) => ({ ...rest, collection: bySlug.get(rest.slug)?.id }));
   const pieceJson = JSON.stringify(publicManifest, null, 2).replace(/</g, '\\u003c');
   const collectionsJson = JSON.stringify(
-    collections.map(({ id, title }) => ({ id, title })), null, 2
+    collections.map(({ id, title, slugs }) => ({ id, title, slugs })), null, 2
   ).replace(/</g, '\\u003c');
   const out = template
     .replace('<!--CARDS-->', () => cards)
+    .replace('/*STUDIES*/[]', () => JSON.stringify(studies))
+    .replace('<!--COUNT-->', String(manifest.length))
+    .replaceAll('<!--LEAD-->', studies[0])
+    .replace('<!--CATEGORY-->', () => escapeHtml(bySlug.get(studies[0]).title))
+    .replace('<!--TITLE-->', () => escapeHtml(pieceById.get(studies[0]).title))
+    .replace('<!--BLURB-->', () => escapeHtml(pieceById.get(studies[0]).blurb))
     .replace('/*PIECES*/[]', () => pieceJson)
     .replace('/*COLLECTIONS*/[]', () => collectionsJson);
 
@@ -546,22 +555,6 @@ if (isMain) {
   if (process.argv.includes('--verify-only')) process.exit(0);
 
   const { chromium } = await import('playwright');
-  if (process.argv.includes('--webp-only')) {
-    // Writes thumbs/<slug>.webp from the committed PNGs and rebuilds the gallery, with no
-    // recapture: the quick way to add WebP twins to an existing set.
-    const browser = await chromium.launch();
-    try {
-      for (const p of manifest) {
-        const png = readFileSync(join(ROOT, 'thumbs', `${p.slug}.png`));
-        writeFileSync(join(ROOT, 'thumbs', `${p.slug}.webp`), await pngToWebp(browser, png));
-        console.log(`  webp: ${p.slug}`);
-      }
-    } finally {
-      await browser.close();
-    }
-    buildGallery(manifest);
-    process.exit(0);
-  }
   // LF_BUILD_PORT pins an explicit port (CI, or a human who wants a stable
   // URL); unset, the default 5799 is tried first and falls back to an
   // OS-assigned ephemeral port on collision (multiple agents sharing a
@@ -575,12 +568,22 @@ if (isMain) {
     console.log('Collecting presets...');
     await collectPresets(browser, manifest, base);
     verifyPresets(manifest);
-    console.log('Capturing thumbnails...');
-    await captureThumbnails(browser, manifest, base);
-    console.log('Capturing stills...');
-    await captureStills(browser, manifest, base);
-    console.log('Baking downloads...');
-    await captureDownloads(browser, manifest, base);
+    // Both paths publish the gallery, so both need the verified preset
+    // names and live control metadata above. Only full builds recapture.
+    if (process.argv.includes('--webp-only')) {
+      for (const p of manifest) {
+        const png = readFileSync(join(ROOT, 'thumbs', `${p.slug}.png`));
+        writeFileSync(join(ROOT, 'thumbs', `${p.slug}.webp`), await pngToWebp(browser, png));
+        console.log(`  webp: ${p.slug}`);
+      }
+    } else {
+      console.log('Capturing thumbnails...');
+      await captureThumbnails(browser, manifest, base);
+      console.log('Capturing stills...');
+      await captureStills(browser, manifest, base);
+      console.log('Baking downloads...');
+      await captureDownloads(browser, manifest, base);
+    }
     console.log('Building gallery...');
     buildGallery(manifest);
     console.log('Writing catalogue...');

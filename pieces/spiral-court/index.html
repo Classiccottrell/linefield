@@ -1,0 +1,143 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>linefield — spiral court</title>
+<style>
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #0a0a0d; }
+  canvas { display: block; width: 100vw; height: 100vh; }
+  .lf-export-row { position: fixed; top: 12px; right: 12px; display: flex; gap: 6px; z-index: 9999; }
+  .lf-export-row button { background: #222; color: #eee; border: 1px solid #444; border-radius: 4px;
+    padding: 4px 8px; font: 11px -apple-system, sans-serif; cursor: pointer; }
+</style>
+</head>
+<body>
+<canvas id="canvas" aria-label="An ivory handrail winds around a deep lightwell. Patches of light slide across each flight of steps."></canvas>
+<div class="lf-export-row" data-lf-panel>
+  <button id="btn-baked">Baked HTML</button>
+  <button id="btn-source">Source</button>
+  <button id="btn-png-2x">PNG 2x</button>
+  <button id="btn-png-4x">PNG 4x</button>
+  <button id="btn-svg">SVG</button>
+  <button id="btn-prompt">Copy AI Prompt</button>
+</div>
+<script type="module">
+  import { createLinework } from '../../shared/linework.js';
+
+  // Follow a single unbroken handrail down into a pool of light.
+  // Text-safe zone: lower left. Anchor: the inner turn of the stair.
+  const { sin, cos, PI, exp } = Math;
+  const TAU = 2 * PI;
+  const blend = t => Math.max(0, Math.min(1, t));
+
+  createLinework({
+    pieceId: 'spiral-court', period: 36, span: 1160,
+    defaults: { hue: 24, hueB: 323, saturation: 0, colorMode: 'gradient', colorA: '#ff9e5e', colorB: '#ff429f' },
+    extraControls: [
+      { name: 'rise', label: 'Flight rise', type: 'range', min: 0, max: 1, step: 0.01, default: 0.59 },
+      { name: 'pitch', label: 'View tilt', type: 'range', min: 0, max: 1, step: 0.01, default: 0.52 },
+    ],
+    presets: {
+      whisper: { density: 0.63, opacity: 0.8, scale: 0.72, pitch: 0.36, rise: 0.67 },
+      ink: { scale: 1.34, stroke: 1.25, rise: 0.78, pitch: 0.72, angle: 337 },
+      neon: { colorMode: 'gradient', colorA: '#63e8ff', colorB: '#ee82ff', saturation: 0.9, glow: 1.22, pitch: 0.34 },
+      drift: { rise: 0.46, speed: 0.38, motion: 1.63, pitch: 0.86, angle: 22 },
+      dense: { scale: 1.42, density: 1.62, stroke: 0.82, pitch: 0.26, rise: 0.29 },
+    },
+    draw({ v, time, curve, line, dot }) {
+      const x0 = 59 + v.motion * 37 * cos(time);
+      const y0 = -28 + v.motion * 30 * sin(time);
+      const growth = 0.64 + 0.38 * v.rise;
+      const spread = exp(growth);
+      const pitch = 1 - 0.49 * v.pitch + 0.058 * v.motion * sin(time);
+      const skew = 0.35 + v.motion * 0.12 * sin(time * 2);
+      const rotation = 2.02 + time;
+      const steps = Math.max(22, Math.round(45 * v.density));
+      const end = 1.775;
+      const light = a => (0.5 + 0.5 * cos(2 * a + 0.63 * sin(time * 2))) ** 2;
+      function lens(r, a, elevation = 0) {
+        const u = r * cos(a) + 0.21 * elevation;
+        const w = r * sin(a) * pitch - (0.52 + v.pitch * 0.48) * elevation;
+        return [x0 + u * cos(skew) - w * sin(skew), y0 + w * cos(skew) + u * sin(skew)];
+      }
+      const radius = t => 69 * exp(t * growth);
+      const rail = (t, f = 1, z = 0) => lens(radius(t) * f, rotation + t * TAU, radius(t) * z);
+      const shade = t => blend(t * 7) * blend(4 * (end - t));
+
+      // Inset skylight at the bottom of the well. Leave the glass clear.
+      for (let i = 0; i < 9; i++) {
+        curve(84, t => lens(40 + i * 3.3, TAU * t), i === 0 || i === 8 ? 0.91 : 0.33, 0.94, 1.08);
+      }
+      for (let i = 0; i < 32; i++) {
+        const a = i * TAU / 32;
+        line([lens(45, a), lens(65, a)], 0.67, 0.96);
+      }
+
+      // Each tread has a flat radial nose, an inset riser and a small lip
+      // of light. Oblique lines in the soffit become tangential in shadow.
+      for (let i = 0; i < steps * end; i++) {
+        const t = i / steps;
+        const a = rotation + TAU * t;
+        const lit = light(a);
+        const opacity = shade(t);
+        const width = 1 + (spread - 1) * 0.87;
+        const tread = (s, f, z = 0) => rail(t + s / steps, 1 + 0.065 + f * (width - 1.065), z);
+        line([tread(0, 0), tread(0, 1)], opacity * (0.47 + 0.72 * lit), t / end, 1.38);
+        line([tread(0.12, 0), tread(0.12, 1)], opacity * (0.23 + 0.29 * lit), t / end, 0.78);
+        line([tread(0, 0), tread(0.12, 0), tread(0.12, 0, 0.024), tread(1, 0)], opacity * 0.74, 0.37);
+        line([tread(0, 1), tread(1, 1)], opacity * 0.57, 0.48);
+        const n = 1 + Math.floor(3 * lit * v.density);
+        for (let j = 1; j <= n; j++) {
+          const f = j / (n + 1);
+          line([tread(0.17 + f * 0.81, 0), tread(0.17 + f * 0.81, 0.14 + 0.66 * (1 - f ** 0.6))],
+            opacity * (0.1 + 0.45 * lit), 0.1 + 0.71 * t / end, 0.82);
+        }
+        // Balusters flank the stair, bending into a continuous brass cap.
+        for (const edge of [1, width + 0.03]) {
+          const inside = edge === 1;
+          const r = radius(t);
+          const top = 0.32 * r;
+          const post = z => lens(r * edge, a, z * top);
+          const strength = opacity * (inside ? 1 : 0.23);
+          line([post(0), post(1)], strength * (0.61 + 0.53 * lit), 0.69, 1.16);
+          if (inside) {
+            line([post(0.1), post(0.26)], strength, 0.8, 2.26);
+            dot(...post(0.84), Math.min(2.6, 0.009 * r), strength, 0.91);
+          }
+        }
+      }
+      // Polished stringer and inner wall. Use small curve sections so the
+      // intensity of the long reflection follows the turn of the staircase.
+      for (let j = 0; j < 47; j++) {
+        const from = j / 47 * end;
+        const at = from + 0.5 * end / 47;
+        const strength = shade(at);
+        const lit = light(rotation + TAU * at);
+        const band = (r, z, alpha, weight, tone) =>
+          curve(9, u => rail(from + end * u / 47, r, z), strength * alpha, tone, weight);
+        const outer = 1 + (spread - 1) * 0.87 + 0.03;
+        for (const edge of [1, outer]) {
+          const pale = 0.86 + 0.14 * lit;
+          if (edge === outer) {
+            band(edge, 0.32, 0.53, 1.42, 0.38);
+            band(edge, 0, 0.65, 1.12, 0.45);
+            continue;
+          }
+          band(edge, 0.32, pale, 2.71, 0.83);
+          band(edge, 0.295, pale, 1.04, 0.67);
+          band(edge, 0.248, pale * 0.78, 0.89, 0.56);
+          band(edge, 0.054, pale * 0.67, 0.89, 0.52);
+          band(edge, 0, pale, 1.84, 0.69);
+        }
+        band(1.045, 0, 0.75, 1, 0.5);
+        band(0.994, -0.16, 0.92, 1.6, 0.63);
+        for (let i = 1; i < 9; i++) {
+          band(0.994, -0.017 * i, 0.12 + 0.41 * lit, 0.82, 0.42);
+        }
+      }
+    },
+  });
+</script>
+</body>
+</html>

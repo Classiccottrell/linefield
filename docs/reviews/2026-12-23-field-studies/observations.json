@@ -1,0 +1,228 @@
+{
+  "renderer": "Headless Chromium 151.0.7922.34 on Linux with software Canvas 2D",
+  "comparison": "Same browser and machine. First run measured the previous implementation first. Second run reversed the order.",
+  "before": "e6c05da9b7828cd7bddb9db4ac11c2d64960e757",
+  "warmupMs": 1150,
+  "sampleMs": 2950,
+  "unit": "requestAnimationFrame callbacks per second",
+  "deviceScaleFactor": 1,
+  "maximumDensity": 2,
+  "measurements": [
+    {
+      "slug": "lantern-bell",
+      "viewport": "640 × 400",
+      "default": {
+        "before": [
+          41.9,
+          42.1
+        ],
+        "after": [
+          56.3,
+          55.6
+        ]
+      },
+      "maximum": {
+        "before": [
+          28.2,
+          28
+        ],
+        "after": [
+          41.5,
+          37.2
+        ]
+      }
+    },
+    {
+      "slug": "lantern-bell",
+      "viewport": "1280 × 800",
+      "default": {
+        "before": [
+          26.8,
+          28.8
+        ],
+        "after": [
+          32,
+          37.8
+        ]
+      },
+      "maximum": {
+        "before": [
+          17.1,
+          19.2
+        ],
+        "after": [
+          22.7,
+          25.1
+        ]
+      }
+    },
+    {
+      "slug": "lantern-bell",
+      "viewport": "390 × 844",
+      "default": {
+        "before": [
+          36.1,
+          39.2
+        ],
+        "after": [
+          47.9,
+          53.6
+        ]
+      },
+      "maximum": {
+        "before": [
+          24.9,
+          24.7
+        ],
+        "after": [
+          37.2,
+          37.5
+        ]
+      }
+    },
+    {
+      "slug": "manta-crossing",
+      "viewport": "640 × 400",
+      "default": {
+        "before": [
+          53.6,
+          54.6
+        ],
+        "after": [
+          60,
+          60
+        ]
+      },
+      "maximum": {
+        "before": [
+          31.7,
+          31
+        ],
+        "after": [
+          51.9,
+          52.9
+        ]
+      }
+    },
+    {
+      "slug": "manta-crossing",
+      "viewport": "1280 × 800",
+      "default": {
+        "before": [
+          29.5,
+          36.4
+        ],
+        "after": [
+          36.3,
+          41.5
+        ]
+      },
+      "maximum": {
+        "before": [
+          21.8,
+          23.6
+        ],
+        "after": [
+          30,
+          30.7
+        ]
+      }
+    },
+    {
+      "slug": "manta-crossing",
+      "viewport": "390 × 844",
+      "default": {
+        "before": [
+          52.3,
+          52.6
+        ],
+        "after": [
+          60,
+          59
+        ]
+      },
+      "maximum": {
+        "before": [
+          32.4,
+          35.1
+        ],
+        "after": [
+          51.6,
+          50.2
+        ]
+      }
+    },
+    {
+      "slug": "night-bloom",
+      "viewport": "640 × 400",
+      "default": {
+        "before": [
+          57.3,
+          58.6
+        ],
+        "after": [
+          60,
+          60
+        ]
+      },
+      "maximum": {
+        "before": [
+          47.9,
+          49.2
+        ],
+        "after": [
+          57,
+          57.3
+        ]
+      }
+    },
+    {
+      "slug": "night-bloom",
+      "viewport": "1280 × 800",
+      "default": {
+        "before": [
+          37.2,
+          42.1
+        ],
+        "after": [
+          37.4,
+          40.8
+        ]
+      },
+      "maximum": {
+        "before": [
+          29.7,
+          30.7
+        ],
+        "after": [
+          32.2,
+          36.7
+        ]
+      }
+    },
+    {
+      "slug": "night-bloom",
+      "viewport": "390 × 844",
+      "default": {
+        "before": [
+          56.6,
+          59.7
+        ],
+        "after": [
+          60,
+          60
+        ]
+      },
+      "maximum": {
+        "before": [
+          45.2,
+          48.5
+        ],
+        "after": [
+          54.3,
+          55.6
+        ]
+      }
+    }
+  ]
+}

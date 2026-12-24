@@ -202,7 +202,7 @@
     kappa: 0.012 / Z, eCap: 3.2, emitGain: 1.3, Sfall: 3000 * Z, stip: 0.22, rimShimmer: 0.35,
     // The anchor: target, pocket strength, pocket radius, search radius, inward step.
     embed: [0.5 * REF_W, 0.42 * REF_H, 2.3, 190, 200, 16], anchorFocus: [0.4, 280],
-    wisps: 800, wispSeed: 0.5, wispLen: 26, wispA: 0.45, wispMax: 0.32, wispW: 0.5, wispGrad: 0.2, veilAnim: 2.0, veilS: 110 * Z,
+    wisps: 800, wispSeed: 0.5, wispLen: 26, wispA: 0.45, wispMax: 0.54, wispW: 0.65, wispGrad: 0.2, veilAnim: 2.0, veilS: 110 * Z,
     // Starfield: a band behind the cloud's dissolving underside, three drifting depth layers plus pixel-snapped haze.
     // Counts are held to the house ink ceiling: every visible dot marks the
     // half-size thumbnail, so the band is kept tight and low, and the dots a
@@ -446,7 +446,7 @@
     inkA = hslToRgb(a.h, a.s, values.invert ? 0.12 : 0.9);
   }
 
-  let scene = null, sceneKey = '', sceneSize = '', pendingKey = '', pendingSince = 0;
+  let scene = null, sceneKey = '', sceneSize = '', pendingKey = '', pendingSince = 0, refreshTimer;
   let clock = 0;
 
   // Per-frame dot kernel from Stroke: below 1 a dot shrinks (dims) toward a
@@ -517,8 +517,13 @@
     let rebuild = !scene || sceneSize !== size;
     if (!rebuild && sceneKey !== key) {
       const now = performance.now();
-      if (pendingKey !== key) { pendingKey = key; pendingSince = now; }
-      else rebuild = now - pendingSince >= 150;
+      if (pendingKey !== key) {
+        pendingKey = key;
+        pendingSince = now;
+        // Retain the debounce even when the renderer is paused.
+        clearTimeout(refreshTimer);
+        refreshTimer = setTimeout(() => window.dispatchEvent(new Event('linefield:change')), 165);
+      } else rebuild = now - pendingSince >= 150;
     }
     if (rebuild) { scene = buildScene(W, H, values.scale, values.angle); sceneKey = key; sceneSize = size; }
     const sc = scene;
@@ -544,7 +549,8 @@
     const u32 = sc.u32, op = values.opacity, mono = values.saturation === 0 || values.colorMode === 'solid';
     for (let i = 0, n = W * H; i < n; i++) {
       const c = accC[i], t = c + accS[i];
-      let v = t * op;
+      // Lift the lit dust without filling the shadow or the dark sky.
+      let v = (t < 0.036 ? t * 0.81 : 0.02916 + (t - 0.036) * 1.93) * op;
       if (v < 0.0005) { u32[i] = groundPx; continue; }
       if (v > 1) v = 1;
       const h = mono ? 0 : (((t - c) / t) * (HUE_STEPS - 1) + 0.5) | 0;

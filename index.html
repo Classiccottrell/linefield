@@ -4,7 +4,8 @@
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <title>linefield — generative line-art backgrounds</title>
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 32 32%27%3E%3Crect width=%2732%27 height=%2732%27 rx=%277%27 fill=%27%230a0a0d%27/%3E%3Cpath d=%27M4 22C10 8 16 26 28 10%27 fill=%27none%27 stroke=%27%23ff6a3d%27 stroke-width=%272.4%27 stroke-linecap=%27round%27/%3E%3C/svg%3E" />
+<meta name="description" content="Explore moving line art, adjust its motion and colour, and download each composition as a standalone HTML file or a still." />
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 32 32%27%3E%3Crect width=%2732%27 height=%2732%27 rx=%277%27 fill=%27%230a0a0d%27/%3E%3Cpath d=%27M4 22C10 8 16 26 28 10%27 fill=%27none%27 stroke=%27%23a9dfbf%27 stroke-width=%272.4%27 stroke-linecap=%27round%27/%3E%3C/svg%3E" />
 <!-- Site pages only — never pieces/ or shared/, which stay dependency-free
      so a baked export runs offline. ClassicCottrell type system: Red Hat
      Display for display+body, Rosarivo italic for editorial accents. -->
@@ -12,933 +13,1317 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
 <link href="https://fonts.googleapis.com/css2?family=Red+Hat+Display:ital,wght@0,400;0,500;0,700;0,900;1,400&family=Rosarivo:ital@0;1&display=swap" rel="stylesheet" />
 <style>
-  /* Specimen system ported from home/specimen-grid/ (Chunk 15): dark
-     technical register, sharp corners (zero radius). --brand is the one
-     fixed UI accent (fills, borders, dots) — never text on the dark ground,
-     which reads --link instead (contrast; see docs/house-look.md's type
-     system). Labels/code keep the system mono stack; everything readable
-     is Red Hat Display. */
-  :root{
-    --bg:#0a0a0d; --surface:#131319; --line:#26262f;
-    --ink:#e8e8ec; --muted:#7c7c8c;
-    --brand:#437057; --brand-dim:#2d4d3c; --link:#7fa88c;
-    --font-display:'Red Hat Display',-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;
-    --font-body:'Red Hat Display',-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;
-    --font-accent:'Rosarivo',Georgia,'Iowan Old Style',serif;
-    --font-mono:ui-monospace,"SF Mono",SFMono-Regular,Menlo,Consolas,monospace;
+  :root {
+    color-scheme: dark;
+    --bg: #0a0a0d;
+    --text: #f4f4f1;
+    --muted: #a1a1aa;
+    --faint: #84858e;
+    --rule: #2a2a30;
+    --tint: #a7dfbe;
+    --mono: ui-monospace, 'SF Mono', Consolas, monospace;
+    --display: 'Red Hat Display', 'Helvetica Neue', Arial, sans-serif;
+    --accent: Rosarivo, 'Iowan Old Style', Georgia, serif;
   }
-  *{box-sizing:border-box}
-  html,body{margin:0}
-  body{
-    background:var(--bg);color:var(--ink);
-    font:15px/1.6 var(--font-body);
-    -webkit-font-smoothing:antialiased;
-  }
-  a{color:var(--link)}
-  .label{font:11px/1 var(--font-mono);letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
-  .wrap{max-width:1180px;margin:0 auto;padding:0 24px 96px}
+  * { box-sizing: border-box }
+  html { background: var(--bg); scroll-padding-top: 12px }
+  body { margin: 0; color: var(--text); font: 16px/1.5 var(--display); -webkit-font-smoothing: antialiased }
+  :is(h1,h2,h3,p) { margin: 0 }
+  a, button { color: inherit; text-decoration: none; -webkit-tap-highlight-color: transparent }
+  button, input { appearance: none; font: inherit; color: inherit; background: none; border: none; padding: 0 }
+  button { cursor: pointer }
+  svg { display: block; width: 19px; height: 19px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; flex: none }
+  a, button, .stage { transition: color .18s, background .18s, border-color .18s, opacity .18s }
+  :focus-visible { outline: 2px solid var(--tint); outline-offset: 4px }
+  [hidden] { display: none !important }
+  .visually-hidden { position: absolute; height: 1px; width: 1px; overflow: hidden; clip-path: inset(50%) }
+  .wrap { width: min(89.2%, 1380px); margin: auto }
+  .topbar { border-bottom: 1px solid var(--rule); background: var(--bg) }
+  .bar, .brand, .nav, .hero-actions, .btn, .icon, .controls, .tools, .search, .chips, .meta, .actions, .text-link { display: flex; align-items: center }
+  .bar { min-height: 76px; justify-content: space-between }
+  .brand { gap: 11px; font-size: 26px; font-weight: 700; letter-spacing: -.055em; line-height: 1; padding: 8px 0 }
+  .mark { width: 37px; height: 30px; color: var(--tint); stroke-width: 1.25 }
+  .nav { gap: clamp(20px, 2.5vw, 40px); font-size: 14px; font-weight: 500; color: #c2c3c7 }
+  .nav a { padding-block: 10px }
+  .nav .here { color: var(--tint) }
+  .text-link { gap: 5px }
+  .text-link svg { width: 15px; height: 15px }
+  .nav .archive { border: 1px solid #414147; border-radius: 6px; padding: 9px 15px; color: var(--text); gap: 9px }
+  .nav .archive svg { width: 17px; height: 17px }
 
-  /* ---- Sticky topbar, ported from specimen-grid's .topbar ------------- */
-  .topbar{
-    position:sticky;top:0;z-index:5;display:flex;justify-content:space-between;align-items:center;
-    padding:16px 28px;border-bottom:1px solid var(--line);background:rgba(10,10,13,.88);backdrop-filter:blur(6px);
-  }
-  .topbar .mark{font:700 15px/1 var(--font-display);letter-spacing:.01em}
-  .topbar .mark span{color:var(--brand)}
-  .topbar nav{display:flex;flex-wrap:wrap;gap:8px 24px;font:12px/1 var(--font-mono)}
-  @media (max-width:560px){.topbar{flex-wrap:wrap;gap:10px 16px;padding:12px 16px}.topbar nav{gap:8px 16px}}
-  .topbar nav a{text-decoration:none;color:var(--muted)}
-  .topbar nav a:hover{color:var(--ink)}
+  .feature { display: grid; grid-template-columns: 43% 57%; position: relative; align-items: center; isolation: isolate; min-height: 392px; border-bottom: 1px solid var(--rule) }
+  .feature-copy { grid-area: 1/1; z-index: 1; margin-block: 48px; width: max-content; max-width: 112% }
+  .eyebrow, .collection-label, .position, .count { font: 11px/1.4 var(--mono); letter-spacing: .095em; text-transform: uppercase }
+  .eyebrow { color: var(--tint); display: flex; align-items: center; gap: 13px }
+  .eyebrow::before { content: ''; width: 24px; height: 1px; background: currentColor }
+  .eyebrow span:first-child { display: flex; align-items: center; gap: 13px; color: #a2a3aa }
+  .eyebrow span:first-child::after { content: '/'; color: #65656d }
+  h1 { font-size: clamp(52px, 5.93vw, 91px); letter-spacing: -.065em; line-height: 1.11; font-weight: 500; margin: 20px 0 18px }
+  h1 em { font: italic .95em/1 var(--accent); letter-spacing: -.06em; color: #e5e7e1 }
+  .feature.long h1 { font-size: clamp(45px, 4.9vw, 73px) }
+  #blurb { color: #b4b5bb; max-width: min(420px, 88%); font-size: clamp(16px, 1.24vw, 18px); line-height: 1.55; text-wrap: pretty }
+  .hero-actions { gap: 11px; margin-top: 31px }
+  .btn { border: 1px solid #3e3f45; border-radius: 6px; min-height: 46px; padding: 11px 19px; gap: 10px; font-size: 14px; line-height: 1.25; font-weight: 600; justify-content: center; background: var(--bg) }
+  .btn svg { width: 17px; height: 17px; stroke-width: 1.8 }
+  .primary { background: var(--tint); border-color: var(--tint); color: #0b1c12 }
+  .art { grid-area: 1/2; position: relative; align-self: stretch; min-height: clamp(395px, 34vw, 520px); overflow: hidden }
+  .art .frame { position: absolute; inset: 0 }
+  .frame { display: block; height: 100%; position: relative; overflow: hidden; isolation: isolate }
+  .frame picture, .frame img, .frame canvas, .frame iframe { position: absolute; width: 100%; height: 100%; inset: 0; display: block; object-fit: cover; pointer-events: none; border: none }
+  .frame iframe, .frame canvas { inset: 50% auto auto 50%; transform: translate(-50%, -50%); transform-origin: center }
+  .art img { object-fit: contain }
+  .frame iframe { opacity: 0; transition: opacity .22s ease }
+  .frame iframe.loaded { opacity: 1 }
+  .art .frame:focus-visible { outline-offset: -4px }
+  .controls { position: absolute; z-index: 2; right: 2px; bottom: 23px; gap: 5px; background: #0a0a0dbb; border-radius: 24px }
+  .position { font-variant-numeric: tabular-nums; margin: 0 12px; font-size: 12px; color: var(--text); letter-spacing: .04em }
+  .position span { color: var(--faint) }
+  .icon { width: 39px; height: 39px; justify-content: center; border-radius: 50%; color: #b0b1ba; flex-shrink: 0 }
+  .controls .icon { border: 1px solid #383940; color: #e3e4e5 }
+  #playback svg { width: 17px; height: 17px; fill: currentColor; stroke: none }
 
-  header.intro{padding:56px 0 32px}
-  header.intro .label{margin-bottom:16px;display:block}
-  h1{font:800 clamp(34px,5.2vw,58px)/1.1 var(--font-display);letter-spacing:-.02em;margin:0 0 16px}
-  h1 .op{font-family:var(--font-accent);font-style:italic;font-weight:400;color:var(--link)}
-  .lede{color:#b9b9be;font-size:16px;margin:0 0 4px;max-width:62ch}
-  .lede code{font:13px/1 var(--font-mono);background:var(--surface);border:1px solid var(--line);padding:1px 6px;color:var(--ink)}
-  .grid-note{color:var(--muted);font-size:13px;margin:10px 0 0;max-width:62ch}
-
-  .chips{display:flex;flex-wrap:wrap;gap:8px;padding:24px 0 32px;border-bottom:1px solid var(--line)}
-  .chip{
-    font:500 12px/1 var(--font-mono);letter-spacing:.06em;
-    color:var(--muted);background:transparent;border:1px solid var(--line);
-    padding:8px 13px;cursor:pointer;text-transform:uppercase;
+  .library { padding-top: 36px }
+  .tools { gap: 14px }
+  .heading { display: flex; align-items: baseline; gap: 12px; margin-right: auto }
+  h2 { font-size: 29px; font-weight: 500; line-height: 1.28; letter-spacing: -.045em }
+  .count { color: var(--muted); letter-spacing: .01em; font-size: 13px; font-variant-numeric: tabular-nums }
+  .search { padding: 0 13px; gap: 9px; width: 220px; border: 1px solid var(--rule); border-radius: 6px; color: var(--muted); font-size: 14px; height: 39px }
+  .search svg { height: 17px; width: 17px }
+  .search:focus-within { border-color: var(--tint) }
+  .search input { outline: 0; width: 100%; min-width: 0; color: var(--text) }
+  .search input::placeholder { color: var(--muted) }
+  .search kbd { font: 12px var(--mono); padding: 2px 5px; border: 1px solid var(--rule); border-radius: 4px }
+  .search input:not(:placeholder-shown) + kbd { display: none }
+  #saved { display: flex; align-items: center; gap: 8px; padding: 8px 2px 8px 8px; color: #b5b5bd; font-size: 14px }
+  #saved svg { width: 17px }
+  .chips { gap: 7px; padding-block: 20px 25px; flex-wrap: wrap }
+  .chip { font-size: 14px; line-height: 1.2; padding: 8px 15px; color: #b1b2b9; border: 1px solid var(--rule); border-radius: 99px; white-space: nowrap; font-weight: 500 }
+  .chip[aria-pressed=true] { color: var(--tint); border-color: #60826e; background: #192720 }
+  .grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 30px 20px }
+  .stage { position: relative; border: 1px solid var(--rule); overflow: hidden; border-radius: 7px; aspect-ratio: 1.6 }
+  .stage:focus-within { border-color: var(--tint) }
+  .stage .frame:focus-visible { outline-offset: -3px }
+  .save { position: absolute; top: 11px; right: 11px; background: #121217ce; border: 1px solid #ffffff19 }
+  .save svg { width: 17px }
+  .save[aria-pressed=true], #saved[aria-pressed=true] { color: var(--tint) }
+  [aria-pressed=true] svg { fill: currentColor }
+  .open-hint { display: none; gap: 7px; align-items: center; position: absolute; bottom: 12px; left: 12px; background: #0b0b0ed9; border: 1px solid #34343c; padding: 7px 12px; font-size: 13px; font-weight: 500; border-radius: 5px }
+  .open-hint svg { width: 15px; height: 15px }
+  .meta { justify-content: space-between; gap: 10px; margin-top: 13px }
+  .name { font-size: 18px; font-weight: 500; letter-spacing: -.03em; line-height: 1.22 }
+  .collection-label { color: var(--faint); font-size: 10px; margin-top: 6px }
+  .actions { margin-right: -7px }
+  .empty { padding: 50px 0 80px; text-align: center }
+  .empty p { color: var(--muted); margin: 0 auto 16px; max-width: 400px }
+  .empty .btn { margin: auto }
+  .help { display: flex; align-items: center; flex-wrap: wrap; gap: 16px; padding-block: 30px; border-top: 1px solid var(--rule); margin-top: 44px; font-size: 14px; color: var(--muted) }
+  .help a, .skill a { color: var(--tint) }
+  .help p { margin-right: auto }
+  .skill { margin: 50px 0; max-width: 760px }
+  .skill p { margin: 14px 0; color: #b4b5bb }
+  .skill .actions { gap: 24px; flex-wrap: wrap; font-size: 14px }
+  pre { font: 13px/1.65 var(--mono); overflow-x: auto; background: #101014; padding: 16px; border-radius: 6px }
+  footer { color: var(--muted); font-size: 14px; border-top: 1px solid var(--rule); padding: 25px 0 36px; display: flex; gap: 22px; flex-wrap: wrap }
+  footer p { margin-right: auto }
+  #notice { position: fixed; bottom: 25px; left: 50%; transform: translateX(-50%); background: #1a2a21; border: 1px solid #4c735c; padding: 11px 23px; border-radius: 7px; color: #cbffdf; font-size: 14px; z-index: 5; text-align: center; max-width: 92%; width: max-content }
+  #notice:empty { display: none }
+  @media (hover:hover) {
+    .nav a:hover, .name a:hover, .icon:hover, #saved:hover, footer a:hover { color: var(--tint) }
+    .save[aria-pressed=false] { opacity: 0 }
+    .stage:hover .save, .stage:focus-within .save { opacity: 1 }
+    .frame:hover .open-hint, .frame:focus-visible .open-hint { display: flex }
+    .stage:hover, .btn:hover, .nav .archive:hover, .chip:hover, .controls .icon:hover { border-color: #6d7772 }
+    .btn:hover:not(.primary), .chip[aria-pressed=false]:hover, .icon:hover, .nav .archive:hover { background-color: #1a1b20 }
+    .primary:hover { background: #c2f3d5; border-color: #c2f3d5 }
   }
-  .chip:hover{color:var(--ink);border-color:#3a3a46}
-  .chip[aria-pressed="true"]{color:var(--bg);background:var(--ink);border-color:var(--ink)}
-  .chip:focus-visible{outline:2px solid var(--brand);outline-offset:2px}
-
-  /* ---- Gallery grid: specimen-grid's own many-sample answer -----------
-     specimen-grid's page carries two different treatments: the one-hero
-     `.specimen` (boxed, crosshair-guided) and the `.grid`/`.cell` sample
-     mosaic (hairline gutters via gap+background, bottom-gradient meta,
-     no crosshair) it uses for its OWN four-piece sample. Twenty cards is a
-     many-sample case, so this ports the mosaic system, not the crosshair —
-     a literal crosshair on twenty boxes at once is the visual noise the
-     brief warned about; the hairline grid is the part that actually
-     scales. Grouped by collection: a full-width `.group-head` precedes
-     each collection's cards (see JS below for how a chip filter hides
-     them).
-     The hairlines are each cell's own 1px outline, not a line-coloured
-     grid background showing through the gap: a collection whose count
-     doesn't fill its last row would otherwise paint its empty cells as a
-     solid line-coloured block. With gap:1px, neighbouring outlines land
-     on the same pixel and read as one hairline. */
-  .grid{
-    display:grid;gap:1px;margin:37px 1px 1px;
-    grid-template-columns:repeat(auto-fill,minmax(260px,1fr));
+  @media (max-width:1100px) {
+    .wrap { width: 92% }
+    .feature { grid-template-columns: 45% 55%; min-height: 363px }
+    .art { min-height: 363px }
+    .chip { padding: 8px 12px }
+    .grid { gap: 28px 16px }
+    .hero-actions .btn { padding-inline: 15px }
   }
-  .group-head,.card{outline:1px solid var(--line)}
-  .group-head{
-    grid-column:1/-1;margin:0;padding:22px 16px 10px;background:var(--bg);
-    font:600 12px/1 var(--font-mono);letter-spacing:.1em;text-transform:uppercase;color:var(--link);
+  @media (max-width:920px) {
+    .grid { grid-template-columns: repeat(2, minmax(0, 1fr)) }
+    .nav { gap: 21px }
+    .nav .here { display: none }
+    .hero-actions { gap: 8px }
+    .hero-actions .btn { padding-inline: 11px; font-size: 13px }
+    .feature-copy { max-width: 115% }
+    .chips { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; margin: 0 -4.35%; padding-inline: 4.35%; scroll-padding-inline: 4vw }
+    .chips {
+      --from: 0px; --to: 0px;
+      mask-image: linear-gradient(to right, transparent, #000 var(--from), #000 calc(100% - var(--to)), transparent);
+    }
+    .chips.more-left { --from: 32px }
+    .chips.more-right { --to: 38px }
+    .chips::-webkit-scrollbar { display: none }
+    .chip:focus-visible { outline-offset: -3px }
+    .search kbd { display: none }
   }
-  .group-head[hidden]{display:none}
-  .card{display:flex;flex-direction:column;background:var(--bg)}
-  .card[hidden]{display:none}
-
-  /* ---- Art-first card (ROADMAP 3.1): the square preview dominates; the
-     three actions live in a hover/focus overlay INSIDE .stage, never in
-     normal flow, so .meta stays just the name and its collection label. */
-  .stage{position:relative}
-  .frame{
-    position:relative;aspect-ratio:1/1;overflow:hidden;
-    background:#000;display:block;text-decoration:none;
+  @media (max-width:740px) {
+    .bar { min-height: 62px }
+    .brand { font-size: 22px; gap: 8px }
+    .mark { width: 31px }
+    .nav { gap: 20px; font-size: 13px }
+    .nav .archive { padding: 9px 10px }
+    .nav .archive span, .nav .github { display: none }
+    .feature { display: flex; flex-direction: column; align-items: stretch }
+    .art { order: -1; min-height: 0; height: clamp(225px, 65vw, 350px); margin-inline: -4.34% }
+    .feature-copy { margin: 0 0 28px; width: 100%; max-width: 100% }
+    .feature h1, .feature.long h1 { font-size: clamp(42px, 9.6vw, 58px); margin: 15px 0 9px }
+    .eyebrow { margin-top: 10px; font-size: 10px; gap: 9px }
+    .eyebrow span:first-child { gap: 9px }
+    .eyebrow::before { width: 16px }
+    .controls { bottom: auto; top: clamp(216px, calc(65vw - 3px), 347px); right: 0; gap: 4px }
+    .controls .icon { width: 38px; height: 38px }
+    .controls .position { display: none }
+    #blurb { max-width: 460px; width: 100%; font-size: 15px; line-height: 1.45 }
+    .hero-actions { margin-top: 20px; gap: 10px }
+    .hero-actions .btn { padding-inline: 16px; font-size: 14px }
+    .library { padding-top: 24px }
+    .heading { gap: 9px }
+    h2 { font-size: 24px }
+    .tools { gap: 10px }
+    .search { width: 160px }
+    .chips { padding-block: 16px 18px; gap: 8px }
+    .chip { padding: 10px 15px }
+    .grid { gap: 25px 14px }
+    .meta { margin-top: 11px }
+    .actions .icon { width: 40px; height: 42px }
+    .name { font-size: 17px }
   }
-  .frame picture{display:contents}
-  .frame img,.frame iframe{position:absolute;border:0;display:block}
-  .frame img{inset:0;width:100%;height:100%;object-fit:cover}
-  /* Sized/positioned from JS (goLive): a fixed 1280x800 box — the viewport
-     every piece actually lays its composition out against — scaled and
-     centred to fill the square frame the same way object-fit:cover crops
-     the still, so hovering never jumps the composition. The iframe sits
-     topmost in the anchor; without pointer-events:none, every click would
-     be consumed by it and never reach the enclosing <a>. */
-  .frame iframe{pointer-events:none;top:50%;left:50%}
-  .frame:focus-visible{outline:2px solid var(--link);outline-offset:-2px}
-
-  .meta{padding:14px 4px 4px}
-  .name{
-    margin:0 0 3px;font:600 16px/1.25 var(--font-display);letter-spacing:-.01em;
+  @media (max-width:560px) {
+    .wrap { width: auto; margin-inline: 5% }
+    .chips, .art { margin-inline: -5.55% }
+    .chips { padding-inline: 5.55% }
+    .search { width: 40px; border: 0; padding: 11px; position: relative }
+    .search input { width: 100%; position: absolute; inset: 0; color: transparent; opacity: 0; font-size: 16px }
+    .tools:focus-within .search:focus-within, .search:has(input:not(:placeholder-shown)) { width: auto; flex: 1; border: 1px solid var(--rule) }
+    .search:focus-within input, .search input:not(:placeholder-shown) { position: static; color: var(--text); opacity: 1 }
+    .tools:has(.search:focus-within) .heading, .tools:has(input:not(:placeholder-shown)) .heading { display: none }
+    #saved { padding: 10px 5px; font-size: 13px; gap: 6px }
+    .grid { grid-template-columns: 1fr; gap: 24px }
+    .hero-actions .btn { flex: 1; padding: 13px 6px; white-space: nowrap }
+    .hero-actions svg { width: 16px }
+    .icon, .actions .icon { width: 43px; height: 43px }
+    .save { top: 8px; right: 8px }
+    .meta { margin-top: 10px }
+    .skill .actions { gap: 14px }
+    .skill .btn { width: 100% }
   }
-  .collection-label{
-    margin:0;font:11px/1 var(--font-mono);letter-spacing:.08em;text-transform:uppercase;color:var(--muted);
+  @media (max-width:420px) {
+    .eyebrow span:first-child { display: none }
+    .eyebrow::before { width: 23px }
   }
-
-  .mechanisms{
-    margin:36px 0 0;padding:22px 24px;border:1px solid var(--line);
-    background:var(--surface);display:flex;gap:20px;align-items:flex-start;
-    justify-content:space-between;flex-wrap:wrap;
+  @media (max-width:375px) {
+    .bar { min-height: 57px }
+    .nav { gap: 13px }
+    .brand { font-size: 20px }
+    .hero-actions .btn { font-size: 13px; gap: 6px }
+    #saved span { display: none }
+    .feature h1, .feature.long h1 { font-size: 37px }
+    .controls { top: calc(max(225px, 65vw) - 4px) }
   }
-  .mechanism{display:block;color:inherit;text-decoration:none;max-width:66ch}
-  .mechanism:hover .mechanism-title{color:var(--brand)}
-  .mechanism:focus-visible{outline:2px solid var(--brand);outline-offset:4px}
-  .mechanism-label{
-    color:var(--muted);font-size:12px;letter-spacing:.06em;text-transform:uppercase;
-  }
-  .mechanism-title{margin:8px 0 4px;font:700 20px/1.2 var(--font-display);letter-spacing:-.01em}
-  .mechanism-copy{color:var(--muted);font-size:13px;margin:0 0 8px}
-  .mechanism-detail{color:var(--muted);font-size:13px;margin:0;max-width:60ch}
-  .mechanisms .btn{flex:none;margin-top:2px}
-
-  /* Card actions: an overlay INSIDE .stage, not normal-flow siblings of
-     .meta — the square preview stays the whole story until you hover or
-     focus it. Revealed by opacity (not display/visibility) so the buttons
-     stay in tab order and clickable by automated drivers even while
-     "hidden", and stay permanently visible on touch (no hover to reveal
-     them on). mouseenter/mouseleave/focusin/focusout bind to .stage, not
-     .frame or .actions individually — crossing from the frame into a
-     button inside the same .stage must never look like leaving it (see
-     goLive/clearLive below). $-prefixed, ported from specimen-grid's
-     `$ tune` / `$ export` / `$ ship` command-style labels; CSS-only
-     (::before) so the copy-to-clipboard handlers, which do
-     `btn.textContent = 'Copied'` and restore it after, never lose the
-     glyph to a wiped child node. */
-  .actions{
-    position:absolute;inset:auto 0 0 0;z-index:2;display:flex;flex-wrap:wrap;gap:6px;
-    padding:36px 10px 10px;background:linear-gradient(180deg,transparent,rgba(10,10,13,.92) 60%);
-    opacity:0;transition:opacity .15s ease;pointer-events:none;
-  }
-  .stage:hover .actions,.stage:focus-within .actions{opacity:1;pointer-events:auto}
-  @media (hover:none),(pointer:coarse){
-    .actions{opacity:1;pointer-events:auto;background:linear-gradient(180deg,transparent,rgba(10,10,13,.92) 40%)}
-  }
-  .btn{
-    font:12px/1 var(--font-mono);letter-spacing:.03em;
-    color:#c6c6d0;background:var(--surface);border:1px solid var(--line);
-    padding:9px 12px;cursor:pointer;text-decoration:none;display:inline-block;
-  }
-  .btn::before{content:'$ ';color:var(--brand)}
-  .btn:hover{color:var(--ink);border-color:#3a3a46}
-  .btn:focus-visible{outline:2px solid var(--link);outline-offset:2px}
-
-  .gh{
-    display:inline-flex;align-items:center;gap:8px;flex:none;
-    font:500 13px/1 var(--font-mono);
-    color:#c6c6d0;background:var(--surface);border:1px solid var(--line);
-    padding:9px 13px;text-decoration:none;
-  }
-  .gh:hover{color:var(--ink);border-color:#3a3a46}
-  .gh:focus-visible{outline:2px solid var(--brand);outline-offset:2px}
-  .gh svg{width:16px;height:16px;fill:currentColor;flex:none}
-
-  .skill{
-    margin:64px 0 0;padding:28px;border:1px solid var(--line);background:var(--surface);
-  }
-  .skill h2{margin:0 0 10px;font:700 20px/1.2 var(--font-display);letter-spacing:-.01em}
-  .skill p{color:var(--muted);font-size:13px;margin:0 0 18px;max-width:68ch}
-  .skill .snip{
-    display:flex;align-items:flex-start;gap:12px;
-    background:var(--bg);border:1px solid var(--line);
-    padding:14px 14px 14px 16px;
-  }
-  .skill pre{
-    margin:0;flex:1;min-width:0;overflow-x:auto;
-    font:12px/1.7 var(--font-mono);color:#c6c6d0;
-  }
-  .skill .actions{position:static;padding:0;opacity:1;pointer-events:auto;background:none;margin-top:16px}
-
-  footer{padding:72px 0 0;color:var(--muted);font-size:13px;border-top:1px solid var(--line);margin-top:72px}
-  footer a{color:var(--link)}
-
-  @media (prefers-reduced-motion: reduce){
-    *{animation:none!important;transition:none!important}
-  }
+  @media (prefers-reduced-motion: reduce) { *, ::after, ::before { transition: none !important } }
 </style>
 </head>
 <body>
-
-<div class="topbar">
-  <div class="mark">line<span>field</span></div>
-  <nav>
-    <a href="docs/">Docs</a>
-    <a href="docs/contributing/">Contributing</a>
-    <a href="interactions/wake/">Wake</a>
-    <a href="#skill">Skill</a>
-    <a href="https://github.com/Classiccottrell/linefield">GitHub</a>
-  </nav>
-</div>
-
-<div class="wrap">
-
-<header class="intro">
-  <span class="label">Collection / live</span>
-  <h1>Generative backgrounds, <span class="op">shipped as one file.</span></h1>
-  <p class="lede">A collection of self-contained pieces. No framework, no bundler, no build step: open one, tune it, export it. Hover any specimen below to see it running live.</p>
-  <p class="grid-note">Every Download ships that piece's default settings — bake from inside the piece to capture your own tuning. Want stills instead of code? <a href="stills.zip">Download them all as square PNGs</a>.</p>
+<svg class="visually-hidden" aria-hidden="true">
+  <symbol id="arrow" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></symbol>
+  <symbol id="download" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"/></symbol>
+  <symbol id="embed" viewBox="0 0 24 24"><path d="m7.5 6-6 6 6 6M16.5 6l6 6-6 6M14 4l-4 16"/></symbol>
+  <symbol id="heart" viewBox="0 0 24 24"><path d="M20.7 5.8C18.4 3 14.1 3.6 12 6.4 9.8 3.6 5.6 3 3.3 5.8c-4.1 5 2.5 10.1 8.7 14.9 6.2-4.8 12.8-9.9 8.7-14.9Z"/></symbol>
+  <symbol id="magnifier" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="7.4"/><path d="m16 16 5 5"/></symbol>
+  <symbol id="prev" viewBox="0 0 24 24"><path d="M20 12H4m7-7-7 7 7 7"/></symbol>
+  <symbol id="next" viewBox="0 0 24 24"><path d="M4 12h16m-7-7 7 7-7 7"/></symbol>
+  <symbol id="pause" viewBox="0 0 24 24"><path d="M6 4h4v16H6zm8 0h4v16h-4z"/></symbol>
+  <symbol id="play" viewBox="0 0 24 24"><path d="m6.5 3 14 9-14 9z"/></symbol>
+</svg>
+<header class="topbar">
+  <div class="wrap bar">
+    <a href="./" class="brand" aria-label="Linefield home">
+      <svg class="mark" viewBox="0 0 40 32" aria-hidden="true">
+        <path d="M1 16C11-8 29 32 39 3M1 19C11-5 29 35 39 6M1 22C11-2 29 38 39 9M1 25C11 1 29 41 39 12M1 28C11 4 29 44 39 15"/>
+      </svg>
+      linefield
+    </a>
+    <nav class="nav" aria-label="Main">
+      <a class="here" href="#gallery" aria-current="page">Gallery</a>
+      <a class="mechanism" href="interactions/wake/" title="Wake · Interactive cursor trails">Wake</a>
+      <a href="docs/">Docs</a>
+      <a class="github text-link" href="https://github.com/Classiccottrell/linefield">GitHub <svg aria-hidden="true"><use href="#arrow"/></svg></a>
+      <a class="text-link archive" href="stills.zip" download aria-label="Download all square PNG stills" title="Download square PNGs">
+        <svg aria-hidden="true"><use href="#download"/></svg><span>Download stills</span>
+      </a>
+    </nav>
+  </div>
 </header>
+<main class="wrap">
+  <section id="feature" class="feature" aria-label="Featured compositions" aria-roledescription="carousel">
+    <div class="feature-copy">
+      <div aria-live="polite" aria-atomic="true">
+        <p class="eyebrow"><span>Featured</span><span id="category">Deep Sea</span></p>
+        <h1 id="title">Lantern Bell</h1>
+        <p id="blurb">A jellyfish contracts its glassy bell. A wave travels down four folded arms and a fringe of fine tentacles.</p>
+      </div>
+      <div class="hero-actions">
+        <a id="open" class="btn primary" href="pieces/lantern-bell/">Open editor <svg aria-hidden="true"><use href="#arrow"/></svg></a>
+        <a id="download-html" class="btn" href="downloads/lantern-bell.html" download><svg aria-hidden="true"><use href="#download"/></svg> Download HTML</a>
+      </div>
+    </div>
+    <div class="art">
+      <a class="frame" id="screen" href="pieces/lantern-bell/" tabindex="-1" aria-hidden="true">
+        <picture><source type="image/webp" srcset="thumbs/lantern-bell.webp"/><img src="thumbs/lantern-bell.png" width="640" height="400" alt="" fetchpriority="high" /></picture>
+      </a>
+    </div>
+    <div class="controls" role="group" aria-label="Featured artwork controls" hidden>
+      <div class="position" aria-hidden="true"></div>
+      <button class="icon" id="previous" type="button" aria-label="Previous composition"><svg><use href="#prev"/></svg></button>
+      <button class="icon" id="playback" type="button" aria-label="Pause animation"><svg><use href="#pause"/></svg></button>
+      <button class="icon" id="following" type="button" aria-label="Next composition"><svg><use href="#next"/></svg></button>
+    </div>
+  </section>
 
-<section class="mechanisms" aria-label="Interaction mechanisms">
-  <a class="mechanism" href="interactions/wake/">
-    <span class="mechanism-label">Interaction mechanism — not a piece</span>
-    <h2 class="mechanism-title">Wake</h2>
-    <p class="mechanism-copy">A pointer-trail overlay you attach to any canvas, separate from the pieces below.</p>
-    <p class="mechanism-detail">Off by default, opt-in per canvas, never baked into an exported piece. Try it live and tune strength, trail life, strand count, and color.</p>
-  </a>
-  <a class="btn" href="interactions/wake/">open wake</a>
-</section>
-
-<div class="chips" id="chips" role="group" aria-label="Filter pieces by collection"></div>
-
-<div class="grid" id="grid">
-  <h3 class="group-head" data-collection="currents">Currents</h3>
-  <article class="card" data-collection="currents">
+  <section class="library" id="gallery" aria-labelledby="gallery-title">
+    <div class="tools">
+      <div class="heading">
+        <h2 id="gallery-title">Compositions</h2>
+        <span class="count">42</span>
+      </div>
+      <label class="search">
+        <svg aria-hidden="true"><use href="#magnifier"/></svg>
+        <input name="q" type="search" placeholder="Search pieces" aria-label="Search pieces" autocomplete="off" aria-keyshortcuts="/" />
+        <kbd aria-hidden="true">/</kbd>
+      </label>
+      <button type="button" aria-pressed="false" aria-label="Show saved pieces" id="saved"><svg aria-hidden="true"><use href="#heart"/></svg><span>Saved</span></button>
+    </div>
+    <div class="chips" id="chips" role="group" aria-label="Filter pieces by collection"></div>
+    <p role="status" class="visually-hidden" id="results"></p>
+    <div class="grid" id="grid">
+  <article class="card" data-collection="deep-sea" data-slug="manta-crossing">
     <div class="stage">
-      <a class="frame" href="pieces/flow-field/" data-src="pieces/flow-field/" aria-label="Open Flow Field">
+      <a class="frame" href="pieces/manta-crossing/" data-src="pieces/manta-crossing/" aria-label="Open Manta Crossing in the editor">
+        <picture>
+          <source type="image/webp" srcset="thumbs/manta-crossing.webp" />
+          <img src="thumbs/manta-crossing.png" alt="A manta banks in open water. Each wingbeat travels from the spotted shoulders to the tips." loading="lazy" width="640" height="400" />
+        </picture>
+        <span class="open-hint">Open editor <svg><use href="#arrow"/></svg></span>
+      </a>
+      <button class="icon save" type="button" aria-pressed="false" aria-label="Save Manta Crossing" title="Save piece">
+        <svg><use href="#heart"/></svg>
+      </button>
+    </div>
+    <div class="meta">
+      <div>
+        <h3 class="name"><a href="pieces/manta-crossing/">Manta Crossing</a></h3>
+        <p class="collection-label">Deep Sea</p>
+      </div>
+      <div class="actions">
+        <button class="icon" type="button" data-embed="downloads/manta-crossing.html" title="Copy embed" aria-label="Copy embed for Manta Crossing"><svg><use href="#embed"/></svg></button>
+        <a class="icon" href="downloads/manta-crossing.html" download title="Download HTML" aria-label="Download Manta Crossing HTML"><svg><use href="#download"/></svg></a>
+      </div>
+    </div>
+  </article>
+  <article class="card" data-collection="architecture" data-slug="tidal-arcade">
+    <div class="stage">
+      <a class="frame" href="pieces/tidal-arcade/" data-src="pieces/tidal-arcade/" aria-label="Open Tidal Arcade in the editor">
+        <picture>
+          <source type="image/webp" srcset="thumbs/tidal-arcade.webp" />
+          <img src="thumbs/tidal-arcade.png" alt="Moonlight passes through a stone arcade and breaks into short strokes on the rising tide." loading="lazy" width="640" height="400" />
+        </picture>
+        <span class="open-hint">Open editor <svg><use href="#arrow"/></svg></span>
+      </a>
+      <button class="icon save" type="button" aria-pressed="false" aria-label="Save Tidal Arcade" title="Save piece">
+        <svg><use href="#heart"/></svg>
+      </button>
+    </div>
+    <div class="meta">
+      <div>
+        <h3 class="name"><a href="pieces/tidal-arcade/">Tidal Arcade</a></h3>
+        <p class="collection-label">Architecture</p>
+      </div>
+      <div class="actions">
+        <button class="icon" type="button" data-embed="downloads/tidal-arcade.html" title="Copy embed" aria-label="Copy embed for Tidal Arcade"><svg><use href="#embed"/></svg></button>
+        <a class="icon" href="downloads/tidal-arcade.html" download title="Download HTML" aria-label="Download Tidal Arcade HTML"><svg><use href="#download"/></svg></a>
+      </div>
+    </div>
+  </article>
+  <article class="card" data-collection="botanicals" data-slug="seed-clock">
+    <div class="stage">
+      <a class="frame" href="pieces/seed-clock/" data-src="pieces/seed-clock/" aria-label="Open Seed Clock in the editor">
+        <picture>
+          <source type="image/webp" srcset="thumbs/seed-clock.webp" />
+          <img src="thumbs/seed-clock.png" alt="A breeze bends a single dandelion and carries away a handful of seeds." loading="lazy" width="640" height="400" />
+        </picture>
+        <span class="open-hint">Open editor <svg><use href="#arrow"/></svg></span>
+      </a>
+      <button class="icon save" type="button" aria-pressed="false" aria-label="Save Seed Clock" title="Save piece">
+        <svg><use href="#heart"/></svg>
+      </button>
+    </div>
+    <div class="meta">
+      <div>
+        <h3 class="name"><a href="pieces/seed-clock/">Seed Clock</a></h3>
+        <p class="collection-label">Botanicals</p>
+      </div>
+      <div class="actions">
+        <button class="icon" type="button" data-embed="downloads/seed-clock.html" title="Copy embed" aria-label="Copy embed for Seed Clock"><svg><use href="#embed"/></svg></button>
+        <a class="icon" href="downloads/seed-clock.html" download title="Download HTML" aria-label="Download Seed Clock HTML"><svg><use href="#download"/></svg></a>
+      </div>
+    </div>
+  </article>
+  <article class="card" data-collection="architecture" data-slug="spiral-court">
+    <div class="stage">
+      <a class="frame" href="pieces/spiral-court/" data-src="pieces/spiral-court/" aria-label="Open Spiral Court in the editor">
+        <picture>
+          <source type="image/webp" srcset="thumbs/spiral-court.webp" />
+          <img src="thumbs/spiral-court.png" alt="A handrail curls into a lightwell as the sun moves across the steps." loading="lazy" width="640" height="400" />
+        </picture>
+        <span class="open-hint">Open editor <svg><use href="#arrow"/></svg></span>
+      </a>
+      <button class="icon save" type="button" aria-pressed="false" aria-label="Save Spiral Court" title="Save piece">
+        <svg><use href="#heart"/></svg>
+      </button>
+    </div>
+    <div class="meta">
+      <div>
+        <h3 class="name"><a href="pieces/spiral-court/">Spiral Court</a></h3>
+        <p class="collection-label">Architecture</p>
+      </div>
+      <div class="actions">
+        <button class="icon" type="button" data-embed="downloads/spiral-court.html" title="Copy embed" aria-label="Copy embed for Spiral Court"><svg><use href="#embed"/></svg></button>
+        <a class="icon" href="downloads/spiral-court.html" download title="Download HTML" aria-label="Download Spiral Court HTML"><svg><use href="#download"/></svg></a>
+      </div>
+    </div>
+  </article>
+  <article class="card" data-collection="botanicals" data-slug="night-bloom">
+    <div class="stage">
+      <a class="frame" href="pieces/night-bloom/" data-src="pieces/night-bloom/" aria-label="Open Night Bloom in the editor">
+        <picture>
+          <source type="image/webp" srcset="thumbs/night-bloom.webp" />
+          <img src="thumbs/night-bloom.png" alt="A water lily opens in three layers, releasing pollen as ripples spread across the pond." loading="lazy" width="640" height="400" />
+        </picture>
+        <span class="open-hint">Open editor <svg><use href="#arrow"/></svg></span>
+      </a>
+      <button class="icon save" type="button" aria-pressed="false" aria-label="Save Night Bloom" title="Save piece">
+        <svg><use href="#heart"/></svg>
+      </button>
+    </div>
+    <div class="meta">
+      <div>
+        <h3 class="name"><a href="pieces/night-bloom/">Night Bloom</a></h3>
+        <p class="collection-label">Botanicals</p>
+      </div>
+      <div class="actions">
+        <button class="icon" type="button" data-embed="downloads/night-bloom.html" title="Copy embed" aria-label="Copy embed for Night Bloom"><svg><use href="#embed"/></svg></button>
+        <a class="icon" href="downloads/night-bloom.html" download title="Download HTML" aria-label="Download Night Bloom HTML"><svg><use href="#download"/></svg></a>
+      </div>
+    </div>
+  </article>
+  <article class="card" data-collection="deep-sea" data-slug="lantern-bell">
+    <div class="stage">
+      <a class="frame" href="pieces/lantern-bell/" data-src="pieces/lantern-bell/" aria-label="Open Lantern Bell in the editor">
+        <picture>
+          <source type="image/webp" srcset="thumbs/lantern-bell.webp" />
+          <img src="thumbs/lantern-bell.png" alt="A jellyfish contracts its glassy bell. A wave travels down four folded arms and a fringe of fine tentacles." loading="lazy" width="640" height="400" />
+        </picture>
+        <span class="open-hint">Open editor <svg><use href="#arrow"/></svg></span>
+      </a>
+      <button class="icon save" type="button" aria-pressed="false" aria-label="Save Lantern Bell" title="Save piece">
+        <svg><use href="#heart"/></svg>
+      </button>
+    </div>
+    <div class="meta">
+      <div>
+        <h3 class="name"><a href="pieces/lantern-bell/">Lantern Bell</a></h3>
+        <p class="collection-label">Deep Sea</p>
+      </div>
+      <div class="actions">
+        <button class="icon" type="button" data-embed="downloads/lantern-bell.html" title="Copy embed" aria-label="Copy embed for Lantern Bell"><svg><use href="#embed"/></svg></button>
+        <a class="icon" href="downloads/lantern-bell.html" download title="Download HTML" aria-label="Download Lantern Bell HTML"><svg><use href="#download"/></svg></a>
+      </div>
+    </div>
+  </article>
+  <article class="card" data-collection="currents" data-slug="flow-field">
+    <div class="stage">
+      <a class="frame" href="pieces/flow-field/" data-src="pieces/flow-field/" aria-label="Open Flow Field in the editor">
         <picture>
           <source type="image/webp" srcset="thumbs/flow-field.webp" />
-          <img src="thumbs/flow-field.png" alt="Flow Field preview" loading="lazy" width="300" height="300" />
+          <img src="thumbs/flow-field.png" alt="Particles stream around a quiet centre. Fine trails brighten where the currents cross." loading="lazy" width="640" height="400" />
         </picture>
+        <span class="open-hint">Open editor <svg><use href="#arrow"/></svg></span>
       </a>
-      <div class="actions">
-        <a class="btn" href="pieces/flow-field/">Open</a>
-        <button class="btn" type="button" data-embed="pieces/flow-field/">Copy embed</button>
-        <a class="btn" href="downloads/flow-field.html" download>Download</a>
-      </div>
+      <button class="icon save" type="button" aria-pressed="false" aria-label="Save Flow Field" title="Save piece">
+        <svg><use href="#heart"/></svg>
+      </button>
     </div>
     <div class="meta">
-      <h2 class="name">Flow Field</h2>
-      <p class="collection-label">Currents</p>
+      <div>
+        <h3 class="name"><a href="pieces/flow-field/">Flow Field</a></h3>
+        <p class="collection-label">Currents</p>
+      </div>
+      <div class="actions">
+        <button class="icon" type="button" data-embed="downloads/flow-field.html" title="Copy embed" aria-label="Copy embed for Flow Field"><svg><use href="#embed"/></svg></button>
+        <a class="icon" href="downloads/flow-field.html" download title="Download HTML" aria-label="Download Flow Field HTML"><svg><use href="#download"/></svg></a>
+      </div>
     </div>
   </article>
-  <article class="card" data-collection="currents">
+  <article class="card" data-collection="currents" data-slug="driftwork">
     <div class="stage">
-      <a class="frame" href="pieces/driftwork/" data-src="pieces/driftwork/" aria-label="Open Driftwork">
+      <a class="frame" href="pieces/driftwork/" data-src="pieces/driftwork/" aria-label="Open Driftwork in the editor">
         <picture>
           <source type="image/webp" srcset="thumbs/driftwork.webp" />
-          <img src="thumbs/driftwork.png" alt="Driftwork preview" loading="lazy" width="300" height="300" />
+          <img src="thumbs/driftwork.png" alt="Two woven currents cross. Follow a loop as it twists from shadow into the bright centre." loading="lazy" width="640" height="400" />
         </picture>
+        <span class="open-hint">Open editor <svg><use href="#arrow"/></svg></span>
       </a>
-      <div class="actions">
-        <a class="btn" href="pieces/driftwork/">Open</a>
-        <button class="btn" type="button" data-embed="pieces/driftwork/">Copy embed</button>
-        <a class="btn" href="downloads/driftwork.html" download>Download</a>
-      </div>
+      <button class="icon save" type="button" aria-pressed="false" aria-label="Save Driftwork" title="Save piece">
+        <svg><use href="#heart"/></svg>
+      </button>
     </div>
     <div class="meta">
-      <h2 class="name">Driftwork</h2>
-      <p class="collection-label">Currents</p>
+      <div>
+        <h3 class="name"><a href="pieces/driftwork/">Driftwork</a></h3>
+        <p class="collection-label">Currents</p>
+      </div>
+      <div class="actions">
+        <button class="icon" type="button" data-embed="downloads/driftwork.html" title="Copy embed" aria-label="Copy embed for Driftwork"><svg><use href="#embed"/></svg></button>
+        <a class="icon" href="downloads/driftwork.html" download title="Download HTML" aria-label="Download Driftwork HTML"><svg><use href="#download"/></svg></a>
+      </div>
     </div>
   </article>
-  <article class="card" data-collection="currents">
+  <article class="card" data-collection="currents" data-slug="longwave">
     <div class="stage">
-      <a class="frame" href="pieces/longwave/" data-src="pieces/longwave/" aria-label="Open Longwave">
+      <a class="frame" href="pieces/longwave/" data-src="pieces/longwave/" aria-label="Open Longwave in the editor">
         <picture>
           <source type="image/webp" srcset="thumbs/longwave.webp" />
-          <img src="thumbs/longwave.png" alt="Longwave preview" loading="lazy" width="300" height="300" />
+          <img src="thumbs/longwave.png" alt="A band of hairlines rides a long wave, pinching together at each node." loading="lazy" width="640" height="400" />
         </picture>
+        <span class="open-hint">Open editor <svg><use href="#arrow"/></svg></span>
       </a>
-      <div class="actions">
-        <a class="btn" href="pieces/longwave/">Open</a>
-        <button class="btn" type="button" data-embed="pieces/longwave/">Copy embed</button>
-        <a class="btn" href="downloads/longwave.html" download>Download</a>
-      </div>
+      <button class="icon save" type="button" aria-pressed="false" aria-label="Save Longwave" title="Save piece">
+        <svg><use href="#heart"/></svg>
+      </button>
     </div>
     <div class="meta">
-      <h2 class="name">Longwave</h2>
-      <p class="collection-label">Currents</p>
+      <div>
+        <h3 class="name"><a href="pieces/longwave/">Longwave</a></h3>
+        <p class="collection-label">Currents</p>
+      </div>
+      <div class="actions">
+        <button class="icon" type="button" data-embed="downloads/longwave.html" title="Copy embed" aria-label="Copy embed for Longwave"><svg><use href="#embed"/></svg></button>
+        <a class="icon" href="downloads/longwave.html" download title="Download HTML" aria-label="Download Longwave HTML"><svg><use href="#download"/></svg></a>
+      </div>
     </div>
   </article>
-  <article class="card" data-collection="currents">
+  <article class="card" data-collection="currents" data-slug="mooring">
     <div class="stage">
-      <a class="frame" href="pieces/mooring/" data-src="pieces/mooring/" aria-label="Open Mooring">
+      <a class="frame" href="pieces/mooring/" data-src="pieces/mooring/" aria-label="Open Mooring in the editor">
         <picture>
           <source type="image/webp" srcset="thumbs/mooring.webp" />
-          <img src="thumbs/mooring.png" alt="Mooring preview" loading="lazy" width="300" height="300" />
+          <img src="thumbs/mooring.png" alt="A rope of twisted hairlines rises into a loose loop. The crossing glows." loading="lazy" width="640" height="400" />
         </picture>
+        <span class="open-hint">Open editor <svg><use href="#arrow"/></svg></span>
       </a>
-      <div class="actions">
-        <a class="btn" href="pieces/mooring/">Open</a>
-        <button class="btn" type="button" data-embed="pieces/mooring/">Copy embed</button>
-        <a class="btn" href="downloads/mooring.html" download>Download</a>
-      </div>
+      <button class="icon save" type="button" aria-pressed="false" aria-label="Save Mooring" title="Save piece">
+        <svg><use href="#heart"/></svg>
+      </button>
     </div>
     <div class="meta">
-      <h2 class="name">Mooring</h2>
-      <p class="collection-label">Currents</p>
+      <div>
+        <h3 class="name"><a href="pieces/mooring/">Mooring</a></h3>
+        <p class="collection-label">Currents</p>
+      </div>
+      <div class="actions">
+        <button class="icon" type="button" data-embed="downloads/mooring.html" title="Copy embed" aria-label="Copy embed for Mooring"><svg><use href="#embed"/></svg></button>
+        <a class="icon" href="downloads/mooring.html" download title="Download HTML" aria-label="Download Mooring HTML"><svg><use href="#download"/></svg></a>
+      </div>
     </div>
   </article>
-  <article class="card" data-collection="currents">
+  <article class="card" data-collection="currents" data-slug="rainfall">
     <div class="stage">
-      <a class="frame" href="pieces/rainfall/" data-src="pieces/rainfall/" aria-label="Open Rainfall">
+      <a class="frame" href="pieces/rainfall/" data-src="pieces/rainfall/" aria-label="Open Rainfall in the editor">
         <picture>
           <source type="image/webp" srcset="thumbs/rainfall.webp" />
-          <img src="thumbs/rainfall.png" alt="Rainfall preview" loading="lazy" width="300" height="300" />
+          <img src="thumbs/rainfall.png" alt="Rain falls in a loose veil. The nearest drops carry bright beads of light at their tips." loading="lazy" width="640" height="400" />
         </picture>
+        <span class="open-hint">Open editor <svg><use href="#arrow"/></svg></span>
       </a>
-      <div class="actions">
-        <a class="btn" href="pieces/rainfall/">Open</a>
-        <button class="btn" type="button" data-embed="pieces/rainfall/">Copy embed</button>
-        <a class="btn" href="downloads/rainfall.html" download>Download</a>
-      </div>
+      <button class="icon save" type="button" aria-pressed="false" aria-label="Save Rainfall" title="Save piece">
+        <svg><use href="#heart"/></svg>
+      </button>
     </div>
     <div class="meta">
-      <h2 class="name">Rainfall</h2>
-      <p class="collection-label">Currents</p>
+      <div>
+        <h3 class="name"><a href="pieces/rainfall/">Rainfall</a></h3>
+        <p class="collection-label">Currents</p>
+      </div>
+      <div class="actions">
+        <button class="icon" type="button" data-embed="downloads/rainfall.html" title="Copy embed" aria-label="Copy embed for Rainfall"><svg><use href="#embed"/></svg></button>
+        <a class="icon" href="downloads/rainfall.html" download title="Download HTML" aria-label="Download Rainfall HTML"><svg><use href="#download"/></svg></a>
+      </div>
     </div>
   </article>
-  <article class="card" data-collection="currents">
+  <article class="card" data-collection="currents" data-slug="contrail">
     <div class="stage">
-      <a class="frame" href="pieces/contrail/" data-src="pieces/contrail/" aria-label="Open Contrail">
+      <a class="frame" href="pieces/contrail/" data-src="pieces/contrail/" aria-label="Open Contrail in the editor">
         <picture>
           <source type="image/webp" srcset="thumbs/contrail.webp" />
-          <img src="thumbs/contrail.png" alt="Contrail preview" loading="lazy" width="300" height="300" />
+          <img src="thumbs/contrail.png" alt="A bright trail arcs across the frame, its strands loosening and breaking apart in the wake." loading="lazy" width="640" height="400" />
         </picture>
+        <span class="open-hint">Open editor <svg><use href="#arrow"/></svg></span>
       </a>
-      <div class="actions">
-        <a class="btn" href="pieces/contrail/">Open</a>
-        <button class="btn" type="button" data-embed="pieces/contrail/">Copy embed</button>
-        <a class="btn" href="downloads/contrail.html" download>Download</a>
-      </div>
+      <button class="icon save" type="button" aria-pressed="false" aria-label="Save Contrail" title="Save piece">
+        <svg><use href="#heart"/></svg>
+      </button>
     </div>
     <div class="meta">
-      <h2 class="name">Contrail</h2>
-      <p class="collection-label">Currents</p>
+      <div>
+        <h3 class="name"><a href="pieces/contrail/">Contrail</a></h3>
+        <p class="collection-label">Currents</p>
+      </div>
+      <div class="actions">
+        <button class="icon" type="button" data-embed="downloads/contrail.html" title="Copy embed" aria-label="Copy embed for Contrail"><svg><use href="#embed"/></svg></button>
+        <a class="icon" href="downloads/contrail.html" download title="Download HTML" aria-label="Download Contrail HTML"><svg><use href="#download"/></svg></a>
+      </div>
     </div>
   </article>
-  <article class="card" data-collection="currents">
+  <article class="card" data-collection="currents" data-slug="bristle">
     <div class="stage">
-      <a class="frame" href="pieces/bristle/" data-src="pieces/bristle/" aria-label="Open Bristle">
+      <a class="frame" href="pieces/bristle/" data-src="pieces/bristle/" aria-label="Open Bristle in the editor">
         <picture>
           <source type="image/webp" srcset="thumbs/bristle.webp" />
-          <img src="thumbs/bristle.png" alt="Bristle preview" loading="lazy" width="300" height="300" />
+          <img src="thumbs/bristle.png" alt="A brush sweeps through an S curve and runs dry, leaving fine streaks at the tip." loading="lazy" width="640" height="400" />
         </picture>
+        <span class="open-hint">Open editor <svg><use href="#arrow"/></svg></span>
       </a>
-      <div class="actions">
-        <a class="btn" href="pieces/bristle/">Open</a>
-        <button class="btn" type="button" data-embed="pieces/bristle/">Copy embed</button>
-        <a class="btn" href="downloads/bristle.html" download>Download</a>
-      </div>
+      <button class="icon save" type="button" aria-pressed="false" aria-label="Save Bristle" title="Save piece">
+        <svg><use href="#heart"/></svg>
+      </button>
     </div>
     <div class="meta">
-      <h2 class="name">Bristle</h2>
-      <p class="collection-label">Currents</p>
+      <div>
+        <h3 class="name"><a href="pieces/bristle/">Bristle</a></h3>
+        <p class="collection-label">Currents</p>
+      </div>
+      <div class="actions">
+        <button class="icon" type="button" data-embed="downloads/bristle.html" title="Copy embed" aria-label="Copy embed for Bristle"><svg><use href="#embed"/></svg></button>
+        <a class="icon" href="downloads/bristle.html" download title="Download HTML" aria-label="Download Bristle HTML"><svg><use href="#download"/></svg></a>
+      </div>
     </div>
   </article>
-  <h3 class="group-head" data-collection="volumes">Volumes</h3>
-  <article class="card" data-collection="volumes">
+  <article class="card" data-collection="volumes" data-slug="globe">
     <div class="stage">
-      <a class="frame" href="pieces/globe/" data-src="pieces/globe/" aria-label="Open Globe">
+      <a class="frame" href="pieces/globe/" data-src="pieces/globe/" aria-label="Open Globe in the editor">
         <picture>
           <source type="image/webp" srcset="thumbs/globe.webp" />
-          <img src="thumbs/globe.png" alt="Globe preview" loading="lazy" width="300" height="300" />
+          <img src="thumbs/globe.png" alt="Parallel lines wrap a tilted globe, closing into a silver edge as the sphere turns." loading="lazy" width="640" height="400" />
         </picture>
+        <span class="open-hint">Open editor <svg><use href="#arrow"/></svg></span>
       </a>
-      <div class="actions">
-        <a class="btn" href="pieces/globe/">Open</a>
-        <button class="btn" type="button" data-embed="pieces/globe/">Copy embed</button>
-        <a class="btn" href="downloads/globe.html" download>Download</a>
-      </div>
+      <button class="icon save" type="button" aria-pressed="false" aria-label="Save Globe" title="Save piece">
+        <svg><use href="#heart"/></svg>
+      </button>
     </div>
     <div class="meta">
-      <h2 class="name">Globe</h2>
-      <p class="collection-label">Volumes</p>
+      <div>
+        <h3 class="name"><a href="pieces/globe/">Globe</a></h3>
+        <p class="collection-label">Volumes</p>
+      </div>
+      <div class="actions">
+        <button class="icon" type="button" data-embed="downloads/globe.html" title="Copy embed" aria-label="Copy embed for Globe"><svg><use href="#embed"/></svg></button>
+        <a class="icon" href="downloads/globe.html" download title="Download HTML" aria-label="Download Globe HTML"><svg><use href="#download"/></svg></a>
+      </div>
     </div>
   </article>
-  <article class="card" data-collection="volumes">
+  <article class="card" data-collection="volumes" data-slug="funnel">
     <div class="stage">
-      <a class="frame" href="pieces/funnel/" data-src="pieces/funnel/" aria-label="Open Funnel">
+      <a class="frame" href="pieces/funnel/" data-src="pieces/funnel/" aria-label="Open Funnel in the editor">
         <picture>
           <source type="image/webp" srcset="thumbs/funnel.webp" />
-          <img src="thumbs/funnel.png" alt="Funnel preview" loading="lazy" width="300" height="300" />
+          <img src="thumbs/funnel.png" alt="Stacked ellipses slowly twist and narrow to a single bright tip." loading="lazy" width="640" height="400" />
         </picture>
+        <span class="open-hint">Open editor <svg><use href="#arrow"/></svg></span>
       </a>
-      <div class="actions">
-        <a class="btn" href="pieces/funnel/">Open</a>
-        <button class="btn" type="button" data-embed="pieces/funnel/">Copy embed</button>
-        <a class="btn" href="downloads/funnel.html" download>Download</a>
-      </div>
+      <button class="icon save" type="button" aria-pressed="false" aria-label="Save Funnel" title="Save piece">
+        <svg><use href="#heart"/></svg>
+      </button>
     </div>
     <div class="meta">
-      <h2 class="name">Funnel</h2>
-      <p class="collection-label">Volumes</p>
+      <div>
+        <h3 class="name"><a href="pieces/funnel/">Funnel</a></h3>
+        <p class="collection-label">Volumes</p>
+      </div>
+      <div class="actions">
+        <button class="icon" type="button" data-embed="downloads/funnel.html" title="Copy embed" aria-label="Copy embed for Funnel"><svg><use href="#embed"/></svg></button>
+        <a class="icon" href="downloads/funnel.html" download title="Download HTML" aria-label="Download Funnel HTML"><svg><use href="#download"/></svg></a>
+      </div>
     </div>
   </article>
-  <article class="card" data-collection="volumes">
+  <article class="card" data-collection="volumes" data-slug="wireframe-lattice">
     <div class="stage">
-      <a class="frame" href="pieces/wireframe-lattice/" data-src="pieces/wireframe-lattice/" aria-label="Open Wireframe Lattice">
+      <a class="frame" href="pieces/wireframe-lattice/" data-src="pieces/wireframe-lattice/" aria-label="Open Wireframe Lattice in the editor">
         <picture>
           <source type="image/webp" srcset="thumbs/wireframe-lattice.webp" />
-          <img src="thumbs/wireframe-lattice.png" alt="Wireframe Lattice preview" loading="lazy" width="300" height="300" />
+          <img src="thumbs/wireframe-lattice.png" alt="A floating grid flexes. Light gathers along the fold that turns edge-on." loading="lazy" width="640" height="400" />
         </picture>
+        <span class="open-hint">Open editor <svg><use href="#arrow"/></svg></span>
       </a>
-      <div class="actions">
-        <a class="btn" href="pieces/wireframe-lattice/">Open</a>
-        <button class="btn" type="button" data-embed="pieces/wireframe-lattice/">Copy embed</button>
-        <a class="btn" href="downloads/wireframe-lattice.html" download>Download</a>
-      </div>
+      <button class="icon save" type="button" aria-pressed="false" aria-label="Save Wireframe Lattice" title="Save piece">
+        <svg><use href="#heart"/></svg>
+      </button>
     </div>
     <div class="meta">
-      <h2 class="name">Wireframe Lattice</h2>
-      <p class="collection-label">Volumes</p>
+      <div>
+        <h3 class="name"><a href="pieces/wireframe-lattice/">Wireframe Lattice</a></h3>
+        <p class="collection-label">Volumes</p>
+      </div>
+      <div class="actions">
+        <button class="icon" type="button" data-embed="downloads/wireframe-lattice.html" title="Copy embed" aria-label="Copy embed for Wireframe Lattice"><svg><use href="#embed"/></svg></button>
+        <a class="icon" href="downloads/wireframe-lattice.html" download title="Download HTML" aria-label="Download Wireframe Lattice HTML"><svg><use href="#download"/></svg></a>
+      </div>
     </div>
   </article>
-  <article class="card" data-collection="volumes">
+  <article class="card" data-collection="volumes" data-slug="parallax">
     <div class="stage">
-      <a class="frame" href="pieces/parallax/" data-src="pieces/parallax/" aria-label="Open Parallax">
+      <a class="frame" href="pieces/parallax/" data-src="pieces/parallax/" aria-label="Open Parallax in the editor">
         <picture>
           <source type="image/webp" srcset="thumbs/parallax.webp" />
-          <img src="thumbs/parallax.png" alt="Parallax preview" loading="lazy" width="300" height="300" />
+          <img src="thumbs/parallax.png" alt="A lens pulls parallel strands around a hollow centre. Fine lines slip behind the brighter foreground." loading="lazy" width="640" height="400" />
         </picture>
+        <span class="open-hint">Open editor <svg><use href="#arrow"/></svg></span>
       </a>
-      <div class="actions">
-        <a class="btn" href="pieces/parallax/">Open</a>
-        <button class="btn" type="button" data-embed="pieces/parallax/">Copy embed</button>
-        <a class="btn" href="downloads/parallax.html" download>Download</a>
-      </div>
+      <button class="icon save" type="button" aria-pressed="false" aria-label="Save Parallax" title="Save piece">
+        <svg><use href="#heart"/></svg>
+      </button>
     </div>
     <div class="meta">
-      <h2 class="name">Parallax</h2>
-      <p class="collection-label">Volumes</p>
+      <div>
+        <h3 class="name"><a href="pieces/parallax/">Parallax</a></h3>
+        <p class="collection-label">Volumes</p>
+      </div>
+      <div class="actions">
+        <button class="icon" type="button" data-embed="downloads/parallax.html" title="Copy embed" aria-label="Copy embed for Parallax"><svg><use href="#embed"/></svg></button>
+        <a class="icon" href="downloads/parallax.html" download title="Download HTML" aria-label="Download Parallax HTML"><svg><use href="#download"/></svg></a>
+      </div>
     </div>
   </article>
-  <article class="card" data-collection="volumes">
+  <article class="card" data-collection="volumes" data-slug="dune">
     <div class="stage">
-      <a class="frame" href="pieces/dune/" data-src="pieces/dune/" aria-label="Open Dune">
+      <a class="frame" href="pieces/dune/" data-src="pieces/dune/" aria-label="Open Dune in the editor">
         <picture>
           <source type="image/webp" srcset="thumbs/dune.webp" />
-          <img src="thumbs/dune.png" alt="Dune preview" loading="lazy" width="300" height="300" />
+          <img src="thumbs/dune.png" alt="Low light grazes the ripples of a wind-cut dune drawn in fine grain." loading="lazy" width="640" height="400" />
         </picture>
+        <span class="open-hint">Open editor <svg><use href="#arrow"/></svg></span>
       </a>
-      <div class="actions">
-        <a class="btn" href="pieces/dune/">Open</a>
-        <button class="btn" type="button" data-embed="pieces/dune/">Copy embed</button>
-        <a class="btn" href="downloads/dune.html" download>Download</a>
-      </div>
+      <button class="icon save" type="button" aria-pressed="false" aria-label="Save Dune" title="Save piece">
+        <svg><use href="#heart"/></svg>
+      </button>
     </div>
     <div class="meta">
-      <h2 class="name">Dune</h2>
-      <p class="collection-label">Volumes</p>
+      <div>
+        <h3 class="name"><a href="pieces/dune/">Dune</a></h3>
+        <p class="collection-label">Volumes</p>
+      </div>
+      <div class="actions">
+        <button class="icon" type="button" data-embed="downloads/dune.html" title="Copy embed" aria-label="Copy embed for Dune"><svg><use href="#embed"/></svg></button>
+        <a class="icon" href="downloads/dune.html" download title="Download HTML" aria-label="Download Dune HTML"><svg><use href="#download"/></svg></a>
+      </div>
     </div>
   </article>
-  <article class="card" data-collection="volumes">
+  <article class="card" data-collection="volumes" data-slug="louvre">
     <div class="stage">
-      <a class="frame" href="pieces/louvre/" data-src="pieces/louvre/" aria-label="Open Louvre">
+      <a class="frame" href="pieces/louvre/" data-src="pieces/louvre/" aria-label="Open Louvre in the editor">
         <picture>
           <source type="image/webp" srcset="thumbs/louvre.webp" />
-          <img src="thumbs/louvre.png" alt="Louvre preview" loading="lazy" width="300" height="300" />
+          <img src="thumbs/louvre.png" alt="A diagonal beam crosses a blind, catching the slats one by one and lighting the dust between them." loading="lazy" width="640" height="400" />
         </picture>
+        <span class="open-hint">Open editor <svg><use href="#arrow"/></svg></span>
       </a>
-      <div class="actions">
-        <a class="btn" href="pieces/louvre/">Open</a>
-        <button class="btn" type="button" data-embed="pieces/louvre/">Copy embed</button>
-        <a class="btn" href="downloads/louvre.html" download>Download</a>
-      </div>
+      <button class="icon save" type="button" aria-pressed="false" aria-label="Save Louvre" title="Save piece">
+        <svg><use href="#heart"/></svg>
+      </button>
     </div>
     <div class="meta">
-      <h2 class="name">Louvre</h2>
-      <p class="collection-label">Volumes</p>
+      <div>
+        <h3 class="name"><a href="pieces/louvre/">Louvre</a></h3>
+        <p class="collection-label">Volumes</p>
+      </div>
+      <div class="actions">
+        <button class="icon" type="button" data-embed="downloads/louvre.html" title="Copy embed" aria-label="Copy embed for Louvre"><svg><use href="#embed"/></svg></button>
+        <a class="icon" href="downloads/louvre.html" download title="Download HTML" aria-label="Download Louvre HTML"><svg><use href="#download"/></svg></a>
+      </div>
     </div>
   </article>
-  <h3 class="group-head" data-collection="orbits">Orbits</h3>
-  <article class="card" data-collection="orbits">
+  <article class="card" data-collection="orbits" data-slug="orbitals">
     <div class="stage">
-      <a class="frame" href="pieces/orbitals/" data-src="pieces/orbitals/" aria-label="Open Orbitals">
+      <a class="frame" href="pieces/orbitals/" data-src="pieces/orbitals/" aria-label="Open Orbitals in the editor">
         <picture>
           <source type="image/webp" srcset="thumbs/orbitals.webp" />
-          <img src="thumbs/orbitals.png" alt="Orbitals preview" loading="lazy" width="300" height="300" />
+          <img src="thumbs/orbitals.png" alt="Arcs circle at different speeds. Their crossings gather into a bright crescent that travels around the ring." loading="lazy" width="640" height="400" />
         </picture>
+        <span class="open-hint">Open editor <svg><use href="#arrow"/></svg></span>
       </a>
-      <div class="actions">
-        <a class="btn" href="pieces/orbitals/">Open</a>
-        <button class="btn" type="button" data-embed="pieces/orbitals/">Copy embed</button>
-        <a class="btn" href="downloads/orbitals.html" download>Download</a>
-      </div>
+      <button class="icon save" type="button" aria-pressed="false" aria-label="Save Orbitals" title="Save piece">
+        <svg><use href="#heart"/></svg>
+      </button>
     </div>
     <div class="meta">
-      <h2 class="name">Orbitals</h2>
-      <p class="collection-label">Orbits</p>
+      <div>
+        <h3 class="name"><a href="pieces/orbitals/">Orbitals</a></h3>
+        <p class="collection-label">Orbits</p>
+      </div>
+      <div class="actions">
+        <button class="icon" type="button" data-embed="downloads/orbitals.html" title="Copy embed" aria-label="Copy embed for Orbitals"><svg><use href="#embed"/></svg></button>
+        <a class="icon" href="downloads/orbitals.html" download title="Download HTML" aria-label="Download Orbitals HTML"><svg><use href="#download"/></svg></a>
+      </div>
     </div>
   </article>
-  <article class="card" data-collection="orbits">
+  <article class="card" data-collection="orbits" data-slug="infall">
     <div class="stage">
-      <a class="frame" href="pieces/infall/" data-src="pieces/infall/" aria-label="Open Infall">
+      <a class="frame" href="pieces/infall/" data-src="pieces/infall/" aria-label="Open Infall in the editor">
         <picture>
           <source type="image/webp" srcset="thumbs/infall.webp" />
-          <img src="thumbs/infall.png" alt="Infall preview" loading="lazy" width="300" height="300" />
+          <img src="thumbs/infall.png" alt="Fine streams spiral inward and meet in a bright core." loading="lazy" width="640" height="400" />
         </picture>
+        <span class="open-hint">Open editor <svg><use href="#arrow"/></svg></span>
       </a>
-      <div class="actions">
-        <a class="btn" href="pieces/infall/">Open</a>
-        <button class="btn" type="button" data-embed="pieces/infall/">Copy embed</button>
-        <a class="btn" href="downloads/infall.html" download>Download</a>
-      </div>
+      <button class="icon save" type="button" aria-pressed="false" aria-label="Save Infall" title="Save piece">
+        <svg><use href="#heart"/></svg>
+      </button>
     </div>
     <div class="meta">
-      <h2 class="name">Infall</h2>
-      <p class="collection-label">Orbits</p>
+      <div>
+        <h3 class="name"><a href="pieces/infall/">Infall</a></h3>
+        <p class="collection-label">Orbits</p>
+      </div>
+      <div class="actions">
+        <button class="icon" type="button" data-embed="downloads/infall.html" title="Copy embed" aria-label="Copy embed for Infall"><svg><use href="#embed"/></svg></button>
+        <a class="icon" href="downloads/infall.html" download title="Download HTML" aria-label="Download Infall HTML"><svg><use href="#download"/></svg></a>
+      </div>
     </div>
   </article>
-  <article class="card" data-collection="orbits">
+  <article class="card" data-collection="orbits" data-slug="lacuna">
     <div class="stage">
-      <a class="frame" href="pieces/lacuna/" data-src="pieces/lacuna/" aria-label="Open Lacuna">
+      <a class="frame" href="pieces/lacuna/" data-src="pieces/lacuna/" aria-label="Open Lacuna in the editor">
         <picture>
           <source type="image/webp" srcset="thumbs/lacuna.webp" />
-          <img src="thumbs/lacuna.png" alt="Lacuna preview" loading="lazy" width="300" height="300" />
+          <img src="thumbs/lacuna.png" alt="Broken arcs of light gather around a still pocket just off centre." loading="lazy" width="640" height="400" />
         </picture>
+        <span class="open-hint">Open editor <svg><use href="#arrow"/></svg></span>
       </a>
-      <div class="actions">
-        <a class="btn" href="pieces/lacuna/">Open</a>
-        <button class="btn" type="button" data-embed="pieces/lacuna/">Copy embed</button>
-        <a class="btn" href="downloads/lacuna.html" download>Download</a>
-      </div>
+      <button class="icon save" type="button" aria-pressed="false" aria-label="Save Lacuna" title="Save piece">
+        <svg><use href="#heart"/></svg>
+      </button>
     </div>
     <div class="meta">
-      <h2 class="name">Lacuna</h2>
-      <p class="collection-label">Orbits</p>
+      <div>
+        <h3 class="name"><a href="pieces/lacuna/">Lacuna</a></h3>
+        <p class="collection-label">Orbits</p>
+      </div>
+      <div class="actions">
+        <button class="icon" type="button" data-embed="downloads/lacuna.html" title="Copy embed" aria-label="Copy embed for Lacuna"><svg><use href="#embed"/></svg></button>
+        <a class="icon" href="downloads/lacuna.html" download title="Download HTML" aria-label="Download Lacuna HTML"><svg><use href="#download"/></svg></a>
+      </div>
     </div>
   </article>
-  <article class="card" data-collection="orbits">
+  <article class="card" data-collection="orbits" data-slug="moire">
     <div class="stage">
-      <a class="frame" href="pieces/moire/" data-src="pieces/moire/" aria-label="Open Moiré">
+      <a class="frame" href="pieces/moire/" data-src="pieces/moire/" aria-label="Open Moiré in the editor">
         <picture>
           <source type="image/webp" srcset="thumbs/moire.webp" />
-          <img src="thumbs/moire.png" alt="Moiré preview" loading="lazy" width="300" height="300" />
+          <img src="thumbs/moire.png" alt="Two fine gratings rock inside a disc, sending broad moiré bands across its face." loading="lazy" width="640" height="400" />
         </picture>
+        <span class="open-hint">Open editor <svg><use href="#arrow"/></svg></span>
       </a>
-      <div class="actions">
-        <a class="btn" href="pieces/moire/">Open</a>
-        <button class="btn" type="button" data-embed="pieces/moire/">Copy embed</button>
-        <a class="btn" href="downloads/moire.html" download>Download</a>
-      </div>
+      <button class="icon save" type="button" aria-pressed="false" aria-label="Save Moiré" title="Save piece">
+        <svg><use href="#heart"/></svg>
+      </button>
     </div>
     <div class="meta">
-      <h2 class="name">Moiré</h2>
-      <p class="collection-label">Orbits</p>
+      <div>
+        <h3 class="name"><a href="pieces/moire/">Moiré</a></h3>
+        <p class="collection-label">Orbits</p>
+      </div>
+      <div class="actions">
+        <button class="icon" type="button" data-embed="downloads/moire.html" title="Copy embed" aria-label="Copy embed for Moiré"><svg><use href="#embed"/></svg></button>
+        <a class="icon" href="downloads/moire.html" download title="Download HTML" aria-label="Download Moiré HTML"><svg><use href="#download"/></svg></a>
+      </div>
     </div>
   </article>
-  <h3 class="group-head" data-collection="surfaces">Surfaces</h3>
-  <article class="card" data-collection="surfaces">
+  <article class="card" data-collection="surfaces" data-slug="contour-grid">
     <div class="stage">
-      <a class="frame" href="pieces/contour-grid/" data-src="pieces/contour-grid/" aria-label="Open Contour Grid">
+      <a class="frame" href="pieces/contour-grid/" data-src="pieces/contour-grid/" aria-label="Open Contour Grid in the editor">
         <picture>
           <source type="image/webp" srcset="thumbs/contour-grid.webp" />
-          <img src="thumbs/contour-grid.png" alt="Contour Grid preview" loading="lazy" width="300" height="300" />
+          <img src="thumbs/contour-grid.png" alt="Contour lines trace an island, closing in around a summit just right of centre." loading="lazy" width="640" height="400" />
         </picture>
+        <span class="open-hint">Open editor <svg><use href="#arrow"/></svg></span>
       </a>
-      <div class="actions">
-        <a class="btn" href="pieces/contour-grid/">Open</a>
-        <button class="btn" type="button" data-embed="pieces/contour-grid/">Copy embed</button>
-        <a class="btn" href="downloads/contour-grid.html" download>Download</a>
-      </div>
+      <button class="icon save" type="button" aria-pressed="false" aria-label="Save Contour Grid" title="Save piece">
+        <svg><use href="#heart"/></svg>
+      </button>
     </div>
     <div class="meta">
-      <h2 class="name">Contour Grid</h2>
-      <p class="collection-label">Surfaces</p>
+      <div>
+        <h3 class="name"><a href="pieces/contour-grid/">Contour Grid</a></h3>
+        <p class="collection-label">Surfaces</p>
+      </div>
+      <div class="actions">
+        <button class="icon" type="button" data-embed="downloads/contour-grid.html" title="Copy embed" aria-label="Copy embed for Contour Grid"><svg><use href="#embed"/></svg></button>
+        <a class="icon" href="downloads/contour-grid.html" download title="Download HTML" aria-label="Download Contour Grid HTML"><svg><use href="#download"/></svg></a>
+      </div>
     </div>
   </article>
-  <article class="card" data-collection="surfaces">
+  <article class="card" data-collection="surfaces" data-slug="pleat">
     <div class="stage">
-      <a class="frame" href="pieces/pleat/" data-src="pieces/pleat/" aria-label="Open Pleat">
+      <a class="frame" href="pieces/pleat/" data-src="pieces/pleat/" aria-label="Open Pleat in the editor">
         <picture>
           <source type="image/webp" srcset="thumbs/pleat.webp" />
-          <img src="thumbs/pleat.png" alt="Pleat preview" loading="lazy" width="300" height="300" />
+          <img src="thumbs/pleat.png" alt="Two folded bands of ivory marks move on either side of a narrow gap." loading="lazy" width="640" height="400" />
         </picture>
+        <span class="open-hint">Open editor <svg><use href="#arrow"/></svg></span>
       </a>
-      <div class="actions">
-        <a class="btn" href="pieces/pleat/">Open</a>
-        <button class="btn" type="button" data-embed="pieces/pleat/">Copy embed</button>
-        <a class="btn" href="downloads/pleat.html" download>Download</a>
-      </div>
+      <button class="icon save" type="button" aria-pressed="false" aria-label="Save Pleat" title="Save piece">
+        <svg><use href="#heart"/></svg>
+      </button>
     </div>
     <div class="meta">
-      <h2 class="name">Pleat</h2>
-      <p class="collection-label">Surfaces</p>
+      <div>
+        <h3 class="name"><a href="pieces/pleat/">Pleat</a></h3>
+        <p class="collection-label">Surfaces</p>
+      </div>
+      <div class="actions">
+        <button class="icon" type="button" data-embed="downloads/pleat.html" title="Copy embed" aria-label="Copy embed for Pleat"><svg><use href="#embed"/></svg></button>
+        <a class="icon" href="downloads/pleat.html" download title="Download HTML" aria-label="Download Pleat HTML"><svg><use href="#download"/></svg></a>
+      </div>
     </div>
   </article>
-  <article class="card" data-collection="surfaces">
+  <article class="card" data-collection="surfaces" data-slug="grain-field">
     <div class="stage">
-      <a class="frame" href="pieces/grain-field/" data-src="pieces/grain-field/" aria-label="Open Grain Field">
+      <a class="frame" href="pieces/grain-field/" data-src="pieces/grain-field/" aria-label="Open Grain Field in the editor">
         <picture>
           <source type="image/webp" srcset="thumbs/grain-field.webp" />
-          <img src="thumbs/grain-field.png" alt="Grain Field preview" loading="lazy" width="300" height="300" />
+          <img src="thumbs/grain-field.png" alt="A cloud of fine grain drifts through a dark field, leaving a quiet stretch of sky on the left." loading="lazy" width="640" height="400" />
         </picture>
+        <span class="open-hint">Open editor <svg><use href="#arrow"/></svg></span>
       </a>
-      <div class="actions">
-        <a class="btn" href="pieces/grain-field/">Open</a>
-        <button class="btn" type="button" data-embed="pieces/grain-field/">Copy embed</button>
-        <a class="btn" href="downloads/grain-field.html" download>Download</a>
-      </div>
+      <button class="icon save" type="button" aria-pressed="false" aria-label="Save Grain Field" title="Save piece">
+        <svg><use href="#heart"/></svg>
+      </button>
     </div>
     <div class="meta">
-      <h2 class="name">Grain Field</h2>
-      <p class="collection-label">Surfaces</p>
+      <div>
+        <h3 class="name"><a href="pieces/grain-field/">Grain Field</a></h3>
+        <p class="collection-label">Surfaces</p>
+      </div>
+      <div class="actions">
+        <button class="icon" type="button" data-embed="downloads/grain-field.html" title="Copy embed" aria-label="Copy embed for Grain Field"><svg><use href="#embed"/></svg></button>
+        <a class="icon" href="downloads/grain-field.html" download title="Download HTML" aria-label="Download Grain Field HTML"><svg><use href="#download"/></svg></a>
+      </div>
     </div>
   </article>
-  <article class="card" data-collection="surfaces">
+  <article class="card" data-collection="surfaces" data-slug="swell">
     <div class="stage">
-      <a class="frame" href="pieces/swell/" data-src="pieces/swell/" aria-label="Open Swell">
+      <a class="frame" href="pieces/swell/" data-src="pieces/swell/" aria-label="Open Swell in the editor">
         <picture>
           <source type="image/webp" srcset="thumbs/swell.webp" />
-          <img src="thumbs/swell.png" alt="Swell preview" loading="lazy" width="300" height="300" />
+          <img src="thumbs/swell.png" alt="A wave rises across a field of halftone dots. The dots grow brighter and larger along the crest." loading="lazy" width="640" height="400" />
         </picture>
+        <span class="open-hint">Open editor <svg><use href="#arrow"/></svg></span>
       </a>
-      <div class="actions">
-        <a class="btn" href="pieces/swell/">Open</a>
-        <button class="btn" type="button" data-embed="pieces/swell/">Copy embed</button>
-        <a class="btn" href="downloads/swell.html" download>Download</a>
-      </div>
+      <button class="icon save" type="button" aria-pressed="false" aria-label="Save Swell" title="Save piece">
+        <svg><use href="#heart"/></svg>
+      </button>
     </div>
     <div class="meta">
-      <h2 class="name">Swell</h2>
-      <p class="collection-label">Surfaces</p>
+      <div>
+        <h3 class="name"><a href="pieces/swell/">Swell</a></h3>
+        <p class="collection-label">Surfaces</p>
+      </div>
+      <div class="actions">
+        <button class="icon" type="button" data-embed="downloads/swell.html" title="Copy embed" aria-label="Copy embed for Swell"><svg><use href="#embed"/></svg></button>
+        <a class="icon" href="downloads/swell.html" download title="Download HTML" aria-label="Download Swell HTML"><svg><use href="#download"/></svg></a>
+      </div>
     </div>
   </article>
-  <article class="card" data-collection="surfaces">
+  <article class="card" data-collection="surfaces" data-slug="fracture">
     <div class="stage">
-      <a class="frame" href="pieces/fracture/" data-src="pieces/fracture/" aria-label="Open Fracture">
+      <a class="frame" href="pieces/fracture/" data-src="pieces/fracture/" aria-label="Open Fracture in the editor">
         <picture>
           <source type="image/webp" srcset="thumbs/fracture.webp" />
-          <img src="thumbs/fracture.png" alt="Fracture preview" loading="lazy" width="300" height="300" />
+          <img src="thumbs/fracture.png" alt="Two plates of fine parallel lines drift apart, exposing light inside a jagged crack." loading="lazy" width="640" height="400" />
         </picture>
+        <span class="open-hint">Open editor <svg><use href="#arrow"/></svg></span>
       </a>
-      <div class="actions">
-        <a class="btn" href="pieces/fracture/">Open</a>
-        <button class="btn" type="button" data-embed="pieces/fracture/">Copy embed</button>
-        <a class="btn" href="downloads/fracture.html" download>Download</a>
-      </div>
+      <button class="icon save" type="button" aria-pressed="false" aria-label="Save Fracture" title="Save piece">
+        <svg><use href="#heart"/></svg>
+      </button>
     </div>
     <div class="meta">
-      <h2 class="name">Fracture</h2>
-      <p class="collection-label">Surfaces</p>
+      <div>
+        <h3 class="name"><a href="pieces/fracture/">Fracture</a></h3>
+        <p class="collection-label">Surfaces</p>
+      </div>
+      <div class="actions">
+        <button class="icon" type="button" data-embed="downloads/fracture.html" title="Copy embed" aria-label="Copy embed for Fracture"><svg><use href="#embed"/></svg></button>
+        <a class="icon" href="downloads/fracture.html" download title="Download HTML" aria-label="Download Fracture HTML"><svg><use href="#download"/></svg></a>
+      </div>
     </div>
   </article>
-  <h3 class="group-head" data-collection="codes">Codes</h3>
-  <article class="card" data-collection="codes">
+  <article class="card" data-collection="codes" data-slug="cipher-bloom">
     <div class="stage">
-      <a class="frame" href="pieces/cipher-bloom/" data-src="pieces/cipher-bloom/" aria-label="Open Cipher Bloom">
+      <a class="frame" href="pieces/cipher-bloom/" data-src="pieces/cipher-bloom/" aria-label="Open Cipher Bloom in the editor">
         <picture>
           <source type="image/webp" srcset="thumbs/cipher-bloom.webp" />
-          <img src="thumbs/cipher-bloom.png" alt="Cipher Bloom preview" loading="lazy" width="300" height="300" />
+          <img src="thumbs/cipher-bloom.png" alt="Fragments of changing letters cluster in a slanted band. A bright knot moves through them." loading="lazy" width="640" height="400" />
         </picture>
+        <span class="open-hint">Open editor <svg><use href="#arrow"/></svg></span>
       </a>
-      <div class="actions">
-        <a class="btn" href="pieces/cipher-bloom/">Open</a>
-        <button class="btn" type="button" data-embed="pieces/cipher-bloom/">Copy embed</button>
-        <a class="btn" href="downloads/cipher-bloom.html" download>Download</a>
-      </div>
+      <button class="icon save" type="button" aria-pressed="false" aria-label="Save Cipher Bloom" title="Save piece">
+        <svg><use href="#heart"/></svg>
+      </button>
     </div>
     <div class="meta">
-      <h2 class="name">Cipher Bloom</h2>
-      <p class="collection-label">Codes</p>
+      <div>
+        <h3 class="name"><a href="pieces/cipher-bloom/">Cipher Bloom</a></h3>
+        <p class="collection-label">Codes</p>
+      </div>
+      <div class="actions">
+        <button class="icon" type="button" data-embed="downloads/cipher-bloom.html" title="Copy embed" aria-label="Copy embed for Cipher Bloom"><svg><use href="#embed"/></svg></button>
+        <a class="icon" href="downloads/cipher-bloom.html" download title="Download HTML" aria-label="Download Cipher Bloom HTML"><svg><use href="#download"/></svg></a>
+      </div>
     </div>
   </article>
-  <article class="card" data-collection="codes">
+  <article class="card" data-collection="codes" data-slug="relay">
     <div class="stage">
-      <a class="frame" href="pieces/relay/" data-src="pieces/relay/" aria-label="Open Relay">
+      <a class="frame" href="pieces/relay/" data-src="pieces/relay/" aria-label="Open Relay in the editor">
         <picture>
           <source type="image/webp" srcset="thumbs/relay.webp" />
-          <img src="thumbs/relay.png" alt="Relay preview" loading="lazy" width="300" height="300" />
+          <img src="thumbs/relay.png" alt="A pulse climbs from a single root through the branches of a growing canopy." loading="lazy" width="640" height="400" />
         </picture>
+        <span class="open-hint">Open editor <svg><use href="#arrow"/></svg></span>
       </a>
-      <div class="actions">
-        <a class="btn" href="pieces/relay/">Open</a>
-        <button class="btn" type="button" data-embed="pieces/relay/">Copy embed</button>
-        <a class="btn" href="downloads/relay.html" download>Download</a>
-      </div>
+      <button class="icon save" type="button" aria-pressed="false" aria-label="Save Relay" title="Save piece">
+        <svg><use href="#heart"/></svg>
+      </button>
     </div>
     <div class="meta">
-      <h2 class="name">Relay</h2>
-      <p class="collection-label">Codes</p>
+      <div>
+        <h3 class="name"><a href="pieces/relay/">Relay</a></h3>
+        <p class="collection-label">Codes</p>
+      </div>
+      <div class="actions">
+        <button class="icon" type="button" data-embed="downloads/relay.html" title="Copy embed" aria-label="Copy embed for Relay"><svg><use href="#embed"/></svg></button>
+        <a class="icon" href="downloads/relay.html" download title="Download HTML" aria-label="Download Relay HTML"><svg><use href="#download"/></svg></a>
+      </div>
     </div>
   </article>
-  <h3 class="group-head" data-collection="space">Space</h3>
-  <article class="card" data-collection="space">
+  <article class="card" data-collection="space" data-slug="borrowed-velocity">
     <div class="stage">
-      <a class="frame" href="pieces/borrowed-velocity/" data-src="pieces/borrowed-velocity/" aria-label="Open Borrowed Velocity">
+      <a class="frame" href="pieces/borrowed-velocity/" data-src="pieces/borrowed-velocity/" aria-label="Open Borrowed Velocity in the editor">
         <picture>
           <source type="image/webp" srcset="thumbs/borrowed-velocity.webp" />
-          <img src="thumbs/borrowed-velocity.png" alt="Borrowed Velocity preview" loading="lazy" width="300" height="300" />
+          <img src="thumbs/borrowed-velocity.png" alt="Spacecraft swing past the night side of a planet. Each bright trace accelerates around the crescent." loading="lazy" width="640" height="400" />
         </picture>
+        <span class="open-hint">Open editor <svg><use href="#arrow"/></svg></span>
       </a>
-      <div class="actions">
-        <a class="btn" href="pieces/borrowed-velocity/">Open</a>
-        <button class="btn" type="button" data-embed="pieces/borrowed-velocity/">Copy embed</button>
-        <a class="btn" href="downloads/borrowed-velocity.html" download>Download</a>
-      </div>
+      <button class="icon save" type="button" aria-pressed="false" aria-label="Save Borrowed Velocity" title="Save piece">
+        <svg><use href="#heart"/></svg>
+      </button>
     </div>
     <div class="meta">
-      <h2 class="name">Borrowed Velocity</h2>
-      <p class="collection-label">Space</p>
+      <div>
+        <h3 class="name"><a href="pieces/borrowed-velocity/">Borrowed Velocity</a></h3>
+        <p class="collection-label">Space</p>
+      </div>
+      <div class="actions">
+        <button class="icon" type="button" data-embed="downloads/borrowed-velocity.html" title="Copy embed" aria-label="Copy embed for Borrowed Velocity"><svg><use href="#embed"/></svg></button>
+        <a class="icon" href="downloads/borrowed-velocity.html" download title="Download HTML" aria-label="Download Borrowed Velocity HTML"><svg><use href="#download"/></svg></a>
+      </div>
     </div>
   </article>
-  <article class="card" data-collection="space">
+  <article class="card" data-collection="space" data-slug="rift-survey">
     <div class="stage">
-      <a class="frame" href="pieces/rift-survey/" data-src="pieces/rift-survey/" aria-label="Open Rift Survey">
+      <a class="frame" href="pieces/rift-survey/" data-src="pieces/rift-survey/" aria-label="Open Rift Survey in the editor">
         <picture>
           <source type="image/webp" srcset="thumbs/rift-survey.webp" />
-          <img src="thumbs/rift-survey.png" alt="Rift Survey preview" loading="lazy" width="300" height="300" />
+          <img src="thumbs/rift-survey.png" alt="A moving scan descends a fractured canyon wall, crosses a narrow floor and climbs the far rim." loading="lazy" width="640" height="400" />
         </picture>
+        <span class="open-hint">Open editor <svg><use href="#arrow"/></svg></span>
       </a>
-      <div class="actions">
-        <a class="btn" href="pieces/rift-survey/">Open</a>
-        <button class="btn" type="button" data-embed="pieces/rift-survey/">Copy embed</button>
-        <a class="btn" href="downloads/rift-survey.html" download>Download</a>
-      </div>
+      <button class="icon save" type="button" aria-pressed="false" aria-label="Save Rift Survey" title="Save piece">
+        <svg><use href="#heart"/></svg>
+      </button>
     </div>
     <div class="meta">
-      <h2 class="name">Rift Survey</h2>
-      <p class="collection-label">Space</p>
+      <div>
+        <h3 class="name"><a href="pieces/rift-survey/">Rift Survey</a></h3>
+        <p class="collection-label">Space</p>
+      </div>
+      <div class="actions">
+        <button class="icon" type="button" data-embed="downloads/rift-survey.html" title="Copy embed" aria-label="Copy embed for Rift Survey"><svg><use href="#embed"/></svg></button>
+        <a class="icon" href="downloads/rift-survey.html" download title="Download HTML" aria-label="Download Rift Survey HTML"><svg><use href="#download"/></svg></a>
+      </div>
     </div>
   </article>
-  <article class="card" data-collection="space">
+  <article class="card" data-collection="space" data-slug="docking-approach">
     <div class="stage">
-      <a class="frame" href="pieces/docking-approach/" data-src="pieces/docking-approach/" aria-label="Open Docking Approach">
+      <a class="frame" href="pieces/docking-approach/" data-src="pieces/docking-approach/" aria-label="Open Docking Approach in the editor">
         <picture>
           <source type="image/webp" srcset="thumbs/docking-approach.webp" />
-          <img src="thumbs/docking-approach.png" alt="Docking Approach preview" loading="lazy" width="300" height="300" />
+          <img src="thumbs/docking-approach.png" alt="Open trusses pass overhead as rows of lights guide a ship towards the pressure door." loading="lazy" width="640" height="400" />
         </picture>
+        <span class="open-hint">Open editor <svg><use href="#arrow"/></svg></span>
       </a>
-      <div class="actions">
-        <a class="btn" href="pieces/docking-approach/">Open</a>
-        <button class="btn" type="button" data-embed="pieces/docking-approach/">Copy embed</button>
-        <a class="btn" href="downloads/docking-approach.html" download>Download</a>
-      </div>
+      <button class="icon save" type="button" aria-pressed="false" aria-label="Save Docking Approach" title="Save piece">
+        <svg><use href="#heart"/></svg>
+      </button>
     </div>
     <div class="meta">
-      <h2 class="name">Docking Approach</h2>
-      <p class="collection-label">Space</p>
+      <div>
+        <h3 class="name"><a href="pieces/docking-approach/">Docking Approach</a></h3>
+        <p class="collection-label">Space</p>
+      </div>
+      <div class="actions">
+        <button class="icon" type="button" data-embed="downloads/docking-approach.html" title="Copy embed" aria-label="Copy embed for Docking Approach"><svg><use href="#embed"/></svg></button>
+        <a class="icon" href="downloads/docking-approach.html" download title="Download HTML" aria-label="Download Docking Approach HTML"><svg><use href="#download"/></svg></a>
+      </div>
     </div>
   </article>
-  <article class="card" data-collection="space">
+  <article class="card" data-collection="space" data-slug="terminator">
     <div class="stage">
-      <a class="frame" href="pieces/terminator/" data-src="pieces/terminator/" aria-label="Open Terminator">
+      <a class="frame" href="pieces/terminator/" data-src="pieces/terminator/" aria-label="Open Terminator in the editor">
         <picture>
           <source type="image/webp" srcset="thumbs/terminator.webp" />
-          <img src="thumbs/terminator.png" alt="Terminator preview" loading="lazy" width="300" height="300" />
+          <img src="thumbs/terminator.png" alt="Dawn crosses a cratered planet. From low orbit, watch the highest rims catch sunlight ahead of the ground." loading="lazy" width="640" height="400" />
         </picture>
+        <span class="open-hint">Open editor <svg><use href="#arrow"/></svg></span>
       </a>
-      <div class="actions">
-        <a class="btn" href="pieces/terminator/">Open</a>
-        <button class="btn" type="button" data-embed="pieces/terminator/">Copy embed</button>
-        <a class="btn" href="downloads/terminator.html" download>Download</a>
-      </div>
+      <button class="icon save" type="button" aria-pressed="false" aria-label="Save Terminator" title="Save piece">
+        <svg><use href="#heart"/></svg>
+      </button>
     </div>
     <div class="meta">
-      <h2 class="name">Terminator</h2>
-      <p class="collection-label">Space</p>
+      <div>
+        <h3 class="name"><a href="pieces/terminator/">Terminator</a></h3>
+        <p class="collection-label">Space</p>
+      </div>
+      <div class="actions">
+        <button class="icon" type="button" data-embed="downloads/terminator.html" title="Copy embed" aria-label="Copy embed for Terminator"><svg><use href="#embed"/></svg></button>
+        <a class="icon" href="downloads/terminator.html" download title="Download HTML" aria-label="Download Terminator HTML"><svg><use href="#download"/></svg></a>
+      </div>
     </div>
   </article>
-  <article class="card" data-collection="space">
+  <article class="card" data-collection="space" data-slug="dust-lane">
     <div class="stage">
-      <a class="frame" href="pieces/dust-lane/" data-src="pieces/dust-lane/" aria-label="Open Dust Lane">
+      <a class="frame" href="pieces/dust-lane/" data-src="pieces/dust-lane/" aria-label="Open Dust Lane in the editor">
         <picture>
           <source type="image/webp" srcset="thumbs/dust-lane.webp" />
-          <img src="thumbs/dust-lane.png" alt="Dust Lane preview" loading="lazy" width="300" height="300" />
+          <img src="thumbs/dust-lane.png" alt="A dark seam of dust cuts across the bright centre of a rotating galaxy seen almost edge-on." loading="lazy" width="640" height="400" />
         </picture>
+        <span class="open-hint">Open editor <svg><use href="#arrow"/></svg></span>
       </a>
-      <div class="actions">
-        <a class="btn" href="pieces/dust-lane/">Open</a>
-        <button class="btn" type="button" data-embed="pieces/dust-lane/">Copy embed</button>
-        <a class="btn" href="downloads/dust-lane.html" download>Download</a>
-      </div>
+      <button class="icon save" type="button" aria-pressed="false" aria-label="Save Dust Lane" title="Save piece">
+        <svg><use href="#heart"/></svg>
+      </button>
     </div>
     <div class="meta">
-      <h2 class="name">Dust Lane</h2>
-      <p class="collection-label">Space</p>
+      <div>
+        <h3 class="name"><a href="pieces/dust-lane/">Dust Lane</a></h3>
+        <p class="collection-label">Space</p>
+      </div>
+      <div class="actions">
+        <button class="icon" type="button" data-embed="downloads/dust-lane.html" title="Copy embed" aria-label="Copy embed for Dust Lane"><svg><use href="#embed"/></svg></button>
+        <a class="icon" href="downloads/dust-lane.html" download title="Download HTML" aria-label="Download Dust Lane HTML"><svg><use href="#download"/></svg></a>
+      </div>
     </div>
   </article>
-  <article class="card" data-collection="space">
+  <article class="card" data-collection="space" data-slug="magnetosphere">
     <div class="stage">
-      <a class="frame" href="pieces/magnetosphere/" data-src="pieces/magnetosphere/" aria-label="Open Magnetosphere">
+      <a class="frame" href="pieces/magnetosphere/" data-src="pieces/magnetosphere/" aria-label="Open Magnetosphere in the editor">
         <picture>
           <source type="image/webp" srcset="thumbs/magnetosphere.webp" />
-          <img src="thumbs/magnetosphere.png" alt="Magnetosphere preview" loading="lazy" width="300" height="300" />
+          <img src="thumbs/magnetosphere.png" alt="Solar wind presses against a small planet. The field lines stretch into a tail and reconnect in a bright pinch." loading="lazy" width="640" height="400" />
         </picture>
+        <span class="open-hint">Open editor <svg><use href="#arrow"/></svg></span>
       </a>
-      <div class="actions">
-        <a class="btn" href="pieces/magnetosphere/">Open</a>
-        <button class="btn" type="button" data-embed="pieces/magnetosphere/">Copy embed</button>
-        <a class="btn" href="downloads/magnetosphere.html" download>Download</a>
-      </div>
+      <button class="icon save" type="button" aria-pressed="false" aria-label="Save Magnetosphere" title="Save piece">
+        <svg><use href="#heart"/></svg>
+      </button>
     </div>
     <div class="meta">
-      <h2 class="name">Magnetosphere</h2>
-      <p class="collection-label">Space</p>
+      <div>
+        <h3 class="name"><a href="pieces/magnetosphere/">Magnetosphere</a></h3>
+        <p class="collection-label">Space</p>
+      </div>
+      <div class="actions">
+        <button class="icon" type="button" data-embed="downloads/magnetosphere.html" title="Copy embed" aria-label="Copy embed for Magnetosphere"><svg><use href="#embed"/></svg></button>
+        <a class="icon" href="downloads/magnetosphere.html" download title="Download HTML" aria-label="Download Magnetosphere HTML"><svg><use href="#download"/></svg></a>
+      </div>
     </div>
   </article>
-  <article class="card" data-collection="space">
+  <article class="card" data-collection="space" data-slug="dark-nebula">
     <div class="stage">
-      <a class="frame" href="pieces/dark-nebula/" data-src="pieces/dark-nebula/" aria-label="Open Dark Nebula">
+      <a class="frame" href="pieces/dark-nebula/" data-src="pieces/dark-nebula/" aria-label="Open Dark Nebula in the editor">
         <picture>
           <source type="image/webp" srcset="thumbs/dark-nebula.webp" />
-          <img src="thumbs/dark-nebula.png" alt="Dark Nebula preview" loading="lazy" width="300" height="300" />
+          <img src="thumbs/dark-nebula.png" alt="A young star illuminates the ragged edge of a dark dust cloud against a field of distant stars." loading="lazy" width="640" height="400" />
         </picture>
+        <span class="open-hint">Open editor <svg><use href="#arrow"/></svg></span>
       </a>
-      <div class="actions">
-        <a class="btn" href="pieces/dark-nebula/">Open</a>
-        <button class="btn" type="button" data-embed="pieces/dark-nebula/">Copy embed</button>
-        <a class="btn" href="downloads/dark-nebula.html" download>Download</a>
-      </div>
+      <button class="icon save" type="button" aria-pressed="false" aria-label="Save Dark Nebula" title="Save piece">
+        <svg><use href="#heart"/></svg>
+      </button>
     </div>
     <div class="meta">
-      <h2 class="name">Dark Nebula</h2>
-      <p class="collection-label">Space</p>
+      <div>
+        <h3 class="name"><a href="pieces/dark-nebula/">Dark Nebula</a></h3>
+        <p class="collection-label">Space</p>
+      </div>
+      <div class="actions">
+        <button class="icon" type="button" data-embed="downloads/dark-nebula.html" title="Copy embed" aria-label="Copy embed for Dark Nebula"><svg><use href="#embed"/></svg></button>
+        <a class="icon" href="downloads/dark-nebula.html" download title="Download HTML" aria-label="Download Dark Nebula HTML"><svg><use href="#download"/></svg></a>
+      </div>
     </div>
   </article>
-  <article class="card" data-collection="space">
+  <article class="card" data-collection="space" data-slug="tidal-bridge">
     <div class="stage">
-      <a class="frame" href="pieces/tidal-bridge/" data-src="pieces/tidal-bridge/" aria-label="Open Tidal Bridge">
+      <a class="frame" href="pieces/tidal-bridge/" data-src="pieces/tidal-bridge/" aria-label="Open Tidal Bridge in the editor">
         <picture>
           <source type="image/webp" srcset="thumbs/tidal-bridge.webp" />
-          <img src="thumbs/tidal-bridge.png" alt="Tidal Bridge preview" loading="lazy" width="300" height="300" />
+          <img src="thumbs/tidal-bridge.png" alt="A stream of stars arcs between two distant galaxies. Bright knots form as debris peels away." loading="lazy" width="640" height="400" />
         </picture>
+        <span class="open-hint">Open editor <svg><use href="#arrow"/></svg></span>
       </a>
-      <div class="actions">
-        <a class="btn" href="pieces/tidal-bridge/">Open</a>
-        <button class="btn" type="button" data-embed="pieces/tidal-bridge/">Copy embed</button>
-        <a class="btn" href="downloads/tidal-bridge.html" download>Download</a>
-      </div>
+      <button class="icon save" type="button" aria-pressed="false" aria-label="Save Tidal Bridge" title="Save piece">
+        <svg><use href="#heart"/></svg>
+      </button>
     </div>
     <div class="meta">
-      <h2 class="name">Tidal Bridge</h2>
-      <p class="collection-label">Space</p>
+      <div>
+        <h3 class="name"><a href="pieces/tidal-bridge/">Tidal Bridge</a></h3>
+        <p class="collection-label">Space</p>
+      </div>
+      <div class="actions">
+        <button class="icon" type="button" data-embed="downloads/tidal-bridge.html" title="Copy embed" aria-label="Copy embed for Tidal Bridge"><svg><use href="#embed"/></svg></button>
+        <a class="icon" href="downloads/tidal-bridge.html" download title="Download HTML" aria-label="Download Tidal Bridge HTML"><svg><use href="#download"/></svg></a>
+      </div>
     </div>
   </article>
-  <article class="card" data-collection="space">
+  <article class="card" data-collection="space" data-slug="signal-sphere">
     <div class="stage">
-      <a class="frame" href="pieces/signal-sphere/" data-src="pieces/signal-sphere/" aria-label="Open Signal Sphere">
+      <a class="frame" href="pieces/signal-sphere/" data-src="pieces/signal-sphere/" aria-label="Open Signal Sphere in the editor">
         <picture>
           <source type="image/webp" srcset="thumbs/signal-sphere.webp" />
-          <img src="thumbs/signal-sphere.png" alt="Signal Sphere preview" loading="lazy" width="300" height="300" />
+          <img src="thumbs/signal-sphere.png" alt="City lights spread across the night side of a planet. A web of connections grows under the glowing horizon." loading="lazy" width="640" height="400" />
         </picture>
+        <span class="open-hint">Open editor <svg><use href="#arrow"/></svg></span>
       </a>
-      <div class="actions">
-        <a class="btn" href="pieces/signal-sphere/">Open</a>
-        <button class="btn" type="button" data-embed="pieces/signal-sphere/">Copy embed</button>
-        <a class="btn" href="downloads/signal-sphere.html" download>Download</a>
-      </div>
+      <button class="icon save" type="button" aria-pressed="false" aria-label="Save Signal Sphere" title="Save piece">
+        <svg><use href="#heart"/></svg>
+      </button>
     </div>
     <div class="meta">
-      <h2 class="name">Signal Sphere</h2>
-      <p class="collection-label">Space</p>
+      <div>
+        <h3 class="name"><a href="pieces/signal-sphere/">Signal Sphere</a></h3>
+        <p class="collection-label">Space</p>
+      </div>
+      <div class="actions">
+        <button class="icon" type="button" data-embed="downloads/signal-sphere.html" title="Copy embed" aria-label="Copy embed for Signal Sphere"><svg><use href="#embed"/></svg></button>
+        <a class="icon" href="downloads/signal-sphere.html" download title="Download HTML" aria-label="Download Signal Sphere HTML"><svg><use href="#download"/></svg></a>
+      </div>
     </div>
   </article>
-  <h3 class="group-head" data-collection="old-roads">Old Roads</h3>
-  <article class="card" data-collection="old-roads">
+  <article class="card" data-collection="old-roads" data-slug="beacons">
     <div class="stage">
-      <a class="frame" href="pieces/beacons/" data-src="pieces/beacons/" aria-label="Open Beacons">
+      <a class="frame" href="pieces/beacons/" data-src="pieces/beacons/" aria-label="Open Beacons in the editor">
         <picture>
           <source type="image/webp" srcset="thumbs/beacons.webp" />
-          <img src="thumbs/beacons.png" alt="Beacons preview" loading="lazy" width="300" height="300" />
+          <img src="thumbs/beacons.png" alt="Fires catch from summit to summit. Each flame briefly reveals the ridges of its mountain." loading="lazy" width="640" height="400" />
         </picture>
+        <span class="open-hint">Open editor <svg><use href="#arrow"/></svg></span>
       </a>
-      <div class="actions">
-        <a class="btn" href="pieces/beacons/">Open</a>
-        <button class="btn" type="button" data-embed="pieces/beacons/">Copy embed</button>
-        <a class="btn" href="downloads/beacons.html" download>Download</a>
-      </div>
+      <button class="icon save" type="button" aria-pressed="false" aria-label="Save Beacons" title="Save piece">
+        <svg><use href="#heart"/></svg>
+      </button>
     </div>
     <div class="meta">
-      <h2 class="name">Beacons</h2>
-      <p class="collection-label">Old Roads</p>
+      <div>
+        <h3 class="name"><a href="pieces/beacons/">Beacons</a></h3>
+        <p class="collection-label">Old Roads</p>
+      </div>
+      <div class="actions">
+        <button class="icon" type="button" data-embed="downloads/beacons.html" title="Copy embed" aria-label="Copy embed for Beacons"><svg><use href="#embed"/></svg></button>
+        <a class="icon" href="downloads/beacons.html" download title="Download HTML" aria-label="Download Beacons HTML"><svg><use href="#download"/></svg></a>
+      </div>
     </div>
   </article>
-  <article class="card" data-collection="old-roads">
+  <article class="card" data-collection="old-roads" data-slug="high-pass">
     <div class="stage">
-      <a class="frame" href="pieces/high-pass/" data-src="pieces/high-pass/" aria-label="Open High Pass">
+      <a class="frame" href="pieces/high-pass/" data-src="pieces/high-pass/" aria-label="Open High Pass in the editor">
         <picture>
           <source type="image/webp" srcset="thumbs/high-pass.webp" />
-          <img src="thumbs/high-pass.png" alt="High Pass preview" loading="lazy" width="300" height="300" />
+          <img src="thumbs/high-pass.png" alt="Wind drives snow up a steep mountain face and tears a plume from the crest." loading="lazy" width="640" height="400" />
         </picture>
+        <span class="open-hint">Open editor <svg><use href="#arrow"/></svg></span>
       </a>
-      <div class="actions">
-        <a class="btn" href="pieces/high-pass/">Open</a>
-        <button class="btn" type="button" data-embed="pieces/high-pass/">Copy embed</button>
-        <a class="btn" href="downloads/high-pass.html" download>Download</a>
-      </div>
+      <button class="icon save" type="button" aria-pressed="false" aria-label="Save High Pass" title="Save piece">
+        <svg><use href="#heart"/></svg>
+      </button>
     </div>
     <div class="meta">
-      <h2 class="name">High Pass</h2>
-      <p class="collection-label">Old Roads</p>
+      <div>
+        <h3 class="name"><a href="pieces/high-pass/">High Pass</a></h3>
+        <p class="collection-label">Old Roads</p>
+      </div>
+      <div class="actions">
+        <button class="icon" type="button" data-embed="downloads/high-pass.html" title="Copy embed" aria-label="Copy embed for High Pass"><svg><use href="#embed"/></svg></button>
+        <a class="icon" href="downloads/high-pass.html" download title="Download HTML" aria-label="Download High Pass HTML"><svg><use href="#download"/></svg></a>
+      </div>
     </div>
   </article>
-  <article class="card" data-collection="old-roads">
+  <article class="card" data-collection="old-roads" data-slug="old-road">
     <div class="stage">
-      <a class="frame" href="pieces/old-road/" data-src="pieces/old-road/" aria-label="Open Old Road">
+      <a class="frame" href="pieces/old-road/" data-src="pieces/old-road/" aria-label="Open Old Road in the editor">
         <picture>
           <source type="image/webp" srcset="thumbs/old-road.webp" />
-          <img src="thumbs/old-road.png" alt="Old Road preview" loading="lazy" width="300" height="300" />
+          <img src="thumbs/old-road.png" alt="A pale road winds across moonlit moorland. The track disappears behind each rise and returns in the distance." loading="lazy" width="640" height="400" />
         </picture>
+        <span class="open-hint">Open editor <svg><use href="#arrow"/></svg></span>
       </a>
-      <div class="actions">
-        <a class="btn" href="pieces/old-road/">Open</a>
-        <button class="btn" type="button" data-embed="pieces/old-road/">Copy embed</button>
-        <a class="btn" href="downloads/old-road.html" download>Download</a>
-      </div>
+      <button class="icon save" type="button" aria-pressed="false" aria-label="Save Old Road" title="Save piece">
+        <svg><use href="#heart"/></svg>
+      </button>
     </div>
     <div class="meta">
-      <h2 class="name">Old Road</h2>
-      <p class="collection-label">Old Roads</p>
+      <div>
+        <h3 class="name"><a href="pieces/old-road/">Old Road</a></h3>
+        <p class="collection-label">Old Roads</p>
+      </div>
+      <div class="actions">
+        <button class="icon" type="button" data-embed="downloads/old-road.html" title="Copy embed" aria-label="Copy embed for Old Road"><svg><use href="#embed"/></svg></button>
+        <a class="icon" href="downloads/old-road.html" download title="Download HTML" aria-label="Download Old Road HTML"><svg><use href="#download"/></svg></a>
+      </div>
     </div>
   </article>
-</div>
-
-<section class="skill" id="skill">
-  <h2>The skill that built this</h2>
-  <p>Every constant that renders wrong, what counts as verifying a piece rather than reasoning about it, and the gate for judging a collection instead of one piece at a time. All of it learned by shipping work that looked right on paper and wrong on screen. Drop it into Claude Code and it loads when you build generative canvas work, here or anywhere else.</p>
+    </div>
+    <div class="empty" hidden>
+      <p></p><button class="btn" type="button" id="reset">Show all compositions</button>
+    </div>
+    <div class="help">
+      <p>Each HTML download runs offline with the original settings. To keep your changes, choose Baked HTML in the editor.</p>
+      <a class="text-link" href="docs/">How to embed <svg><use href="#arrow"/></svg></a>
+    </div>
+  </section>
+  <section class="skill" id="skill">
+    <h2>Build a composition</h2>
+    <p>The Linefield skill covers drawing with Canvas, checking motion, and preparing standalone files. Install it in Claude Code or read the guide on GitHub.</p>
   <div class="snip">
-<pre id="skill-install">mkdir -p ~/.claude/skills/building-generative-backgrounds &amp;&amp; \
+<pre tabindex="0" id="skill-install">mkdir -p ~/.claude/skills/building-generative-backgrounds &amp;&amp; \
   curl -fsSL https://raw.githubusercontent.com/Classiccottrell/linefield/main/skills/building-generative-backgrounds/SKILL.md \
   -o ~/.claude/skills/building-generative-backgrounds/SKILL.md</pre>
   </div>
@@ -947,20 +1332,171 @@
     <a class="btn" href="https://github.com/Classiccottrell/linefield/blob/main/skills/building-generative-backgrounds/SKILL.md">View the skill</a>
     <a class="btn" href="https://github.com/Classiccottrell/linefield/blob/main/skills/building-generative-backgrounds/TESTING.md">How it was tested</a>
   </div>
-</section>
 
-<footer>
-  <p>MIT licensed. Canvas 2D, no dependencies, no build step — for the pieces themselves.</p>
-</footer>
-
-</div>
-
+  </section>
+  <footer>
+    <p>Generative line art. Canvas 2D. MIT licensed.</p>
+    <a href="docs/contributing/">Contributing</a>
+    <a href="#skill">Skill</a>
+    <a href="https://github.com/Classiccottrell/linefield">GitHub</a>
+  </footer>
+</main>
+<div id="notice" role="status"></div>
 <script>
 const PIECES = [
   {
+    "slug": "lantern-bell",
+    "title": "Lantern Bell",
+    "blurb": "A jellyfish contracts its glassy bell. A wave travels down four folded arms and a fringe of fine tentacles.",
+    "tags": [
+      "ocean",
+      "organic",
+      "marine",
+      "sea life",
+      "underwater"
+    ],
+    "hue": 173,
+    "hueB": 255,
+    "saturation": 0,
+    "safeZone": "upper left",
+    "anchor": "the scalloped rim of the bell",
+    "presets": [
+      "whisper",
+      "ink",
+      "neon",
+      "drift",
+      "dense"
+    ],
+    "collection": "deep-sea"
+  },
+  {
+    "slug": "manta-crossing",
+    "title": "Manta Crossing",
+    "blurb": "A manta banks in open water. Each wingbeat travels from the spotted shoulders to the tips.",
+    "tags": [
+      "ocean",
+      "flight",
+      "marine",
+      "ray",
+      "sea life",
+      "underwater"
+    ],
+    "hue": 212,
+    "hueB": 156,
+    "saturation": 0,
+    "safeZone": "upper left",
+    "anchor": "the paired shoulder markings",
+    "presets": [
+      "whisper",
+      "ink",
+      "neon",
+      "drift",
+      "dense"
+    ],
+    "collection": "deep-sea"
+  },
+  {
+    "slug": "tidal-arcade",
+    "title": "Tidal Arcade",
+    "blurb": "Moonlight passes through a stone arcade and breaks into short strokes on the rising tide.",
+    "tags": [
+      "perspective",
+      "water",
+      "bridge",
+      "arches",
+      "moon"
+    ],
+    "hue": 39,
+    "hueB": 201,
+    "saturation": 0,
+    "safeZone": "upper right",
+    "anchor": "the moon in the first arch",
+    "presets": [
+      "whisper",
+      "ink",
+      "neon",
+      "drift",
+      "dense"
+    ],
+    "collection": "architecture"
+  },
+  {
+    "slug": "spiral-court",
+    "title": "Spiral Court",
+    "blurb": "A handrail curls into a lightwell as the sun moves across the steps.",
+    "tags": [
+      "perspective",
+      "spiral",
+      "staircase",
+      "stairs"
+    ],
+    "hue": 24,
+    "hueB": 323,
+    "saturation": 0,
+    "safeZone": "lower left",
+    "anchor": "the inner turn of the stair",
+    "presets": [
+      "whisper",
+      "ink",
+      "neon",
+      "drift",
+      "dense"
+    ],
+    "collection": "architecture"
+  },
+  {
+    "slug": "seed-clock",
+    "title": "Seed Clock",
+    "blurb": "A breeze bends a single dandelion and carries away a handful of seeds.",
+    "tags": [
+      "botanical",
+      "wind",
+      "flower",
+      "plant"
+    ],
+    "hue": 145,
+    "hueB": 48,
+    "saturation": 0,
+    "safeZone": "lower right",
+    "anchor": "the silver fringe of seed heads",
+    "presets": [
+      "whisper",
+      "ink",
+      "neon",
+      "drift",
+      "dense"
+    ],
+    "collection": "botanicals"
+  },
+  {
+    "slug": "night-bloom",
+    "title": "Night Bloom",
+    "blurb": "A water lily opens in three layers, releasing pollen as ripples spread across the pond.",
+    "tags": [
+      "botanical",
+      "water",
+      "flower",
+      "plant",
+      "lotus"
+    ],
+    "hue": 287,
+    "hueB": 349,
+    "saturation": 0,
+    "safeZone": "upper left",
+    "anchor": "the stamens inside the flower",
+    "presets": [
+      "whisper",
+      "ink",
+      "neon",
+      "drift",
+      "dense"
+    ],
+    "collection": "botanicals"
+  },
+  {
     "slug": "flow-field",
     "title": "Flow Field",
-    "blurb": "Particles confined to one soft, organic region around a quiet central void, trailing hairlines that brighten only where they cross.",
+    "blurb": "Particles stream around a quiet centre. Fine trails brighten where the currents cross.",
     "tags": [
       "flow",
       "organic"
@@ -982,7 +1518,7 @@ const PIECES = [
   {
     "slug": "contour-grid",
     "title": "Contour Grid",
-    "blurb": "The contour lines of one island, cropped as a single landform with its summit as the brightest point.",
+    "blurb": "Contour lines trace an island, closing in around a summit just right of centre.",
     "tags": [
       "topographic",
       "organic"
@@ -1004,7 +1540,7 @@ const PIECES = [
   {
     "slug": "moire",
     "title": "Moiré",
-    "blurb": "Two gratings of straight lines in one disc, rocking so broad moiré bands sweep across it.",
+    "blurb": "Two fine gratings rock inside a disc, sending broad moiré bands across its face.",
     "tags": [
       "optical",
       "geometric"
@@ -1026,7 +1562,7 @@ const PIECES = [
   {
     "slug": "orbitals",
     "title": "Orbitals",
-    "blurb": "A tilted ring of hairline arcs, each turning at its own rate, whose overlaps gather into one bright crescent that travels slowly round.",
+    "blurb": "Arcs circle at different speeds. Their crossings gather into a bright crescent that travels around the ring.",
     "tags": [
       "orb",
       "kinetic"
@@ -1048,7 +1584,7 @@ const PIECES = [
   {
     "slug": "grain-field",
     "title": "Grain Field",
-    "blurb": "Fine grain gathered into one soft drifting cloud with a long falloff — the quietest piece, and the home-page hero.",
+    "blurb": "A cloud of fine grain drifts through a dark field, leaving a quiet stretch of sky on the left.",
     "tags": [
       "grain",
       "hero"
@@ -1070,7 +1606,7 @@ const PIECES = [
   {
     "slug": "wireframe-lattice",
     "title": "Wireframe Lattice",
-    "blurb": "One finite lattice sheet with crisp edges, floating tilted in space and flexing, its fold catching the light where it turns edge-on.",
+    "blurb": "A floating grid flexes. Light gathers along the fold that turns edge-on.",
     "tags": [
       "geometric",
       "3d"
@@ -1092,7 +1628,7 @@ const PIECES = [
   {
     "slug": "longwave",
     "title": "Longwave",
-    "blurb": "A band of hairlines riding one long wave, pinching together at its nodes.",
+    "blurb": "A band of hairlines rides a long wave, pinching together at each node.",
     "tags": [
       "flow"
     ],
@@ -1113,10 +1649,11 @@ const PIECES = [
   {
     "slug": "relay",
     "title": "Relay",
-    "blurb": "A canopy of branching hairlines grown from one root, a pulse climbing to the tips.",
+    "blurb": "A pulse climbs from a single root through the branches of a growing canopy.",
     "tags": [
       "network",
-      "organic"
+      "organic",
+      "tree"
     ],
     "hue": 150,
     "hueB": 50,
@@ -1135,7 +1672,7 @@ const PIECES = [
   {
     "slug": "infall",
     "title": "Infall",
-    "blurb": "Hairline streamlines spiralling into one small, bright core.",
+    "blurb": "Fine streams spiral inward and meet in a bright core.",
     "tags": [
       "orb",
       "flow"
@@ -1157,7 +1694,7 @@ const PIECES = [
   {
     "slug": "mooring",
     "title": "Mooring",
-    "blurb": "One rope of twisted hairlines rising into a single loose loop; the crossing glows.",
+    "blurb": "A rope of twisted hairlines rises into a loose loop. The crossing glows.",
     "tags": [
       "organic",
       "flow"
@@ -1179,7 +1716,7 @@ const PIECES = [
   {
     "slug": "funnel",
     "title": "Funnel",
-    "blurb": "A funnel seen side-on: stacked hairline ellipses narrowing to one bright tip, slowly twisting.",
+    "blurb": "Stacked ellipses slowly twist and narrow to a single bright tip.",
     "tags": [
       "3d",
       "geometric"
@@ -1201,9 +1738,10 @@ const PIECES = [
   {
     "slug": "rainfall",
     "title": "Rainfall",
-    "blurb": "Sparse vertical streaks falling at their own speed, gathered in a veil that leaves the left third quiet.",
+    "blurb": "Rain falls in a loose veil. The nearest drops carry bright beads of light at their tips.",
     "tags": [
-      "sparse"
+      "sparse",
+      "weather"
     ],
     "safeZone": "left third",
     "anchor": "brightest heads, right of centre",
@@ -1222,7 +1760,7 @@ const PIECES = [
   {
     "slug": "lacuna",
     "title": "Lacuna",
-    "blurb": "Broken caustic arcs gather around an off-centre calm zone.",
+    "blurb": "Broken arcs of light gather around a still pocket just off centre.",
     "tags": [
       "optical",
       "organic",
@@ -1245,7 +1783,7 @@ const PIECES = [
   {
     "slug": "parallax",
     "title": "Parallax",
-    "blurb": "Parallel diagonal lines part around an unseen volume, near strands heavier than the finer distant ones.",
+    "blurb": "A lens pulls parallel strands around a hollow centre. Fine lines slip behind the brighter foreground.",
     "tags": [
       "depth",
       "optical"
@@ -1267,7 +1805,7 @@ const PIECES = [
   {
     "slug": "cipher-bloom",
     "title": "Cipher Bloom",
-    "blurb": "A compressed oblique band of shifting glyph fragments, drawing a small bright core along its own length.",
+    "blurb": "Fragments of changing letters cluster in a slanted band. A bright knot moves through them.",
     "tags": [
       "glyph",
       "organic",
@@ -1290,7 +1828,7 @@ const PIECES = [
   {
     "slug": "driftwork",
     "title": "Driftwork",
-    "blurb": "Tangent-aligned ellipse links follow two crossing currents, brightening by accumulation where they meet.",
+    "blurb": "Two woven currents cross. Follow a loop as it twists from shadow into the bright centre.",
     "tags": [
       "organic",
       "depth",
@@ -1313,7 +1851,7 @@ const PIECES = [
   {
     "slug": "pleat",
     "title": "Pleat",
-    "blurb": "Two folded bands of ivory marks, divided by a clean cut of empty space where they don't touch.",
+    "blurb": "Two folded bands of ivory marks move on either side of a narrow gap.",
     "tags": [
       "geometric",
       "organic",
@@ -1336,7 +1874,7 @@ const PIECES = [
   {
     "slug": "globe",
     "title": "Globe",
-    "blurb": "A tilted sphere drawn only in parallel latitude slices, with no meridians, crowding and brightening toward one lit limb.",
+    "blurb": "Parallel lines wrap a tilted globe, closing into a silver edge as the sphere turns.",
     "tags": [
       "3d",
       "geometric"
@@ -1358,7 +1896,7 @@ const PIECES = [
   {
     "slug": "dune",
     "title": "Dune",
-    "blurb": "One wind-cut ridge built from film grain, its face caught by a low raking light and crossed by faint ripples.",
+    "blurb": "Low light grazes the ripples of a wind-cut dune drawn in fine grain.",
     "tags": [
       "grain",
       "organic",
@@ -1381,11 +1919,12 @@ const PIECES = [
   {
     "slug": "swell",
     "title": "Swell",
-    "blurb": "A single ocean swell rising on a diagonal, drawn in halftone dots whose size carries the light on its face.",
+    "blurb": "A wave rises across a field of halftone dots. The dots grow brighter and larger along the crest.",
     "tags": [
       "geometric",
       "optical",
-      "editorial"
+      "editorial",
+      "ocean"
     ],
     "hue": 185,
     "hueB": 250,
@@ -1404,7 +1943,7 @@ const PIECES = [
   {
     "slug": "contrail",
     "title": "Contrail",
-    "blurb": "One trail of hairlines, tight and bright at its head, loosening and breaking up as it ages along a long arc back to the frame's edge.",
+    "blurb": "A bright trail arcs across the frame, its strands loosening and breaking apart in the wake.",
     "tags": [
       "flow",
       "sparse"
@@ -1426,7 +1965,7 @@ const PIECES = [
   {
     "slug": "bristle",
     "title": "Bristle",
-    "blurb": "One S-shaped brush swipe of hairline bristles, running dry in streaks toward its end.",
+    "blurb": "A brush sweeps through an S curve and runs dry, leaving fine streaks at the tip.",
     "tags": [
       "organic",
       "flow"
@@ -1448,7 +1987,7 @@ const PIECES = [
   {
     "slug": "louvre",
     "title": "Louvre",
-    "blurb": "A blind of tilted hairline slats crossed by one slow diagonal beam of light that brightens the band of slats it passes and carries a few drifting motes.",
+    "blurb": "A diagonal beam crosses a blind, catching the slats one by one and lighting the dust between them.",
     "tags": [
       "geometric",
       "kinetic",
@@ -1471,7 +2010,7 @@ const PIECES = [
   {
     "slug": "fracture",
     "title": "Fracture",
-    "blurb": "One long jagged crack across a full-bleed field of faint diagonal hairlines, its two plates breathing apart so the lines misalign and brighten toward the light inside it.",
+    "blurb": "Two plates of fine parallel lines drift apart, exposing light inside a jagged crack.",
     "tags": [
       "geometric",
       "optical"
@@ -1493,7 +2032,7 @@ const PIECES = [
   {
     "slug": "magnetosphere",
     "title": "Magnetosphere",
-    "blurb": "A tiny quiet body whose field is pushed in on the sunward side and drawn out into a long tail of hairlines that pinches and flares where it reconnects, with a solar-wind stream piling into a bow shock ahead of it.",
+    "blurb": "Solar wind presses against a small planet. The field lines stretch into a tail and reconnect in a bright pinch.",
     "tags": [
       "kinetic",
       "flow",
@@ -1516,7 +2055,7 @@ const PIECES = [
   {
     "slug": "tidal-bridge",
     "title": "Tidal Bridge",
-    "blurb": "A torn, C-shaped stream of stippled stars arcing between two galaxies off-frame, with knots condensing along it and faint debris feathers peeling away as the stars flow through.",
+    "blurb": "A stream of stars arcs between two distant galaxies. Bright knots form as debris peels away.",
     "tags": [
       "grain",
       "flow",
@@ -1539,7 +2078,7 @@ const PIECES = [
   {
     "slug": "dark-nebula",
     "title": "Dark Nebula",
-    "blurb": "One billowed dust cloud carved out of a stippled starfield as pure negative space, its upper-right face lit by a hidden star in stipple and fine wisps.",
+    "blurb": "A young star illuminates the ragged edge of a dark dust cloud against a field of distant stars.",
     "tags": [
       "grain",
       "depth",
@@ -1562,7 +2101,7 @@ const PIECES = [
   {
     "slug": "terminator",
     "title": "Terminator",
-    "blurb": "A cratered planet seen from low orbit in stipple: a shallow horizon across the upper third, lit ground on the left and a ragged day/night line coming down the frame, where crater rims flare and peaks catch light out in the night as the ground turns into dawn.",
+    "blurb": "Dawn crosses a cratered planet. From low orbit, watch the highest rims catch sunlight ahead of the ground.",
     "tags": [
       "grain",
       "depth",
@@ -1585,11 +2124,12 @@ const PIECES = [
   {
     "slug": "dust-lane",
     "title": "Dust Lane",
-    "blurb": "A disc galaxy seen almost edge-on in fine stipple, its bright bulge cut by a ragged dark lane of dust that the turning disc carries along.",
+    "blurb": "A dark seam of dust cuts across the bright centre of a rotating galaxy seen almost edge-on.",
     "tags": [
       "grain",
       "depth",
-      "celestial"
+      "celestial",
+      "stars"
     ],
     "hue": 330,
     "hueB": 215,
@@ -1608,12 +2148,13 @@ const PIECES = [
   {
     "slug": "beacons",
     "title": "Beacons",
-    "blurb": "One drawn mountain range at night in stipple and hairlines, where fires catch from summit to summit so the light walks along the chain and wraps round, each new fire lighting the ribs of its own rock.",
+    "blurb": "Fires catch from summit to summit. Each flame briefly reveals the ridges of its mountain.",
     "tags": [
       "grain",
       "depth",
       "kinetic",
-      "landscape"
+      "landscape",
+      "mountains"
     ],
     "hue": 38,
     "hueB": 8,
@@ -1632,11 +2173,13 @@ const PIECES = [
   {
     "slug": "high-pass",
     "title": "High Pass",
-    "blurb": "A jagged peak in cross-section with the wind from the left, driving drift up its snowy face and tearing a plume of spindrift off the crest that sags into the lee and frays downwind in clumps.",
+    "blurb": "Wind drives snow up a steep mountain face and tears a plume from the crest.",
     "tags": [
       "grain",
       "flow",
-      "landscape"
+      "landscape",
+      "mountains",
+      "snow"
     ],
     "hue": 258,
     "hueB": 192,
@@ -1655,7 +2198,7 @@ const PIECES = [
   {
     "slug": "old-road",
     "title": "Old Road",
-    "blurb": "A pale track winding toward the viewer over dark moonlit moorland in fine stipple, dropping out of sight behind each rise and coming back in fragments toward the horizon on a slow walk up the road.",
+    "blurb": "A pale road winds across moonlit moorland. The track disappears behind each rise and returns in the distance.",
     "tags": [
       "grain",
       "depth",
@@ -1679,7 +2222,7 @@ const PIECES = [
   {
     "slug": "signal-sphere",
     "title": "Signal Sphere",
-    "blurb": "A very large night planet filling the bottom-right corner in stipple: its city lights and links draw themselves along the edge that rolls into view and keep growing denser, under a shimmering airglow limb and a deep-space sky of stars, nebulae and galaxies.",
+    "blurb": "City lights spread across the night side of a planet. A web of connections grows under the glowing horizon.",
     "tags": [
       "grain",
       "depth",
@@ -1703,11 +2246,12 @@ const PIECES = [
   {
     "slug": "borrowed-velocity",
     "title": "Borrowed Velocity",
-    "blurb": "A bank of spacecraft trajectories sweeps past the night side of a planet. Light travels inward along the tracks and breaks out through the bend on the far limb.",
+    "blurb": "Spacecraft swing past the night side of a planet. Each bright trace accelerates around the crescent.",
     "tags": [
       "celestial",
       "kinetic",
-      "lines"
+      "lines",
+      "orbit"
     ],
     "hue": 207,
     "hueB": 27,
@@ -1730,7 +2274,8 @@ const PIECES = [
     "tags": [
       "celestial",
       "kinetic",
-      "lines"
+      "lines",
+      "terrain"
     ],
     "hue": 208,
     "hueB": 36,
@@ -1749,11 +2294,13 @@ const PIECES = [
   {
     "slug": "docking-approach",
     "title": "Docking Approach",
-    "blurb": "A vessel approaches an illuminated berth through a succession of open station trusses.",
+    "blurb": "Open trusses pass overhead as rows of lights guide a ship towards the pressure door.",
     "tags": [
       "celestial",
       "kinetic",
-      "lines"
+      "lines",
+      "spacecraft",
+      "station"
     ],
     "hue": 208,
     "hueB": 36,
@@ -1772,208 +2319,423 @@ const PIECES = [
 ];
 const COLLECTIONS = [
   {
+    "id": "deep-sea",
+    "title": "Deep Sea",
+    "slugs": [
+      "lantern-bell",
+      "manta-crossing"
+    ]
+  },
+  {
+    "id": "architecture",
+    "title": "Architecture",
+    "slugs": [
+      "tidal-arcade",
+      "spiral-court"
+    ]
+  },
+  {
+    "id": "botanicals",
+    "title": "Botanicals",
+    "slugs": [
+      "seed-clock",
+      "night-bloom"
+    ]
+  },
+  {
     "id": "currents",
-    "title": "Currents"
+    "title": "Currents",
+    "slugs": [
+      "flow-field",
+      "driftwork",
+      "longwave",
+      "mooring",
+      "rainfall",
+      "contrail",
+      "bristle"
+    ]
   },
   {
     "id": "volumes",
-    "title": "Volumes"
+    "title": "Volumes",
+    "slugs": [
+      "globe",
+      "funnel",
+      "wireframe-lattice",
+      "parallax",
+      "dune",
+      "louvre"
+    ]
   },
   {
     "id": "orbits",
-    "title": "Orbits"
+    "title": "Orbits",
+    "slugs": [
+      "orbitals",
+      "infall",
+      "lacuna",
+      "moire"
+    ]
   },
   {
     "id": "surfaces",
-    "title": "Surfaces"
+    "title": "Surfaces",
+    "slugs": [
+      "contour-grid",
+      "pleat",
+      "grain-field",
+      "swell",
+      "fracture"
+    ]
   },
   {
     "id": "codes",
-    "title": "Codes"
+    "title": "Codes",
+    "slugs": [
+      "cipher-bloom",
+      "relay"
+    ]
   },
   {
     "id": "space",
-    "title": "Space"
+    "title": "Space",
+    "slugs": [
+      "borrowed-velocity",
+      "rift-survey",
+      "docking-approach",
+      "terminator",
+      "dust-lane",
+      "magnetosphere",
+      "dark-nebula",
+      "tidal-bridge",
+      "signal-sphere"
+    ]
   },
   {
     "id": "old-roads",
-    "title": "Old Roads"
+    "title": "Old Roads",
+    "slugs": [
+      "beacons",
+      "high-pass",
+      "old-road"
+    ]
   }
 ];
+const STUDIES = ["lantern-bell","manta-crossing","tidal-arcade","spiral-court","seed-clock","night-bloom"];
+const byId = new Map(PIECES.map(p => [p.slug, p]));
+const categories = new Map(COLLECTIONS.map(c => [c.id, c.title]));
+const $ = selector => document.querySelector(selector);
+const feature = $('#feature');
+const screenLink = $('#screen');
+const reduce = matchMedia('(prefers-reduced-motion: reduce)');
+const pointer = matchMedia('(hover: hover) and (pointer: fine)');
+const cards = [...document.querySelectorAll('#grid .card')];
+const search = $('.search input');
+const savedButton = $('#saved');
+const key = 'linefield:favorites';
+let saved = new Set();
+try {
+  const stored = JSON.parse(localStorage.getItem(key));
+  if (Array.isArray(stored)) saved = new Set(stored.filter(id => byId.has(id)));
+} catch { /* Private browsing can disable storage. */ }
 
-/* ---- Filtering, by collection ------------------------------------------- */
-const grid = document.getElementById('grid');
-const chipRow = document.getElementById('chips');
-let active = null;
+let noticeTimer;
+function notify(text) {
+  clearTimeout(noticeTimer);
+  $('#notice').textContent = text;
+  noticeTimer = setTimeout(() => { $('#notice').textContent = ''; }, 2300);
+}
 
-function renderChips(){
-  // Built once, in collections.json's own order. apply() only ever toggles
-  // aria-pressed on these same buttons — replacing them on every click
-  // would drop keyboard focus back to <body> on each filter change, which
-  // is the same class of defect as a hover-only preview.
-  const mk = (label, value) => {
-    const b = document.createElement('button');
-    b.className = 'chip';
-    b.type = 'button';
-    b.textContent = label;
-    b.dataset.value = value === null ? '' : value;
-    b.setAttribute('aria-pressed', String(active === value));
-    b.addEventListener('click', () => { active = value; apply(); });
-    return b;
+// The hero and every card share one live slot. Use the exact thumbnail
+// viewport for pieces that derive their geometry from the canvas size.
+let inView = false;
+let paused = reduce.matches;
+let live = null;
+let hovered = null;
+let previewTimer;
+let deck = STUDIES;
+let index = 0;
+
+function closePreview() {
+  if (!live) return;
+  const { holder, frame, observer } = live;
+  observer.disconnect();
+  // Hold the actual pose when paused or when the pointer leaves for a card.
+  if (holder === screenLink && frame.classList.contains('loaded')) {
+    const canvas = frame.contentDocument?.querySelector('#canvas');
+    if (canvas?.width && canvas.height) {
+      const still = document.createElement('canvas');
+      still.width = canvas.width;
+      still.height = canvas.height;
+      still.getContext('2d').drawImage(canvas, 0, 0);
+      still.style.cssText = frame.style.cssText;
+      still.setAttribute('aria-hidden', 'true');
+      holder.querySelector('canvas')?.remove();
+      holder.append(still);
+    }
+  }
+  frame.remove();
+  live = null;
+}
+function sizePreview(el, holder) {
+  const scale = Math.min(holder.clientWidth / 1280, holder.clientHeight / 800);
+  el.style.width = '1280px';
+  el.style.height = '800px';
+  el.style.transform = 'translate(-50%,-50%) scale(' + scale + ')';
+}
+function syncPreview() {
+  // Keep an explicitly paused hero mounted to resume at the same pose.
+  const retain = paused && inView && live?.holder === screenLink;
+  const holder = document.hidden || (paused && !retain) ? null : hovered || (inView ? screenLink : null);
+  if (holder === live?.holder) return;
+  closePreview();
+  if (!holder) return;
+  const frame = document.createElement('iframe');
+  frame.tabIndex = -1;
+  frame.setAttribute('aria-hidden', 'true');
+  const url = new URL(holder.href);
+  url.searchParams.set('preview', '1');
+  frame.src = url.href;
+  const observer = new ResizeObserver(() => sizePreview(frame, holder));
+  live = { holder, frame, observer };
+  frame.addEventListener('load', () => {
+    if (live?.frame !== frame) return;
+    const doc = frame.contentDocument;
+    const canvas = doc?.querySelector('#canvas');
+    if (!canvas) return;
+    const style = doc.createElement('style');
+    style.textContent = '[data-lf-panel]{visibility:hidden!important}';
+    doc.head.appendChild(style);
+    // An explicit Play also works when the OS prefers a still.
+    if (paused || reduce.matches) {
+      frame.contentWindow.dispatchEvent(new Event(paused ? 'linefield:pause' : 'linefield:play'));
+    }
+    const reveal = () => requestAnimationFrame(() => requestAnimationFrame(() => {
+      if (live?.frame !== frame) return;
+      frame.classList.add('loaded');
+      holder.querySelector('canvas')?.remove();
+    }));
+    // Keep the poster visible while a renderer prepares its first frame.
+    if (canvas.hasAttribute('data-pending')) canvas.addEventListener('linefield:ready', reveal, { once: true });
+    else reveal();
+  });
+  holder.append(frame);
+  sizePreview(frame, holder);
+  observer.observe(holder);
+}
+function cancelCard() {
+  clearTimeout(previewTimer);
+  hovered = null;
+}
+function previewCard(holder) {
+  if (paused || reduce.matches) return;
+  clearTimeout(previewTimer);
+  previewTimer = setTimeout(() => {
+    hovered = holder;
+    syncPreview();
+  }, 140);
+}
+function leaveCard() {
+  cancelCard();
+  syncPreview();
+}
+for (const card of cards) {
+  const link = card.querySelector('.frame');
+  link.addEventListener('mouseenter', () => { if (pointer.matches) previewCard(link); });
+  link.addEventListener('mouseleave', leaveCard);
+  link.addEventListener('focus', () => { if (link.matches(':focus-visible')) previewCard(link); });
+  link.addEventListener('blur', leaveCard);
+}
+new IntersectionObserver(([entry]) => {
+  inView = entry.isIntersecting;
+  syncPreview();
+}).observe(screenLink);
+new ResizeObserver(() => {
+  const still = screenLink.querySelector('canvas');
+  if (still) sizePreview(still, screenLink);
+}).observe(screenLink);
+document.addEventListener('visibilitychange', syncPreview);
+
+function setPaused(state) {
+  paused = state;
+  const btn = $('#playback');
+  btn.setAttribute('aria-label', paused ? 'Play animation' : 'Pause animation');
+  btn.title = btn.getAttribute('aria-label');
+  btn.querySelector('use').setAttribute('href', paused ? '#play' : '#pause');
+  cancelCard();
+  if (live?.holder === screenLink) {
+    live.frame.contentWindow.dispatchEvent(new Event(paused ? 'linefield:pause' : 'linefield:play'));
+  }
+  syncPreview();
+}
+reduce.addEventListener('change', () => setPaused(reduce.matches));
+$('#playback').addEventListener('click', () => setPaused(!paused));
+function showPiece(i) {
+  cancelCard();
+  closePreview();
+  index = (i + deck.length) % deck.length;
+  const piece = byId.get(deck[index]);
+  const words = piece.title.split(' ');
+  const accent = document.createElement('em');
+  accent.textContent = words.pop();
+  $('#title').replaceChildren(words.length ? words.join(' ') + ' ' : '', accent);
+  feature.classList.toggle('long', piece.title.length > 13);
+  $('#category').textContent = categories.get(piece.collection);
+  $('#blurb').textContent = piece.blurb;
+  screenLink.href = $('#open').href = 'pieces/' + piece.slug + '/';
+  $('#download-html').href = 'downloads/' + piece.slug + '.html';
+  screenLink.querySelector('canvas')?.remove();
+  screenLink.querySelector('source').srcset = 'thumbs/' + piece.slug + '.webp';
+  screenLink.querySelector('img').src = 'thumbs/' + piece.slug + '.png';
+  const n = number => String(number).padStart(2, '0');
+  const total = document.createElement('span');
+  total.textContent = ' / ' + n(deck.length);
+  $('.position').replaceChildren(n(index + 1), total);
+  syncPreview();
+}
+$('#previous').onclick = () => showPiece(index - 1);
+$('#following').onclick = () => showPiece(index + 1);
+feature.addEventListener('keydown', e => {
+  if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
+    e.preventDefault();
+    showPiece(index + (e.key === 'ArrowLeft' ? -1 : 1));
+  }
+});
+$('.controls').hidden = false;
+setPaused(paused);
+
+// Each collection has a linkable view. The query survives an editor visit
+// and typing into search does not add a history entry for every letter.
+let active = '';
+let onlySaved = false;
+function writeState(push) {
+  const url = new URL(location.href);
+  for (const [name, val] of [['collection', active], ['q', search.value.trim()], ['saved', onlySaved ? '1' : '']]) {
+    if (val) url.searchParams.set(name, val);
+    else url.searchParams.delete(name);
+  }
+  history[push ? 'pushState' : 'replaceState'](null, '', url.href);
+}
+function filter() {
+  cancelCard();
+  syncPreview();
+  const query = search.value.trim().toLowerCase().split(/\s+/);
+  let visible = 0;
+  for (const card of cards) {
+    const p = byId.get(card.dataset.slug);
+    const text = [p.title, p.slug, p.blurb, ...p.tags, categories.get(p.collection)].join(' ').toLowerCase();
+    const match = (!active || active === p.collection) && (!onlySaved || saved.has(p.slug))
+      && query.every(q => text.includes(q));
+    card.hidden = !match;
+    if (match) visible++;
+    const save = card.querySelector('.save');
+    save.setAttribute('aria-pressed', String(saved.has(p.slug)));
+    save.title = saved.has(p.slug) ? 'Remove from saved' : 'Save piece';
+  }
+  for (const chip of $('#chips').children) {
+    chip.setAttribute('aria-pressed', String(chip.dataset.value === active));
+  }
+  savedButton.setAttribute('aria-pressed', String(onlySaved));
+  $('.count').textContent = visible;
+  $('#results').textContent = visible + (visible === 1 ? ' composition' : ' compositions');
+  $('.empty').hidden = visible > 0;
+  $('.empty p').textContent = onlySaved && !saved.size
+    ? 'Tap the heart on a composition to save it on this device.'
+    : 'No pieces match these filters. Try another collection or a different word.';
+}
+function setCategory(id) {
+  active = categories.has(id) ? id : '';
+  deck = COLLECTIONS.find(c => c.id === active)?.slugs ?? STUDIES;
+  showPiece(0);
+  filter();
+  const chip = $('.chip[aria-pressed=true]');
+  const row = $('#chips');
+  row.scrollLeft += chip.getBoundingClientRect().left - row.getBoundingClientRect().left - (row.clientWidth - chip.offsetWidth) / 2;
+}
+for (const c of [{ id: '', title: 'All' }, ...COLLECTIONS]) {
+  const button = document.createElement('button');
+  button.type = 'button';
+  button.className = 'chip';
+  button.textContent = c.title;
+  button.dataset.value = c.id;
+  button.onclick = () => {
+    if (active === c.id) return;
+    setCategory(c.id);
+    writeState(true);
   };
-  chipRow.replaceChildren(mk('All', null), ...COLLECTIONS.map(c => mk(c.title, c.id)));
+  $('#chips').append(button);
 }
-
-function apply(){
-  // .card and .group-head are both direct children of #grid — query by
-  // class, not grid.children, so a group heading is never mistaken for a
-  // card. A single collection filtered in never needs its own heading.
-  for (const card of grid.querySelectorAll('.card')){
-    card.hidden = active !== null && card.dataset.collection !== active;
+const chips = $('#chips');
+function scrollEdges() {
+  // Let a partly hidden collection signal that the row can be swiped.
+  chips.classList.toggle('more-left', chips.scrollLeft > 2);
+  chips.classList.toggle('more-right', chips.scrollWidth - chips.scrollLeft > chips.clientWidth + 2);
+}
+chips.addEventListener('scroll', scrollEdges, { passive: true });
+new ResizeObserver(scrollEdges).observe(chips);
+document.fonts.ready.then(scrollEdges);
+function restore() {
+  const params = new URLSearchParams(location.search);
+  search.value = params.get('q') || '';
+  onlySaved = params.get('saved') === '1';
+  setCategory(params.get('collection'));
+}
+window.addEventListener('popstate', restore);
+search.addEventListener('input', () => { filter(); writeState(false); });
+document.addEventListener('keydown', e => {
+  if (e.key === '/' && !e.metaKey && !e.altKey && !e.ctrlKey && document.activeElement !== search) {
+    e.preventDefault();
+    search.focus();
   }
-  for (const head of grid.querySelectorAll('.group-head')){
-    head.hidden = active !== null;
+  if (e.key === 'Escape' && document.activeElement === search) {
+    search.value = '';
+    filter();
+    writeState(false);
+    search.blur();
   }
-  for (const chip of chipRow.children){
-    const value = chip.dataset.value || null;
-    chip.setAttribute('aria-pressed', String(active === value));
-  }
-}
-
-/* ---- Live preview on hover and keyboard focus ---------------------------
-   Exactly one iframe exists at a time. A stale iframe keeps its animation
-   loop running, and twenty concurrent loops is the whole reason the grid
-   uses stills. Touch devices never reach this code — see the media query
-   below — so tapping a card just opens the piece.                          */
-const canHover = window.matchMedia('(hover: hover)').matches;
-let liveFrame = null;
-let liveTimer = null;
-
-// Scales+centres the fixed 1280x800 iframe to fill the square .frame the
-// same way object-fit:cover crops the still (scale by height — width==
-// height on a square frame — so the extra width overflows evenly left and
-// right, matching a centred crop, not a squeeze). Re-run on resize so a
-// live preview open across a viewport change stays aligned.
-function sizeLiveFrame(iframe, frame){
-  const h = frame.clientHeight || frame.getBoundingClientRect().height;
-  iframe.style.transform = `translate(-50%,-50%) scale(${h / 800})`;
-}
-
-function goLive(frame){
-  if (!canHover || liveFrame === frame) return;
-  clearTimeout(liveTimer);
-  liveTimer = setTimeout(() => {
-    clearLive();
-    const iframe = document.createElement('iframe');
-    // preview=1: shared/controls.js skips reading (and writing) the
-    // viewer's own saved localStorage settings for this piece, so the
-    // hover preview always renders defaults — never a tuned session's
-    // values leaking into the still-image swap.
-    const src = new URL(frame.dataset.src, location.href);
-    src.searchParams.set('preview', '1');
-    iframe.src = src.href;
-    iframe.setAttribute('tabindex', '-1');
-    iframe.setAttribute('aria-hidden', 'true');
-    iframe.setAttribute('loading', 'eager');
-    iframe.style.width = '1280px';
-    iframe.style.height = '800px';
-    iframe.style.transformOrigin = 'center center';
-    sizeLiveFrame(iframe, frame);
-    // Kept invisible (inline style, set before append — no window where an
-    // unhidden panel could paint) until the panel-hiding style is injected
-    // below. The still image sits behind the whole time, so the viewer only
-    // ever sees still -> artwork, never a flash of the piece's own chrome.
-    iframe.style.opacity = '0';
-    iframe.style.transition = 'opacity 160ms ease';
-    // Gallery and pieces are served same-origin, so the iframe's own
-    // document is reachable: hide its control panel from inside, the same
-    // way the thumbnail capture does. visibility (not display:none) so a
-    // piece resizing its canvas on layout change never disturbs a
-    // trail-accumulated render.
-    iframe.addEventListener('load', () => {
-      const doc = iframe.contentDocument;
-      // If the document isn't reachable for any reason, fail hidden — never
-      // reveal an iframe whose chrome we couldn't confirm is suppressed.
-      if (!doc) return;
-      const style = doc.createElement('style');
-      style.textContent = '[data-lf-panel] { visibility: hidden; }';
-      doc.head.appendChild(style);
-      // Two rAFs: one to let the injected style actually apply/paint, one
-      // more as margin, before the reveal.
-      requestAnimationFrame(() => requestAnimationFrame(() => {
-        iframe.style.opacity = '1';
-      }));
-    });
-    frame.appendChild(iframe);
-    liveFrame = frame;
-    const onResize = () => { if (liveFrame === frame) sizeLiveFrame(iframe, frame); };
-    window.addEventListener('resize', onResize);
-    iframe.__lfCleanup = () => window.removeEventListener('resize', onResize);
-  }, 120);
-}
-
-function clearLive(){
-  clearTimeout(liveTimer);
-  if (!liveFrame) return;
-  const iframe = liveFrame.querySelector('iframe');
-  if (iframe) { iframe.__lfCleanup?.(); iframe.remove(); }
-  liveFrame = null;
-}
-
-// mouseenter/mouseleave/focusin/focusout bind to .stage — the wrapper
-// around both .frame and the .actions overlay — never to .frame alone.
-// mouseenter/mouseleave don't bubble, so moving the pointer from the image
-// onto an action button inside the SAME .stage never fires a spurious
-// leave; binding to .frame instead would kill the live preview the instant
-// a visitor reached for "Open" or "Copy embed". focusin/focusout (which do
-// bubble) cover every focusable child the same way, including the buttons
-// mouseenter/mouseleave can't reach via keyboard.
-for (const stage of grid.querySelectorAll('.stage')){
-  const frame = stage.querySelector('.frame');
-  stage.addEventListener('mouseenter', () => goLive(frame));
-  stage.addEventListener('mouseleave', clearLive);
-  stage.addEventListener('focusin', () => goLive(frame));
-  stage.addEventListener('focusout', (e) => {
-    if (!stage.contains(e.relatedTarget)) clearLive();
-  });
-}
-
-/* ---- Copy embed --------------------------------------------------------- */
-for (const btn of document.querySelectorAll('[data-embed]')){
-  btn.addEventListener('click', async () => {
-    const url = new URL(btn.dataset.embed, location.href).href;
-    const snippet = '<iframe src="' + url + '" style="border:0;width:100%;height:100%"></iframe>';
+});
+savedButton.onclick = () => { onlySaved = !onlySaved; filter(); writeState(true); };
+$('#reset').onclick = () => {
+  search.value = '';
+  onlySaved = false;
+  setCategory('');
+  writeState(true);
+  $('.chip').focus();
+};
+for (const card of cards) {
+  const slug = card.dataset.slug;
+  const p = byId.get(slug);
+  card.querySelector('.save').onclick = () => {
+    if (saved.has(slug)) saved.delete(slug);
+    else saved.add(slug);
     try {
-      await navigator.clipboard.writeText(snippet);
-      const original = btn.textContent;
-      btn.textContent = 'Copied';
-      setTimeout(() => { btn.textContent = original; }, 1400);
-    } catch {
-      btn.textContent = 'Copy failed';
-    }
-  });
+      localStorage.setItem(key, JSON.stringify([...saved]));
+      notify(p.title + (saved.has(slug) ? ' saved' : ' removed from saved'));
+    } catch { notify('Storage unavailable. Changes last for this visit.'); }
+    filter();
+    if (card.hidden) savedButton.focus();
+  };
 }
-
-/* ---- Copy a code block -------------------------------------------------- */
-for (const btn of document.querySelectorAll('[data-copy]')){
-  btn.addEventListener('click', async () => {
-    const el = document.querySelector(btn.dataset.copy);
-    if (!el) return;
-    // Strip the backslash-newline continuations so the pasted command is one
-    // line that runs regardless of how the shell handles wrapped input.
-    const text = el.textContent.replace(/\\\n\s*/g, ' ').trim();
-    try {
-      await navigator.clipboard.writeText(text);
-      const original = btn.textContent;
-      btn.textContent = 'Copied';
-      setTimeout(() => { btn.textContent = original; }, 1400);
-    } catch {
-      btn.textContent = 'Copy failed';
-    }
-  });
+async function copy(text, confirmation) {
+  try {
+    await navigator.clipboard.writeText(text);
+    notify(confirmation);
+  } catch {
+    window.prompt('Copy this text', text);
+  }
 }
-
-renderChips();
+for (const btn of document.querySelectorAll('[data-embed]')) {
+  btn.onclick = () => {
+    const p = byId.get(btn.closest('.card').dataset.slug);
+    const embed = document.createElement('iframe');
+    embed.src = new URL(btn.dataset.embed, location.href).href;
+    embed.title = p.title + ' — Linefield';
+    embed.setAttribute('style', 'border:0;width:100%;aspect-ratio:8/5;display:block');
+    copy(embed.outerHTML, 'Embed code copied');
+  };
+}
+$('[data-copy]').onclick = () => copy($('#skill-install').textContent.replace(/\\\n\s*/g, ' ').trim(), 'Install command copied');
+restore();
 </script>
 </body>
 </html>

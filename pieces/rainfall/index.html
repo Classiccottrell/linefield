@@ -54,11 +54,9 @@
   window.addEventListener('resize', resize);
   resize();
 
-  // Deliberately a sparse piece — quiet rain, not a downpour. Sits between
-  // mooring (6, the sparsest) and longwave (7 long ribbons) in the library.
-  // Fewer drops leave room for longer, more coordinated streaks while the
-  // hero stays at or below its 0.008 ink baseline.
-  const BASE_COUNT = 20;
+  // Keep the veil sparse enough to sit behind type on the home page.
+  // The longer streaks and brighter glints still need to read on a card.
+  const BASE_COUNT = 56;
   // Fraction of canvas height a streak crosses per second at speedMult=1,
   // values.speed=1 — slow enough that a single drop takes ~14s to fall.
   const BASE_FALL = 0.07;
@@ -69,7 +67,7 @@
   // "dots falling," not a composition. This shapes the same scatter into a
   // single broad veil (a raised-cosine window over x) so the piece reads
   // as one gesture — denser through the middle-right, quiet at both edges
-  // — instead of uniform noise. The floor (0.12) keeps it continuous rain
+  // — instead of uniform noise. The floor (0.10) keeps it continuous rain
   // rather than gapped holes. The window is centred right of the frame's
   // middle on purpose: the home page's hero copy sits over rainfall's left
   // third (home/quiet-drift/index.html, this piece is its background
@@ -81,7 +79,6 @@
     const d = Math.abs(x0 - center) / width;
     const window = d < 1 ? 0.5 + 0.5 * Math.cos(d * Math.PI) : 0;
     const e = Math.pow(window, 0.85);
-    // Keep the correlated front below the shipped hero's measured ink floor.
     const floor = 0.10;
     return floor + e * (1 - floor);
   }
@@ -174,13 +171,10 @@
     const W = canvas.width;
     const H = canvas.height;
     const t = elapsed * values.speed * BASE_FALL;
-    // Slightly above the hairline floor (house-look §3 exception): at only
-    // ~15-38 streaks — the sparsest piece in the library, by brief — a pure
-    // 0.4-0.9px line drops whisper/drift below the minimum legible
-    // luminance variance. Depth alone (below) still narrows it for
-    // distant drops.
+    // A slightly wider stroke keeps sparse presets legible at card size.
+    // Depth still narrows each distant streak.
     const lineWidth = 0.5 + values.stroke * 0.85;
-    const baseLen = H * 0.07 * (0.4 + values.scale);
+    const baseLen = H * 0.082 * (0.4 + values.scale);
     const theta = (values.angle * Math.PI) / 180;
     // Stroke lightness is fixed in the 0.82-0.90 band (house-look §1/§3);
     // "brighter head" comes from the alpha gradient below, not from
@@ -205,6 +199,8 @@
     ctx.translate(W / 2, H / 2);
     ctx.rotate(theta);
     ctx.translate(-W / 2, -H / 2);
+    const { a, b, c, d, e, f } = ctx.getTransform();
+    const toCanvas = (x, y) => [a * x + c * y + e, b * x + d * y + f];
 
     for (const d of drops) {
       // Head = leading (lower) end of the streak, wrapping endlessly top to
@@ -228,13 +224,13 @@
       // x, t now (see envelopeAt) instead of a value fixed at seed time, so
       // the veil itself slowly breathes rather than sitting frozen forever.
       const env = envelopeAt(d.x, veilT);
-      const op = values.opacity * env * (0.35 + d.depth * 0.65);
+      const op = values.opacity * env * (0.49 + d.depth * 0.67);
 
       const grad = ctx.createLinearGradient(xTail, tailY, xHead, headY);
       // Keep a faint tail so Color A and Solid/Gradient remain visible even
       // on this deliberately sparse piece; the head still carries the read.
       grad.addColorStop(0, `rgba(${tr},${tg},${tb},${op * 0.18 * (0.4 + d.depth * 0.6)})`);
-      grad.addColorStop(0.55, `rgba(${mr},${mg},${mb},${op * 0.45})`);
+      grad.addColorStop(0.55, `rgba(${mr},${mg},${mb},${op * 0.56})`);
       grad.addColorStop(1, `rgba(${hr},${hg},${hb},${op})`);
 
       ctx.strokeStyle = grad;
@@ -257,7 +253,7 @@
         // Soft radial highlight at the head — bigger than the stroke itself
         // so "brighter head" reads clearly even at a glance, still small
         // enough relative to the canvas to stay calm rather than blobby.
-        const r = lw * 3.4;
+        const r = lw * (2.6 + 1.67 * d.depth);
         const glintGrad = ctx.createRadialGradient(xHead, headY, 0, xHead, headY, r);
         glintGrad.addColorStop(0, `rgba(${hr},${hg},${hb},${op})`);
         glintGrad.addColorStop(1, `rgba(${hr},${hg},${hb},0)`);
@@ -267,7 +263,7 @@
         ctx.fill();
       }
 
-      paths.push([[xTail, tailY], [xHead, headY]]);
+      paths.push([toCanvas(xTail, tailY), toCanvas(xHead, headY)]);
     }
 
     ctx.restore();

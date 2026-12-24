@@ -1,71 +1,88 @@
-// shared/anim.js
-
-// Max per-frame dt (seconds) after a tab-switch/GC stall, so a single huge
-// frame doesn't fling particles across the canvas. Ported from
-// cc-webgl/src/core/FrameScheduler.ts's DT_CLAMP_SECONDS.
+// Clamp long frames after a tab switch or GC stall.
 const ANIM_DT_CLAMP_SECONDS = 0.1;
 
+// The visibility pause is independent of the viewer's choice. A hidden
+// tab must not silently restart a paused editor when it regains focus.
 export function createLoop({ onFrame, speed = 1 }) {
+  const preference = globalThis.matchMedia?.('(prefers-reduced-motion: reduce)');
+  let paused = preference?.matches ?? false;
   let running = false;
-  let paused = false;
   let lastTime = 0;
   let elapsed = 0;
   let rafId = null;
   let currentSpeed = speed;
 
-  function tick(now) {
-    if (!running || paused) return;
-    const rawDt = lastTime ? (now - lastTime) / 1000 : 0;
-    const clampedDt = Math.min(Math.max(rawDt, 0), ANIM_DT_CLAMP_SECONDS);
-    lastTime = now;
-    const scaledDt = clampedDt * currentSpeed;
-    elapsed += scaledDt;
-    onFrame(scaledDt, elapsed);
+  function cancel() {
+    if (rafId !== null) cancelAnimationFrame(rafId);
+    rafId = null;
+    lastTime = 0;
+  }
+  function queue() {
+    if (rafId !== null || !running || globalThis.document?.hidden) return;
     rafId = requestAnimationFrame(tick);
   }
-
-  function handleVisibilityChange() {
-    if (typeof document === 'undefined') return;
-    if (document.hidden) {
-      paused = true;
-      if (rafId) {
-        cancelAnimationFrame(rafId);
-        rafId = null;
-      }
-    } else if (running && paused) {
-      paused = false;
-      // Reset the sentinel instead of computing a real dt, so resume doesn't
-      // produce a giant catch-up frame — same reasoning as start()'s reset.
-      lastTime = 0;
-      rafId = requestAnimationFrame(tick);
+  function tick(now) {
+    rafId = null;
+    if (!running || globalThis.document?.hidden) return;
+    if (paused) {
+      // A slider or resize can request a frame at the frozen time. No
+      // animation frame remains scheduled while the viewer is idle.
+      onFrame(0, elapsed, true);
+      return;
     }
+    const rawDt = lastTime ? (now - lastTime) / 1000 : 0;
+    const dt = Math.min(Math.max(rawDt, 0), ANIM_DT_CLAMP_SECONDS) * currentSpeed;
+    lastTime = now;
+    elapsed += dt;
+    onFrame(dt, elapsed, false);
+    queue();
   }
-
+  function refresh() {
+    if (paused) queue();
+  }
+  function play() {
+    if (!paused) return;
+    paused = false;
+    lastTime = 0;
+    queue();
+  }
+  function pause() {
+    paused = true;
+    cancel();
+    // An eager Pause (before the first callback) still needs a picture.
+    if (!elapsed) queue();
+  }
+  function syncPreference() {
+    if (preference.matches) {
+      pause();
+      refresh();
+    } else play();
+  }
+  function visibility() {
+    if (document.hidden) cancel();
+    else queue();
+  }
+  function listen(method) {
+    globalThis.document?.[method]('visibilitychange', visibility);
+    globalThis[method]?.('linefield:play', play);
+    globalThis[method]?.('linefield:pause', pause);
+    globalThis[method]?.('linefield:change', refresh);
+    globalThis[method]?.('resize', refresh);
+    preference?.[method]('change', syncPreference);
+  }
   return {
     start() {
       if (running) return;
       running = true;
-      paused = false;
-      lastTime = 0;
-      if (typeof document !== 'undefined') {
-        document.addEventListener('visibilitychange', handleVisibilityChange);
-      }
-      rafId = requestAnimationFrame(tick);
+      listen('addEventListener');
+      queue();
     },
     stop() {
       running = false;
-      paused = false;
-      if (rafId) cancelAnimationFrame(rafId);
-      rafId = null;
-      if (typeof document !== 'undefined') {
-        document.removeEventListener('visibilitychange', handleVisibilityChange);
-      }
+      cancel();
+      listen('removeEventListener');
     },
-    setSpeed(n) {
-      currentSpeed = n;
-    },
-    get isRunning() {
-      return running;
-    },
+    setSpeed(n) { currentSpeed = n; },
+    get isRunning() { return running; },
   };
 }

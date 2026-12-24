@@ -1,5 +1,20 @@
 [
   {
+    "id": "deep-sea",
+    "title": "Deep Sea",
+    "slugs": ["lantern-bell", "manta-crossing"]
+  },
+  {
+    "id": "architecture",
+    "title": "Architecture",
+    "slugs": ["tidal-arcade", "spiral-court"]
+  },
+  {
+    "id": "botanicals",
+    "title": "Botanicals",
+    "slugs": ["seed-clock", "night-bloom"]
+  },
+  {
     "id": "currents",
     "title": "Currents",
     "slugs": ["flow-field", "driftwork", "longwave", "mooring", "rainfall", "contrail", "bristle"]

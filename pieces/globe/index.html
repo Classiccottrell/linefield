@@ -65,7 +65,7 @@
   resize();
 
   // Slice count derives per frame from density — no persistent array.
-  const BASE_SLICES = 70;
+  const BASE_SLICES = 54;
   const SEG = 144;            // segments per slice
   const Y_MAX = 0.94;         // slices stop short of the poles
   const OBLIQUITY = 0.3;      // radians the axis leans off its mean direction
@@ -164,7 +164,7 @@
     const slices = Math.max(8, Math.round(BASE_SLICES * values.density));
     const light = values.invert ? 0.14 : 0.88 - 0.26 * values.saturation;
     const lineWidth = 0.5 + values.stroke * 0.4;
-    const peak = values.opacity * (values.invert ? 0.5 : 0.4);
+    const peak = values.opacity * (values.invert ? 0.76 : 0.81);
 
     // Speed is the tempo of everything (Speed 0 is a still frame). The axis
     // precesses once per PRECESS_PERIOD; Motion is the amplitude of a
@@ -219,11 +219,14 @@
         const limb = 1 - Math.abs(facing);
         const nl = Math.hypot(n.x, n.y) || 1;
         const rim = Math.max(0, (n.x * LX + n.y * LY) / nl);
-        const back = facing > 0 ? 0.5 : 1;
+        const back = facing > 0 ? 0.36 : 1;
         // Toward the lit side the limb brightens; away from it the limb is
         // held down, since the slices' envelope already crowds there.
-        const lit = rim ** 3;
-        weights.push(back * (0.23 * (1 - 0.65 * limb * (1 - rim)) + 1.65 * limb ** 2 * lit));
+        const lit = rim ** 2;
+        // A grazing band sweeps over the latitudes as the pole turns.
+        // Keep the back half dim enough for the raised edge to read.
+        const sheen = Math.exp(-((f - 0.54 - 0.24 * sp) ** 2) / 0.021);
+        weights.push(back * ((0.34 + 0.29 * sheen) * (1 - 0.65 * limb * (1 - rim)) + 1.31 * limb ** 2 * lit));
       }
 
       const pts = camera.projectPath(model);
