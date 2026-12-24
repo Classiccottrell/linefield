@@ -1,0 +1,42 @@
+# Linefield · Field studies
+
+[Open the gallery](https://classiccottrell.github.io/linefield/). Use the arrows beside the featured drawing to move between the six studies. A collection filter narrows the comparison to a pair.
+
+![Six new drawings arranged by collection](studies.png)
+
+## What to try
+
+| Editor | Adjust | Watch |
+| --- | --- | --- |
+| [Lantern Bell](https://classiccottrell.github.io/linefield/pieces/lantern-bell/) | Contraction and Undertow | The rim contracts before the movement reaches the lower folds. |
+| [Manta Crossing](https://classiccottrell.github.io/linefield/pieces/manta-crossing/) | Bank and Wing flex | A flex travels down each wing. Look at the spots as the manta banks. |
+| [Tidal Arcade](https://classiccottrell.github.io/linefield/pieces/tidal-arcade/) | Tide height and Perspective | Follow the column feet and the broken reflection below the moon. |
+| [Spiral Court](https://classiccottrell.github.io/linefield/pieces/spiral-court/) | Flight rise and View tilt | Compare the gaps between turns at the centre and the outer edge. |
+| [Seed Clock](https://classiccottrell.github.io/linefield/pieces/seed-clock/) | Breeze and Seed fall | The stalk gives under the wind as the free seeds lift. |
+| [Night Bloom](https://classiccottrell.github.io/linefield/pieces/night-bloom/) | Petal spread and Waterline | Follow one opening cycle from the lower petals to the inner stamens. |
+
+Try [Neon on Lantern Bell](https://classiccottrell.github.io/linefield/pieces/lantern-bell/?preset=neon) and [Ink on Manta Crossing](https://classiccottrell.github.io/linefield/pieces/manta-crossing/?preset=ink). Pause to adjust a shape. Choose **Baked HTML** in the editor and open the file offline to check your settings. The gallery’s download and embed actions always use the original look.
+
+## Motion
+
+The four columns show the start and three quarter points of each default loop. At speed 1, the six loops take between 22 and 36 seconds. In a 1280 × 800 Chromium canvas, each drawing changed at all three checkpoints and matched its first frame again at the end of the cycle.
+
+![Four moments in each of the six new loops](cycles.png)
+
+## Earlier pieces
+
+Each pair shows the previous thumbnail on the left and its revision on the right. Both use the project’s default capture viewport of 1280 × 800. The previous images come from [the gallery at 220b3fd](https://github.com/Classiccottrell/linefield/tree/220b3fd0c3c8ff5cbad372c42aa2365cee7566f1/thumbs).
+
+![Side-by-side comparisons of thirteen earlier compositions](revisions.png)
+
+- Compare [Driftwork](https://classiccottrell.github.io/linefield/pieces/driftwork/) at both ends of Weave, then adjust Lens depth in [Parallax](https://classiccottrell.github.io/linefield/pieces/parallax/).
+- In [Space](https://classiccottrell.github.io/linefield/?collection=space), follow an inbound trace around the planet, move the scan across the rift and watch the floor lights approach the pressure door.
+- Try the same edit while paused. Flow Field should retain its trails. Signal Sphere should keep its previous frame visible while preparing a new one.
+
+## Scope of review
+
+The screen checks use headless browsers and emulated phone viewports. On Linux, Chromium 151.0.7922.34, Firefox 153.0 and WebKit 26.5 each displayed all 42 drawings and produced changing pixels with no uncaught page errors. The gallery checks covered switching the featured piece, search, pausing and a phone-sized editor.
+
+The mobile export check used Neon on a 390 × 640 canvas. It opened standalone HTML offline, compared Source with the original, parsed the SVG, checked 780 × 1280 and 1560 × 2560 PNG dimensions, and read back the copied prompt for each new drawing.
+
+For a physical-device review, compare the contrast of the faint strokes in a bright room and observe whether a dense preset stays smooth over several cycles. Saved pieces and control values live in the current browser. Reset to defaults restores a piece’s latest authored settings.

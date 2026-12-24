@@ -16,7 +16,7 @@
 </style>
 </head>
 <body>
-<canvas id="canvas"></canvas>
+<canvas id="canvas" data-pending></canvas>
 
 <!--
   signal-sphere — a night planet whose city-light network grows as it turns: a very large dark globe filling the
@@ -1247,6 +1247,7 @@
   let want = { W: 0, H: 0 }; // the canvas size the viewport asks for
   let ec = 0, tm = 0, sinceDraw = 0; // the two clocks (see steps()), and time since the last frame drawn
   let reduced = prefersReducedMotion();
+  window.addEventListener('linefield:play', () => { reduced = false; dirty = true; });
   window.matchMedia?.('(prefers-reduced-motion: reduce)').addEventListener?.('change', (e) => { reduced = e.matches; dirty = true; });
 
   // Canvas px per CSS px: sharp on a dense display, never below 1 (a zoomed-out page or a half-scale capture builds the
@@ -1290,6 +1291,10 @@
     ctx.putImageData(p.img, 0, 0);
     world = p.world; scene = p.scene; renderer = p.renderer; img = p.img; liveKey = p.key;
     sinceDraw = 0; dirty = true;
+    if (canvas.hasAttribute('data-pending')) {
+      canvas.removeAttribute('data-pending');
+      canvas.dispatchEvent(new Event('linefield:ready'));
+    }
   }
 
   // Resume the build for about SLICE_MS. Called from every frame, which is also what steps it under a manual clock; a
@@ -1315,12 +1320,13 @@
   }
 
   // Which scene should be on screen: the first one at once, later ones once the value that asked for them has held.
-  function steer(v) {
+  function steer(v, frozen) {
     const key = keyOf(v), coming = build ? build.key : liveKey;
     if (key === coming) { hold.key = ''; return; }
     if (build && key === liveKey) { build = null; hold.key = ''; return; } // asked for what is already showing
     const now = performance.now();
-    if (scene || build) {
+    // A frozen renderer has no later tick to revisit the hold timer.
+    if (!frozen && (scene || build)) {
       if (hold.key !== key) { hold = { key, since: now }; return; }
       if (now - hold.since < HOLD_MS) return;
     }
@@ -1334,13 +1340,13 @@
     sinceDraw = 0; dirty = false;
   }
 
-  function onFrame(dt) {
+  function onFrame(dt, elapsed, frozen) {
     resizer.evaluate();
     const v = currentValues;
-    if (want.W >= 2) steer(v);
+    if (want.W >= 2) steer(v, frozen);
     if (build) pump();
     if (!scene) return;
-    if (reduced) { if (dirty) drawNow(); return; }
+    if (reduced || frozen) { if (dirty) drawNow(); return; }
     // The clocks run only while a scene is on screen, so every run starts its growth from the first frame.
     ec += dt * v.speed; tm += dt * v.motion;
     sinceDraw += dt;

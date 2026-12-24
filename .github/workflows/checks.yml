@@ -68,6 +68,9 @@ jobs:
       - name: Test source exports
         run: npm run test-source
 
+      - name: Test the gallery and editor
+        run: npm run test-gallery
+
       - name: Test interactions
         run: npm run test-interactions
 

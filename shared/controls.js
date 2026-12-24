@@ -1,6 +1,7 @@
 // shared/controls.js
 
 import { hexToHue } from './color.js';
+import { mountEditor } from './editor.js';
 
 // `category` routes a control to one of the panel's tiers — 'interaction',
 // 'color', or the default 'visual' — and is presentation-only: it changes
@@ -53,7 +54,6 @@ const PANEL_CSS = `
   border: 1px solid rgba(255,255,255,0.06); border-radius: 16px;
   z-index: 9999; max-height: 80vh; overflow: hidden; box-sizing: border-box;
   display: flex; flex-direction: column; }
-.lf-panel.collapsed .lf-body, .lf-panel.collapsed .lf-reset { display: none; }
 .lf-panel h3 { margin: 0; padding: 14px 18px 12px; font: 700 11px/1 ui-monospace,Menlo,monospace;
   text-transform: uppercase; letter-spacing: .12em; color: #5fa07c; flex: none;
   display: flex; align-items: center; justify-content: space-between; cursor: grab;
@@ -176,6 +176,103 @@ const PANEL_CSS = `
   .lf-panel.mobile-collapsed .lf-body,
   .lf-panel.mobile-collapsed .lf-reset { display: none; }
 }
+/* Keep the artwork full-bleed. A compact menu replaces the export strip
+   on narrow displays, keeping every original export action reachable. */
+[data-lf-panel][hidden] { display: none !important; }
+.lf-toolbar, .lf-reveal {
+  position: fixed; z-index: 10001; top: max(16px, env(safe-area-inset-top)); color: #ececf0;
+  font: 500 14px/1.35 -apple-system, system-ui, sans-serif;
+}
+.lf-toolbar { left: 20px; right: 20px; display: flex; align-items: center; gap: 7px; pointer-events: none; }
+.lf-toolbar > * { pointer-events: auto; }
+.lf-toolbar svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.7;
+  stroke-linecap: round; stroke-linejoin: round; }
+.lf-toolbar .lf-playback svg { fill: currentColor; stroke: none; width: 15px; }
+.lf-toolbar a, .lf-toolbar button, .lf-reveal {
+  display: flex; align-items: center; justify-content: center; gap: 8px;
+  min-width: 38px; min-height: 38px; padding: 0 11px; border-radius: 7px; box-sizing: border-box;
+  border: 1px solid #303038; background: #111116ed; font: 500 12px/1.2 -apple-system, system-ui, sans-serif;
+  color: #e4e4ea; cursor: pointer; text-decoration: none; white-space: nowrap;
+}
+.lf-toolbar .lf-focus, .lf-toolbar .lf-playback { padding-inline: 0; }
+.lf-work { min-width: 0; margin: 0 auto 0 6px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  font-size: 15px; letter-spacing: -0.02em; text-shadow: 0 1px 4px #0a0a0d, 0 0 12px #0a0a0d; }
+.lf-toolbar .lf-export-row { display: flex; gap: 5px; position: static; }
+.lf-toolbar .lf-export-toggle { display: none; }
+.lf-toolbar #btn-baked, .lf-toolbar .lf-export-toggle { background: #a7dfbe; color: #0b1c12; font-weight: 650; border-color: #a7dfbe; }
+.lf-toolbar :is(a,button):hover, .lf-reveal:hover { border-color: #7fa88c; color: #a7dfbe; }
+.lf-toolbar #btn-baked:hover, .lf-toolbar .lf-export-toggle:hover { color: #0b1c12; background: #c2f3d5; }
+.lf-toolbar :focus-visible, .lf-reveal:focus-visible, .lf-panel h3:focus-visible { outline: 2px solid #a7dfbe; outline-offset: -3px; }
+.lf-reveal { right: 17px; opacity: 0.65; }
+.lf-copied { position: absolute; right: 0; top: calc(100% + 8px); z-index: 1;
+  color: #dcffeb; background: #163522; padding: 9px 14px; border: 1px solid #477354;
+  border-radius: 7px; font-size: 13px; pointer-events: none; }
+.lf-copied:empty { display: none; }
+.lf-reveal:hover, .lf-reveal:focus-visible { opacity: 1; }
+.lf-panel {
+  bottom: 18px; right: 20px; width: 316px; border-color: #303039;
+  border-radius: 12px; max-height: calc(100dvh - 92px); background: #101014f7;
+  box-shadow: 0 12px 34px #0002;
+}
+.lf-panel h3 { padding: 17px 17px; color: #eaeaf0; font-size: 12px; letter-spacing: .07em; }
+.lf-panel h3 .lf-status { color: #bcbcc5; margin-left: auto; gap: 7px; }
+.lf-panel h3 .lf-dot { background: #a7dfbe; box-shadow: 0 0 6px #94cca666; }
+.lf-panel h3 .lf-paused .lf-dot { background: #8d8d9b; box-shadow: none; }
+.lf-panel h3::after { content: ''; width: 6px; height: 6px; border: solid #b0b1ba; border-width: 0 1.5px 1.5px 0;
+  transform: rotate(45deg); margin: -2px 2px 0 14px; }
+.lf-panel h3[aria-expanded=false]::after { transform: rotate(225deg); margin-top: 3px; }
+.lf-body { padding: 0 16px 9px; scrollbar-width: thin; scrollbar-color: #474751 transparent; overscroll-behavior: contain; }
+.lf-presets { margin-bottom: 10px; gap: 3px; }
+.lf-chip { text-transform: capitalize; letter-spacing: 0; padding: 8px 5px; min-height: 32px;
+  font: 500 12px/1.1 system-ui, sans-serif; background: #1a1a21; }
+.lf-chip[aria-pressed=true] { background: #20382c; color: #caf9da; border-color: #6ca380; }
+.lf-section-head { margin: 0; color: #9fd0b2; min-height: 36px; font-size: 11px; letter-spacing: .08em; }
+.lf-section + .lf-section { margin-top: 0; border-top: 1px solid #272730; }
+.lf-section-body { padding: 5px 0 12px; }
+.lf-panel .lf-row label { font-size: 12px; color: #dddde4; }
+.lf-panel .lf-readout { color: #c0c1cc; }
+.lf-divider { border-top-color: #272730; margin: 0; }
+.lf-section:not(:has(.lf-row)), .lf-section:not(:has(.lf-row)) + .lf-divider { display: none; }
+.lf-reset { font-size: 12px; border-radius: 0; padding: 13px 18px; color: #bcbcc5; background: #101014; }
+.lf-reset:hover { color: #eee; }
+.lf-color-row input[type=color] { width: 45px; height: 32px; }
+.lf-panel .lf-seg-btn { color: #b0b1bb; min-height: 34px; font-size: 12px; }
+.lf-panel .lf-seg-btn-active { color: #c2f3d5; border-color: #60826e; }
+.lf-panel .lf-notice { font: 12px/1.35 system-ui, sans-serif; color: #b0b1bb; margin: 0 0 12px; }
+@media (max-width: 980px) {
+  .lf-toolbar .lf-export-toggle { display: flex; }
+  .lf-toolbar .lf-export-row { display: none; position: absolute; top: calc(100% + 8px); right: 0;
+    max-height: calc(100dvh - 84px); overflow: auto; padding: 6px; gap: 3px; width: min(290px, calc(100vw - 24px));
+    box-sizing: border-box; background: #101014; border: 1px solid #36363f; border-radius: 11px; box-shadow: 0 8px 30px #0006; }
+  .lf-toolbar .lf-export-row.lf-open { display: grid; }
+  .lf-toolbar .lf-export-row button { padding: 10px; white-space: normal; align-items: start;
+    text-align: left; font-size: 14px; flex-direction: column; gap: 4px; min-height: 50px; }
+  .lf-export-row button::after { content: attr(title); font: 11px/1.3 system-ui, sans-serif; opacity: .8; }
+}
+@media (min-width: 641px) {
+  .lf-panel.collapsed .lf-body, .lf-panel.collapsed .lf-reset { display: none; }
+}
+@media (max-width: 640px) {
+  .lf-toolbar { left: 12px; right: 12px; top: max(12px, env(safe-area-inset-top)); gap: 5px; }
+  .lf-toolbar .lf-back span { display: none; }
+  .lf-toolbar :is(a, button) { min-height: 42px; min-width: 40px; padding-inline: 9px; }
+  .lf-work { font-size: 14px; margin-left: 4px; }
+  .lf-toolbar .lf-export-toggle { gap: 5px; font-size: 13px; }
+  .lf-toolbar .lf-export-toggle svg { width: 15px; }
+  .lf-panel { width: auto; left: 0; right: 0; bottom: 0; max-height: min(62dvh, calc(100dvh - 80px));
+    border-radius: 16px 16px 0 0; padding-bottom: env(safe-area-inset-bottom); }
+  .lf-panel h3 { cursor: pointer; padding: 6px 18px 16px; }
+  .lf-handle { display: flex; padding: 9px 0; }
+  .lf-section-head, .lf-reset, .lf-chip { min-height: 42px; }
+  .lf-panel input[type=range] { min-height: 30px; }
+  .lf-section-body { padding-bottom: 16px; }
+  .lf-chip { font-size: 13px; }
+}
+@media (max-width: 360px) {
+  .lf-work { white-space: normal; font-size: 12px; line-height: 1.25; }
+  .lf-toolbar .lf-export-toggle svg { display: none; }
+  .lf-chip { padding-inline: 4px; font-size: 11px; }
+}
 `;
 
 function kindOf(spec) {
@@ -224,7 +321,7 @@ export function createControlPanel({ pieceId, onChange, extraControls = [], defa
   let saved = {};
   if (!isPreview) {
     try {
-      saved = JSON.parse(localStorage.getItem(storageKey) || '{}');
+      saved = JSON.parse(localStorage.getItem(storageKey) || '{}') || {};
     } catch {
       saved = {};
     }
@@ -261,25 +358,46 @@ export function createControlPanel({ pieceId, onChange, extraControls = [], defa
   panel.className = 'lf-panel mobile-collapsed' + (collapsed ? ' collapsed' : '');
   panel.setAttribute('data-lf-panel', '');
 
-  // Mobile-only drag handle (CSS hides it above the breakpoint). Tapping it
-  // expands/collapses the bottom sheet without touching desktop's own
-  // click-to-collapse heading below.
+  const small = matchMedia('(max-width: 640px)');
   const handle = document.createElement('div');
   handle.className = 'lf-handle';
-  handle.addEventListener('click', () => {
-    mobileCollapsed = !mobileCollapsed;
-    panel.classList.toggle('mobile-collapsed', mobileCollapsed);
-  });
+  handle.setAttribute('aria-hidden', 'true');
+  handle.addEventListener('click', togglePanel);
   panel.appendChild(handle);
 
   const heading = document.createElement('h3');
+  heading.setAttribute('role', 'button');
+  heading.tabIndex = 0;
+  function syncHeading() {
+    const folded = small.matches ? mobileCollapsed : collapsed;
+    heading.title = (small.matches ? '' : 'Drag to move · ') + (folded ? 'Expand controls' : 'Collapse controls');
+    heading.setAttribute('aria-expanded', String(!folded));
+  }
+  function togglePanel() {
+    if (small.matches) {
+      mobileCollapsed = !mobileCollapsed;
+      panel.classList.toggle('mobile-collapsed', mobileCollapsed);
+    } else {
+      collapsed = !collapsed;
+      panel.classList.toggle('collapsed', collapsed);
+      applyPanelPosition();
+      persist();
+    }
+    syncHeading();
+  }
+  syncHeading();
+  small.addEventListener('change', syncHeading);
+  heading.addEventListener('keydown', e => {
+    if (e.key !== 'Enter' && e.key !== ' ') return;
+    e.preventDefault();
+    togglePanel();
+  });
   const headingLabel = document.createElement('span');
   headingLabel.textContent = 'Controls';
   const status = document.createElement('span');
   status.className = 'lf-status';
   status.innerHTML = '<span class="lf-dot"></span>live';
   heading.append(headingLabel, status);
-  heading.title = 'Drag to move · click to collapse';
   let dragState = null;
   let suppressHeadingClick = false;
   heading.addEventListener('pointerdown', (event) => {
@@ -294,12 +412,7 @@ export function createControlPanel({ pieceId, onChange, extraControls = [], defa
     const dy = event.clientY - dragState.startY;
     if (!dragState.moved && Math.hypot(dx, dy) < 4) return;
     dragState.moved = true;
-    const maxLeft = Math.max(0, window.innerWidth - panel.offsetWidth);
-    const maxTop = Math.max(0, window.innerHeight - panel.offsetHeight);
-    panel.style.left = `${Math.min(maxLeft, Math.max(0, dragState.left + dx))}px`;
-    panel.style.top = `${Math.min(maxTop, Math.max(0, dragState.top + dy))}px`;
-    panel.style.right = 'auto';
-    panel.style.bottom = 'auto';
+    placePanel(dragState.left + dx, dragState.top + dy);
   });
   function finishPanelDrag(event) {
     if (!dragState || event.pointerId !== dragState.id) return;
@@ -318,9 +431,7 @@ export function createControlPanel({ pieceId, onChange, extraControls = [], defa
       suppressHeadingClick = false;
       return;
     }
-    collapsed = !collapsed;
-    panel.classList.toggle('collapsed', collapsed);
-    persist();
+    togglePanel();
   });
   panel.appendChild(heading);
 
@@ -361,12 +472,14 @@ export function createControlPanel({ pieceId, onChange, extraControls = [], defa
     headBtn.addEventListener('click', () => {
       sectionOpen[key] = !sectionOpen[key];
       applyOpenState();
+      applyPanelPosition();
       persist();
     });
 
     return { el: section, body: sectionBody };
   }
-  const secInteraction = makeSection('interaction', 'Interactions');
+  const hasInteraction = extraControls.some(spec => spec.category === 'interaction');
+  const secInteraction = makeSection('interaction', hasInteraction ? 'Interactions' : 'Composition');
   const secColor = makeSection('color', 'Color');
   const secVisual = makeSection('visual', 'Visual');
   body.appendChild(secInteraction.el);
@@ -374,13 +487,12 @@ export function createControlPanel({ pieceId, onChange, extraControls = [], defa
   body.appendChild(secColor.el);
   body.appendChild(secVisual.el);
 
-  // category is optional and defaults to 'visual'. Only 'interaction' and
-  // 'color' route a control out of Visual — 'motion'/'form'/'ink' (the
-  // piece-extra sub-tags called out in the brief) are metadata for a future
-  // stage and land in Visual today, same as an uncategorised control.
+  // Camera interactions get their own section. On other pieces surface
+  // the piece-specific controls above the shared palette and sliders.
   function sectionOf(spec) {
     if (spec.category === 'interaction') return secInteraction.body;
     if (spec.category === 'color') return secColor.body;
+    if (!hasInteraction && extraControls.includes(spec)) return secInteraction.body;
     return secVisual.body;
   }
 
@@ -428,14 +540,8 @@ export function createControlPanel({ pieceId, onChange, extraControls = [], defa
     const spec = specByName[name];
     const v = clampValue(spec, value);
     values[name] = v;
-    // A colour control's spec names the hidden numeric field it drives
-    // (colorA -> hue, colorB -> hueB). This is the ONLY place that hex gets
-    // decoded — once per pick, never in a render loop — and it never runs
-    // for a programmatic write to the hidden field itself (see applyValues,
-    // which reasserts hue/hueB after this fires so a preset/reset always
-    // lands on the exact declared number, not a lossy decode of colorA/
-    // colorB). An achromatic pick (grey/white/black) has no hue to extract;
-    // hexToHue returns null and the previous hue is left untouched.
+    // A colour pick sets the numeric hue used by the renderer. Picking
+    // grey, white or black preserves the previous hue.
     if (spec?.linkedHue) {
       const decoded = hexToHue(v);
       if (decoded !== null) values[spec.linkedHue] = decoded;
@@ -444,6 +550,7 @@ export function createControlPanel({ pieceId, onChange, extraControls = [], defa
     if (name === 'colorMode') controllers.colorB?.setRowVisible?.(v === 'gradient');
     setActiveChip(null);
     onChange(name, v, values);
+    window.dispatchEvent(new Event('linefield:change'));
     if (shouldPersist) persist();
   }
 
@@ -474,6 +581,8 @@ export function createControlPanel({ pieceId, onChange, extraControls = [], defa
   // `values` themselves.
   function enhanceColorModeToggle(row, select, spec) {
     select.classList.add('lf-visually-hidden');
+    select.tabIndex = -1;
+    select.setAttribute('aria-hidden', 'true');
     const seg = document.createElement('div');
     seg.className = 'lf-segmented';
     const buttons = {};
@@ -490,7 +599,10 @@ export function createControlPanel({ pieceId, onChange, extraControls = [], defa
     const baseRender = controllers[spec.name].render;
     controllers[spec.name].render = (v) => {
       baseRender(v);
-      for (const [opt, btn] of Object.entries(buttons)) btn.classList.toggle('lf-seg-btn-active', opt === v);
+      for (const [opt, btn] of Object.entries(buttons)) {
+        btn.classList.toggle('lf-seg-btn-active', opt === v);
+        btn.setAttribute('aria-pressed', String(opt === v));
+      }
     };
     controllers[spec.name].render(values[spec.name]);
   }
@@ -567,10 +679,15 @@ export function createControlPanel({ pieceId, onChange, extraControls = [], defa
     // Thin adapter: read the raw DOM value and hand it to setValue. It must
     // not touch values/onChange/persistence itself — setValue is the only
     // write path (see above).
+    input.id = 'lf-' + spec.name;
+    row.querySelector('label').htmlFor = input.id;
     input.addEventListener('input', () => {
       const v = spec.type === 'checkbox' ? input.checked
         : (spec.type === 'color' || spec.type === 'select') ? input.value
         : parseFloat(input.value);
+      // Swatches change hue. Reveal a colour the user picked even on a
+      // monochrome default. Presets and restored values keep their own saturation.
+      if (spec.type === 'color' && !values.saturation && hexToHue(v) !== null) setValue('saturation', 0.78);
       setValue(spec.name, v);
     });
 
@@ -599,14 +716,14 @@ export function createControlPanel({ pieceId, onChange, extraControls = [], defa
   // piece's own default rather than keeping the previous preset's value.
   function applyValues(map) {
     const next = { ...defaults, ...map };
+    // Preserve exact numeric defaults, but a preset that supplies only
+    // a swatch must drive the renderer as well as the colour picker.
+    for (const { name, linkedHue } of allSpecs) {
+      if (linkedHue && Object.hasOwn(map, name) && !Object.hasOwn(map, linkedHue)) {
+        next[linkedHue] = hexToHue(map[name]) ?? defaults[linkedHue];
+      }
+    }
     for (const spec of allSpecs) setValue(spec.name, next[spec.name], { persist: false });
-    // setValue(colorA/colorB, ...) above may have just overwritten hue/hueB
-    // with a lossy hex decode — order-dependent otherwise, since 'hidden'
-    // specs are plain entries in the same allSpecs array. The exact value
-    // `next` already carries always wins on a programmatic write (preset,
-    // Reset, ?preset= on load): reassert it directly, no side effects, so
-    // these paths render at exactly the declared number, never an
-    // approximation of it.
     for (const spec of allSpecs) {
       if (spec.kind === 'hidden') values[spec.name] = next[spec.name];
     }
@@ -665,8 +782,19 @@ export function createControlPanel({ pieceId, onChange, extraControls = [], defa
   });
   panel.appendChild(resetBtn);
 
+  mountEditor(pieceId, panel, status);
   document.body.appendChild(panel);
 
+  function placePanel(left, top) {
+    const maxLeft = Math.max(0, window.innerWidth - panel.offsetWidth);
+    const maxTop = Math.max(0, window.innerHeight - panel.offsetHeight);
+    // Leave the top bar reachable even when the panel was saved against
+    // the top edge in an older editor.
+    panel.style.left = Math.min(maxLeft, Math.max(0, left)) + 'px';
+    panel.style.top = Math.min(maxTop, Math.max(66, top)) + 'px';
+    panel.style.right = 'auto';
+    panel.style.bottom = 'auto';
+  }
   function applyPanelPosition() {
     if (window.innerWidth <= 640 || !panelPosition) {
       panel.style.removeProperty('left');
@@ -675,21 +803,17 @@ export function createControlPanel({ pieceId, onChange, extraControls = [], defa
       panel.style.removeProperty('bottom');
       return;
     }
-    const maxLeft = Math.max(0, window.innerWidth - panel.offsetWidth);
-    const maxTop = Math.max(0, window.innerHeight - panel.offsetHeight);
-    panelPosition.left = Math.min(maxLeft, Math.max(0, panelPosition.left));
-    panelPosition.top = Math.min(maxTop, Math.max(0, panelPosition.top));
-    panel.style.left = `${panelPosition.left}px`;
-    panel.style.top = `${panelPosition.top}px`;
-    panel.style.right = 'auto';
-    panel.style.bottom = 'auto';
+    if (!dragState && !panel.hidden) placePanel(panelPosition.left, panelPosition.top);
   }
   applyPanelPosition();
   window.addEventListener('resize', applyPanelPosition);
+  new ResizeObserver(applyPanelPosition).observe(panel);
 
   function persist() {
     if (isPreview) return;
-    localStorage.setItem(storageKey, JSON.stringify({ collapsed, values, sections: sectionOpen, position: panelPosition }));
+    try {
+      localStorage.setItem(storageKey, JSON.stringify({ collapsed, values, sections: sectionOpen, position: panelPosition }));
+    } catch { /* Storage disabled. Controls and exports still work for this session. */ }
   }
 
   // Declared, uncomposed. tools/build.mjs reads this off the loaded page
@@ -711,7 +835,7 @@ export function createControlPanel({ pieceId, onChange, extraControls = [], defa
   // inputs are there to update. An unknown name is ignored deliberately — a
   // stale shared link should open the piece, not break it.
   const requested = new URLSearchParams(location.search).get('preset');
-  if (requested && requested in presets) {
+  if (requested && Object.hasOwn(presets, requested)) {
     applyValues(presets[requested]);
     setActiveChip(requested);
   }

@@ -1,8 +1,12 @@
 # linefield
 
-Open-source, self-hosted generative line-art backgrounds. Paste a single
-HTML file into any site to get an interactive, animated line-art
-background — no dependencies, no build step.
+A collection of generative line drawings for the web. Browse
+[42 compositions](https://classiccottrell.github.io/linefield/), tune the
+movement and export one self-contained HTML file to host on your site.
+
+The newest collections are [Deep Sea](https://classiccottrell.github.io/linefield/?collection=deep-sea),
+[Architecture](https://classiccottrell.github.io/linefield/?collection=architecture)
+and [Botanicals](https://classiccottrell.github.io/linefield/?collection=botanicals).
 
 ## Usage
 
@@ -18,13 +22,21 @@ npx serve .
 Then open `http://localhost:<port>/pieces/flow-field/` (swap in any piece
 name).
 
-Use the on-screen control panel to tune the piece, then click "Baked HTML"
-to export a standalone file with your settings hardcoded, the panel
-removed, and all shared code inlined — paste that file's contents into any
-site with no other files required.
+Try [Lantern Bell in Neon](https://classiccottrell.github.io/linefield/pieces/lantern-bell/?preset=neon).
+Adjust Contraction and Undertow to change the pulse of the bell and the way
+its tentacles trail behind it.
+Use **Space** on the canvas to pause, **H** to hide the controls and **Esc**
+to bring them back. On a phone, open the sheet from its handle and use the
+**Export** menu in the top bar.
 
-PNG export offers 2x and 4x resolution buttons.
-"Source" downloads the piece's exact, unbaked `index.html` for modification.
+- **Baked HTML** gives you the animation with your settings in one file.
+- **PNG 2x** and **PNG 4x** capture the current frame on its background.
+  The six Deep Sea, Architecture and Botanicals pieces redraw the geometry
+  at the requested resolution. Earlier pieces upscale the canvas.
+- **SVG** gives you editable geometry. Use PNG to preserve colour, glow and grain.
+- **Source** is the original piece HTML. Keep the relative path to `shared/`
+  when editing it.
+- **Copy AI Prompt** copies a text description with your current settings.
 
 ## Using a piece in your own site
 
@@ -42,16 +54,14 @@ This is the primary path and the one the project is designed around.
 
 ### 2. Embed an iframe
 
-If the piece is hosted somewhere, point at it:
+The gallery's **Copy embed** button points at the standalone animation.
+Replace the URL with your own hosted export to use a custom look.
 
 ```html
-<iframe src="https://example.com/pieces/flow-field/"
-        style="border:0;width:100%;height:100%"></iframe>
+<iframe src="https://example.com/downloads/flow-field.html"
+        title="Flow Field — Linefield"
+        style="border:0;width:100%;aspect-ratio:8/5;display:block"></iframe>
 ```
-
-The gallery's **Copy embed** button produces exactly this. The piece stays
-updatable and fully isolated from your page's CSS — but it is a frame, with
-a frame's layout and accessibility implications.
 
 ### 3. Copy the folder
 
@@ -87,9 +97,9 @@ A piece checks for `window.__LF_BAKED_VALUES__` before it builds its control
 panel. If that global is set, the piece renders with those values and no
 control panel.
 
-This is exactly what the Baked HTML export does, and you can do it by hand.
-Open a piece's `index.html` (or a baked file) and add one script **above**
-the existing `<script type="module">`:
+For a manual integration, open Lantern Bell's source and place this
+script above its module. In an existing baked file, edit the values
+already declared there.
 
 ```html
 <script>
@@ -98,29 +108,16 @@ the existing `<script type="module">`:
     saturation: 0.5, colorMode: 'gradient', hue: 210, hueB: 260,
     colorA: '#3399ff', colorB: '#aa00ff',
     glow: 0, angle: 0, motion: 1, phase: 0,
-    invert: false, density: 0.8,
+    invert: false, density: 0.8, pulse: 0.46, current: 0.54,
   };
 </script>
 ```
 
-It has to come first: the piece reads the global while its module script is
-evaluating, so a script placed after it runs too late.
-
-The global suppresses the control panel only. A piece's export-button row
-(`Baked HTML`, `Source`, `PNG`, `SVG`, `Copy AI Prompt`) is static markup in
-`index.html`, so hand-setting the global leaves it on screen — the Baked
-HTML export removes it separately, along with anything else marked
-`data-lf-panel`. Delete or hide that `<div class="lf-export-row">` if you
-are configuring a piece by hand and don't want it visible.
-
-Every one of the 16 shared controls may be set this way, plus any
-piece-specific control — check that piece's `extraControls` for its names.
-But unlike the real Baked HTML export, which always writes every control's
-current value, a hand-written object is used as-is: it is not merged with
-the piece's defaults. Any control you omit reads as `undefined`, which
-breaks rendering (an untuned canvas, no visible strokes) rather than
-falling back to a default. Set every control the piece defines — copy the
-full list above and edit values, don't trim it. Unknown keys are ignored.
+The source includes export buttons in a static `.lf-export-row`. Remove
+that row for a manual integration. Baked HTML removes it automatically.
+A hand-written object replaces the full configuration, including the
+piece-specific controls. Copy the settings from the chosen piece's
+export to get the right keys.
 
 A piece's own rendering reads `hue`/`hueB`/`saturation`/`colorMode`/`invert`
 (via `paletteHsl()`, see CONTRIBUTING.md) — `colorA`/`colorB` are the
@@ -149,64 +146,70 @@ chip, since the configuration is no longer that preset. Picking a preset
 persists like any manual tuning, and "Reset to defaults" still returns to the
 piece's own defaults.
 
-Presets live in each piece's own control panel. The gallery does not surface
-them — a homepage of eighteen cards each carrying five swatches was more
-inventory than invitation.
-
 ## Gallery
 
-`index.html` at the repo root shows every piece with live previews,
-filtering, and per-piece downloads. Serve the repo and open `/`:
+Open `/` on the local server. Use the arrows in the featured preview to
+compare pieces. Choosing a collection loads its first piece and filters the
+grid. Press **/** to search titles, tags and descriptions. A heart saves
+a piece in this browser. The address keeps the active collection, query and
+Saved filter, so returning from an editor can restore the same view.
 
-```bash
-npx serve .
-```
+Hover or focus a card to preview it. Only one preview runs at a time.
+Reduced motion starts with stills. Use Play to start the feature or an
+individual editor. **Download HTML** and **Copy embed** use the default
+settings. Open the editor and choose **Baked HTML** for a tuned copy.
 
-It is generated from `pieces.json` by `npm run build` — see "Gallery build
-tooling" below and CONTRIBUTING.md.
+The build reads `pieces.json` and `collections.json` to generate the gallery.
+See [Gallery build tooling](#gallery-build-tooling) for details.
 
 ## Pieces
 
-- `borrowed-velocity` — open spacecraft trajectories light up as they swing past the night side of a planet
-- `flow-field` — particles confined to one soft, organic region around a quiet central void, trailing hairlines that brighten only where they cross
-- `contour-grid` — the contour lines of one island, cropped as a single landform with its summit as the brightest point
-- `moire` — two gratings of straight lines in one disc, rocking so broad moiré bands sweep across it
-- `orbitals` — a tilted ring of hairline arcs, each turning at its own rate, whose overlaps gather into one bright crescent that travels slowly round
-- `grain-field` — fine grain gathered into one soft drifting cloud with a long falloff — the quietest piece, and the home-page hero
-- `wireframe-lattice` — one finite lattice sheet with crisp edges, floating tilted in space and flexing, its fold catching the light where it turns edge-on
-- `longwave` — a band of hairlines riding one long wave, pinching together at its nodes
-- `relay` — a canopy of branching hairlines grown from one root, a pulse climbing to the tips
-- `infall` — hairline streamlines spiralling into one small, bright core
-- `mooring` — one rope of twisted hairlines rising into a single loose loop; the crossing glows
-- `funnel` — a funnel seen side-on: stacked hairline ellipses narrowing to one bright tip, slowly twisting
-- `rainfall` — sparse vertical streaks falling at their own speed, gathered in a veil that leaves the left third quiet
-- `lacuna` — broken caustic arcs gather around an off-centre calm zone
-- `parallax` — parallel diagonal lines part around an unseen volume, near strands heavier than the finer distant ones
-- `cipher-bloom` — a compressed oblique band of shifting glyph fragments, drawing a small bright core along its own length
-- `driftwork` — tangent-aligned ellipse links follow two crossing currents, brightening by accumulation where they meet
-- `pleat` — two folded bands of ivory marks, divided by a clean cut of empty space where they don't touch
-- `globe` — a tilted sphere drawn only in parallel latitude slices, with no meridians, crowding and brightening toward one lit limb
-- `dune` — one wind-cut ridge built from film grain, lit by a low raking light, with faint ripples crossing its lit face
-- `swell` — a single ocean swell rising on a diagonal, drawn as a halftone screen whose dot size carries its light
-- `contrail` — one trail of hairlines, tight and bright at its head, loosening and breaking up as it ages along a long arc back to the frame's edge
-- `bristle` — one S-shaped brush swipe of about 300 hairline bristles, thin at both ends and breaking into dry streaks toward its end
-- `louvre` — a blind of tilted hairline slats crossed by one slow beam of light, which brightens the band it passes and carries a few drifting motes
-- `fracture` — one long jagged crack across a full-bleed field of faint diagonal hairlines, its two plates breathing apart so the lines misalign and brighten toward the light inside it
-- `magnetosphere` — a tiny quiet body whose field is pushed in on the sunward side and drawn out into a long tail of hairlines that pinches and flares where it reconnects, with a solar-wind stream piling into a bow shock ahead of it
-- `dust-lane` — a disc galaxy seen almost edge-on in fine stipple, its bright bulge cut by a ragged dark lane of dust that the turning disc carries along
-- `tidal-bridge` — a torn, C-shaped stream of stippled stars arcing between two galaxies off-frame, knots condensing along it around one bright, lumpy knot mid-stream
-- `terminator` — a cratered planet from low orbit in stipple, its ragged day/night line coming down the frame as crater rims flare along it and peaks catch light out in the night
-- `dark-nebula` — one billowed dust cloud carved out of a stippled starfield as pure negative space, its upper-right face lit by a hidden star in stipple and fine wisps
-- `beacons` — one drawn mountain range at night in stipple and hairlines, where fires catch from summit to summit so the light walks along the chain and wraps round
-- `high-pass` — a jagged peak in cross-section, the wind tearing a plume of spindrift off its crest that sags into the lee and frays downwind in clumps
-- `old-road` — a pale track winding toward the viewer over dark moonlit moorland in fine stipple, dropping out of sight behind each rise and coming back in fragments toward the horizon on a slow walk up the road
-- `signal-sphere` — a very large night planet filling the bottom-right corner in stipple, its city lights and links drawing themselves along the edge that rolls into view and growing denser the longer you watch, under a shimmering airglow limb and a deep-space sky
-- `docking-approach` — A vessel approaches an illuminated berth through a succession of open station trusses.
+- `lantern-bell` — A jellyfish contracts its glassy bell. A wave travels down four folded arms and a fringe of fine tentacles.
+- `manta-crossing` — A manta banks in open water. Each wingbeat travels from the spotted shoulders to the tips.
+- `tidal-arcade` — Moonlight passes through a stone arcade and breaks into short strokes on the rising tide.
+- `spiral-court` — A handrail curls into a lightwell as the sun moves across the steps.
+- `seed-clock` — A breeze bends a single dandelion and carries away a handful of seeds.
+- `night-bloom` — A water lily opens in three layers, releasing pollen as ripples spread across the pond.
+- `borrowed-velocity` — Spacecraft swing past the night side of a planet. Each bright trace accelerates around the crescent.
+- `flow-field` — Particles stream around a quiet centre. Fine trails brighten where the currents cross.
+- `contour-grid` — Contour lines trace an island, closing in around a summit just right of centre.
+- `moire` — Two fine gratings rock inside a disc, sending broad moiré bands across its face.
+- `orbitals` — Arcs circle at different speeds. Their crossings gather into a bright crescent that travels around the ring.
+- `grain-field` — A cloud of fine grain drifts through a dark field, leaving a quiet stretch of sky on the left.
+- `wireframe-lattice` — A floating grid flexes. Light gathers along the fold that turns edge-on.
+- `longwave` — A band of hairlines rides a long wave, pinching together at each node.
+- `relay` — A pulse climbs from a single root through the branches of a growing canopy.
+- `infall` — Fine streams spiral inward and meet in a bright core.
+- `mooring` — A rope of twisted hairlines rises into a loose loop. The crossing glows.
+- `funnel` — Stacked ellipses slowly twist and narrow to a single bright tip.
+- `rainfall` — Rain falls in a loose veil. The nearest drops carry bright beads of light at their tips.
+- `lacuna` — Broken arcs of light gather around a still pocket just off centre.
+- `parallax` — A lens pulls parallel strands around a hollow centre. Fine lines slip behind the brighter foreground.
+- `cipher-bloom` — Fragments of changing letters cluster in a slanted band. A bright knot moves through them.
+- `driftwork` — Two woven currents cross. Follow a loop as it twists from shadow into the bright centre.
+- `pleat` — Two folded bands of ivory marks move on either side of a narrow gap.
+- `globe` — Parallel lines wrap a tilted globe, closing into a silver edge as the sphere turns.
+- `dune` — Low light grazes the ripples of a wind-cut dune drawn in fine grain.
+- `swell` — A wave rises across a field of halftone dots. The dots grow brighter and larger along the crest.
+- `contrail` — A bright trail arcs across the frame, its strands loosening and breaking apart in the wake.
+- `bristle` — A brush sweeps through an S curve and runs dry, leaving fine streaks at the tip.
+- `louvre` — A diagonal beam crosses a blind, catching the slats one by one and lighting the dust between them.
+- `fracture` — Two plates of fine parallel lines drift apart, exposing light inside a jagged crack.
+- `magnetosphere` — Solar wind presses against a small planet. The field lines stretch into a tail and reconnect in a bright pinch.
+- `dust-lane` — A dark seam of dust cuts across the bright centre of a rotating galaxy seen almost edge-on.
+- `tidal-bridge` — A stream of stars arcs between two distant galaxies. Bright knots form as debris peels away.
+- `terminator` — Dawn crosses a cratered planet. From low orbit, watch the highest rims catch sunlight ahead of the ground.
+- `dark-nebula` — A young star illuminates the ragged edge of a dark dust cloud against a field of distant stars.
+- `beacons` — Fires catch from summit to summit. Each flame briefly reveals the ridges of its mountain.
+- `high-pass` — Wind drives snow up a steep mountain face and tears a plume from the crest.
+- `old-road` — A pale road winds across moonlit moorland. The track disappears behind each rise and returns in the distance.
+- `signal-sphere` — City lights spread across the night side of a planet. A web of connections grows under the glowing horizon.
+- `docking-approach` — Open trusses pass overhead as rows of lights guide a ship towards the pressure door.
 - `rift-survey` — A moving scan descends a fractured canyon wall, crosses a narrow floor and climbs the far rim.
 
 Every piece shares 14 visual controls (scale, speed, stroke, opacity,
 saturation, color mode, color A, color B, glow, angle, motion, phase,
-invert, density) plus its own piece-specific control. Color
+invert, density) plus controls specific to the piece. Color
 mode switches between a single hue (Solid) and a two-stop blend (Gradient,
 the default — every piece's own look); Color A/B are hex pickers, B shown
 only in Gradient mode. `density` multiplies the piece's base element count.
@@ -215,13 +218,12 @@ controls; Angle is roll, and
 dragging the canvas orbits the camera on direct piece pages. Gallery
 previews disable drag-to-orbit.
 
-The panel itself is sectioned into Interactions (Pitch/Yaw on the 3D pieces),
-Color, and Visual — each a
-collapsible header with its own open/closed state, persisted per piece.
-Interactions opens by default; Color and Visual start closed, so the panel
-fits on screen at rest. Reset is a sticky footer, always visible at the
-panel's bottom edge regardless of scroll position. Below ~640px the panel
-docks as a bottom sheet, collapsed to a handle by default.
+The first panel section shows the composition's own controls or its
+interactions. Color and Visual start closed. The editor remembers the
+section layout and tuned values for each piece. On a monochrome piece,
+choosing a colour brings up the saturation so the change is visible.
+Reset to defaults stays within reach at the bottom of the panel. At 640px
+and below, the panel opens as a bottom sheet.
 
 On wider screens the panel can be dragged by its header to anywhere in the
 viewport. A move of under 4px still counts as a click, so the header keeps
@@ -229,9 +231,8 @@ its collapse toggle. The panel stays clamped inside the window and is
 re-clamped on resize. Its position is saved per piece, alongside the tuned
 values. The mobile bottom sheet can't be dragged.
 
-Wake is a separate, opt-in pointer-trail overlay for any canvas — not a
-piece, and not baked into piece exports. It's promoted to the top of the
-gallery (`interactions/wake/`) and both home-page directions. Its public
+[Wake](interactions/wake/) is an optional pointer trail for any canvas.
+It has a separate demo linked from the gallery. Its public
 API (`createWake()` in `interactions/wake.js`) exposes `setEnabled`,
 `setStrength`, `setLife` (trail persistence), `setStrands` (1–5, fan
 width), `setPulse` (settle-pulse on/off), and `setColor`, all live-tunable
@@ -280,11 +281,13 @@ npm run build            # NOT run in CI — verify, then regenerate thumbs/ and
 # blank line below, which do not run in CI. The first two are curation tools
 # with no pass/fail gate — read their output yourself, nothing exits nonzero.
 npm run verify          # check pieces.json / pieces/ / README agree; no generation
+npm run test-current    # shared page current contract with Forma
 npm run collection-check # house look: default sat ≤ 0.06, ink 0.03–0.15 (heroes ≤ 0.035), from committed thumbs/
 node tools/test-presets.mjs <slug>   # preset mechanism (one piece) + value/enum gate (all pieces, regardless of <slug>)
 npm run test-bake-fresh  # bakes every piece live, rather than reading committed downloads/
 npm run test-baked       # every downloads/*.html renders standalone, no shared/ present
 npm run test-source      # Source buttons download exact unbaked piece files
+npm run test-gallery     # gallery, editor, filters, navigation and paused rendering
 npm run test-interactions # Wake, orbit, animation, and baked-artifact browser QA
 npm run audit-controls   # empirically check every shared+piece control moves pixels — LAST, deliberately
 
@@ -301,13 +304,13 @@ never reimplemented) for every piece, then renders `index.html` at
 the repo root from `tools/templates/gallery.html`, the manifest, and
 `collections.json` (presentation-only grouping — `pieces.json` stays
 untouched; the gallery groups/filters cards by collection, not by tag) —
-the gallery page itself, with live hover/keyboard previews and per-piece
-"Copy embed" / "Download" actions revealed on hover or focus. All three
+the gallery page itself, with live hover and keyboard previews, per-piece
+embed codes and downloads. All three
 (`thumbs/`, `downloads/`, `index.html`) are committed.
 
 It also produces `stills/<slug>.png` (an 800×800 square crop of the same
 capture, full resolution rather than the thumbnail's half-scale) zipped into
-`stills.zip` and linked from the gallery's intro copy, and `catalogue.md` —
+`stills.zip` and linked from the gallery's top bar, and `catalogue.md` —
 generated from `pieces.json` plus the live control list already exposed on
 `window.__LF_SPECS__`, one entry per piece (blurb, tags, text-safe zone,
 anchor, controls), so it can't drift. Both are committed alongside the
@@ -358,63 +361,44 @@ inherits. The delivery log for earlier work is archived in
 
 ## Performance
 
-All pieces hold 60fps at their default settings on ordinary hardware. The
-two heaviest were measured at their worst case — `relay` at density 2.0
-with reach 200, and `infall` at density 2.0 — and both held 60fps.
-`signal-sphere` is the exception by design: it draws a few hundred thousand
-stipple dots a frame, so it is capped at 30fps and at 1.3 million canvas
-pixels (a larger window is upscaled by CSS), and builds its scene in slices
-of about 10 ms so the page never freezes while it does.
+The gallery runs a single live preview and stops rendering it when it
+leaves the viewport. Piece editors suspend animation in hidden tabs.
+Reduced motion starts with a still in editors and standalone files.
+Editors let you opt into motion with Play. A paused editor redraws when
+you change a control or resize the window.
 
-What costs the most, in order:
+Frame rate depends on the browser, canvas size and settings. Signal Sphere
+builds its scene in slices and caps rendering at 30 fps and 1.3 million
+canvas pixels. Try lowering Density first if playback feels slow.
 
 - **Density** multiplies element count directly and is the control most
   likely to cost you frames.
-- **Glow** draws each stroke twice. It used to use canvas `shadowBlur`,
-  which costs a blur pass per draw call and took `grain-field` from 60fps to
-  2.7fps; it is now a wider, dimmer underlay stroke instead, which is
-  cheap enough to leave on.
-- **Connection-based pieces** — `relay` links each node to its neighbours.
-  It uses a uniform spatial grid rather than checking every pair, without
-  which it would degrade quadratically as density rises.
-
-One thing that is not a performance problem but looks like one: browsers
-throttle animation in background tabs, so pieces that build their image from
-accumulated trails — `flow-field`, `infall` — look wrong if you switch
-away and back. They recover within a second.
+- **Glow** adds a wider, dimmer stroke behind the main line.
+- **Connection-based pieces** spend time finding neighbours. Relay uses
+  a uniform spatial grid to limit the number of pairs it checks.
 
 ## Browser support
 
-Tested by loading every piece and the gallery in each engine and checking
-that the canvas draws, keeps changing, and logs no errors. Run via
-`node tools/browser-matrix.mjs`; see that script for exactly what it checks.
+The [Field studies review](docs/reviews/2026-12-23-field-studies/README.md)
+used headless Playwright engines on Linux with a local HTTP server.
+Each check sampled two frames of each piece, checked for visible marks and
+motion, and exercised the gallery and mobile editor. These are engine
+results. Physical phones and sustained performance need separate tests.
 
-| Engine | Version tested | Pieces | Gallery |
-|---|---|---|---|
-| Chromium | 151.0.7922.34 | 12/12 | 12 cards, 10 chips, hover-query=true, clipboard=true, 0 errors |
-| Firefox | 153.0 | 12/12 | 12 cards, 10 chips, hover-query=true, clipboard=true, 0 errors |
-| WebKit | 26.5 | 12/12 | 12 cards, 10 chips, hover-query=true, clipboard=true, 0 errors |
+| Engine | Version | Animated pieces | Gallery |
+| --- | --- | --- | --- |
+| Chromium | 151.0.7922.34 | 42/42 | 42 cards, 11 filters |
+| Firefox | 153.0 | 42/42 | 42 cards, 11 filters |
+| WebKit | 26.5 | 42/42 | 42 cards, 11 filters |
 
-All three engines were installed locally and actually launched — nothing in
-this table is inferred. Measured with Playwright's bundled engine builds,
-headless, on macOS arm64, served over `http://localhost`. Playwright's
-WebKit is a WebKit checkout, not Safari, and its Chromium is not a Chrome
-release build — read the rows as engine-level evidence, not as a claim
-about a specific shipped browser.
+For local checks, `node tools/browser-matrix.mjs` samples the gallery and
+all pieces in installed engines. `npm run test-gallery` exercises the
+interactive editor and gallery in Chromium.
 
-Not tested, but inferred from what the code uses — Canvas 2D, ES modules,
-`URLSearchParams`, `matchMedia('(hover: hover)')` — any browser released
-since roughly 2020 should work. Older browsers without ES module support
-will not.
+Two details affect local use.
 
-Two things to know:
-
-- **Copy embed needs a secure context.** `navigator.clipboard` is
-  unavailable over plain `http://` on a non-localhost host, so the gallery's
-  copy button will not work on an insecurely served deployment. (Tested here
-  over `http://localhost`, which counts as a secure context — that's why
-  `clipboard=true` above; a non-localhost `http://` deployment was not
-  tested and would show `clipboard=false`.)
+- **Clipboard access** requires a secure context such as HTTPS or localhost.
+  If a direct clipboard write fails, the gallery offers a manual copy prompt.
 - **A piece opened directly from the filesystem will not run.** ES module
   imports are blocked over `file://` in every browser. Serve the folder — a
   baked export has no such problem, since it inlines everything.
@@ -425,13 +409,6 @@ Two things to know:
   versions, but a saved localStorage value always outranks the piece's
   default. If a piece looks different from its documented palette, click
   "Reset to defaults" in its control panel to pick up the current default.
-- SVG export doesn't reflect the Angle control for `rainfall`, the one
-  piece left that still rotates the whole scene via a canvas transform
-  (`ctx.rotate`): its path points are recorded before that rotation is
-  applied, so the exported SVG shows the unrotated geometry. `contour-grid`,
-  `longwave` and `mooring` were rewritten in Phase 2 to compute rotated
-  points directly, so their exports already match the canvas. Use PNG
-  export if you need `rainfall`'s rotated view.
 - `dune`'s SVG export carries its line geometry only: the brink and the
   ripple lines, as polylines. Its film grain is raster by nature and is not
   in the SVG, embedded or otherwise. Use PNG export for the grain.

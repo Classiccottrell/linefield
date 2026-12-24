@@ -19,14 +19,17 @@
      readable text on this dark ground — contrast. */
   :root{
     --bg:#0a0a0d; --surface:#131319; --line:#26262f;
-    --ink:#e8e8ec; --muted:#7c7c8c;
-    --brand:#437057; --brand-dim:#2d4d3c; --link:#7fa88c;
+    --ink:#f4f4f1; --muted:#a1a1aa;
+    --brand:#a7dfbe; --brand-dim:#2d4d3c; --link:#a7dfbe;
     --font-display:'Red Hat Display',-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;
     --font-body:'Red Hat Display',-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;
     --font-mono:ui-monospace,"SF Mono",SFMono-Regular,Menlo,Consolas,monospace;
   }
   *{box-sizing:border-box}
   html,body{margin:0}
+  html{scroll-padding-top:80px;color-scheme:dark}
+  :focus-visible{outline:2px solid var(--link);outline-offset:3px}
+  :is(p,li,footer,.lede){overflow-wrap:anywhere}
   body{
     background:var(--bg);color:var(--ink);
     font:15px/1.6 var(--font-body);
@@ -40,15 +43,15 @@
     position:sticky;top:0;z-index:5;display:flex;justify-content:space-between;align-items:center;
     padding:16px 28px;border-bottom:1px solid var(--line);background:rgba(10,10,13,.88);backdrop-filter:blur(6px);
   }
-  .topbar .mark{font:700 15px/1 var(--font-display);letter-spacing:.01em;text-decoration:none;color:var(--ink)}
-  .topbar .mark span{color:var(--brand)}
-  .topbar nav{display:flex;gap:24px;font:12px/1 var(--font-mono)}
+  .topbar .mark{display:flex;align-items:center;gap:10px;font:700 24px/1 var(--font-display);letter-spacing:-.055em;text-decoration:none;color:var(--ink)}
+  .topbar .mark svg{stroke:var(--brand);fill:none;stroke-width:1.15}
+  .topbar nav{display:flex;align-items:center;gap:24px;font:500 14px/1 var(--font-body)}
   .topbar nav a{text-decoration:none;color:var(--muted)}
   .topbar nav a:hover,.topbar nav a[aria-current]{color:var(--ink)}
 
   header.intro{padding:56px 0 28px}
   header.intro .label{margin-bottom:16px;display:block}
-  h1{font:800 clamp(30px,4.6vw,46px)/1.15 var(--font-display);letter-spacing:-.02em;margin:0 0 16px}
+  h1{font:500 clamp(37px,5.5vw,60px)/1.05 var(--font-display);letter-spacing:-.055em;margin:0 0 16px}
   .lede{color:#b9b9be;font-size:16px;margin:0;max-width:64ch}
   .lede code,p code,li code{font:13px/1 var(--font-mono);background:var(--surface);border:1px solid var(--line);padding:1px 6px;color:var(--ink)}
 
@@ -58,6 +61,9 @@
     color:var(--muted);background:transparent;border:1px solid var(--line);
     padding:8px 13px;text-decoration:none;text-transform:uppercase;
   }
+  h1 em{font-family:Rosarivo,Georgia,serif;font-weight:400}
+  .toc a, .btn{border-radius:8px}
+  .snip,.callout{border-radius:10px}
   .toc a:hover{color:var(--ink);border-color:#3a3a46}
 
   .doc-section{padding:40px 0;border-top:1px solid var(--line)}
@@ -95,23 +101,45 @@
     color:#c6c6d0;background:var(--surface);border:1px solid var(--line);
     padding:9px 12px;cursor:pointer;text-decoration:none;display:inline-block;
   }
-  .btn::before{content:'$ ';color:var(--brand)}
   .btn:hover{color:var(--ink);border-color:#3a3a46}
   .actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:4px}
 
   footer{padding:56px 0 0;color:var(--muted);font-size:13px;border-top:1px solid var(--line);margin-top:40px}
   footer a{color:var(--link)}
   footer p{margin:0 0 10px}
+  .examples{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin-top:28px}
+  .examples a{font-size:14px;text-decoration:none;color:var(--ink)}
+  .examples img{display:block;width:100%;height:auto;border:1px solid var(--line);border-radius:8px;margin-bottom:7px}
+  .examples a:hover img{border-color:var(--link)}
+  @media (max-width:660px){
+    .examples{gap:8px}
+    .examples a{font-size:12px}
+    .wrap{padding:0 20px 60px}
+    .topbar{padding:14px 20px;gap:12px;flex-wrap:wrap}
+    .topbar nav{gap:16px;font-size:13px}
+    .topbar .mark{font-size:21px;gap:6px}
+    .topbar .mark svg{width:28px}
+    .topbar nav a[href^="https:"]{display:none}
+    header.intro{padding:36px 0 14px}
+    .toc{padding:16px 0 24px}
+    .toc a{font-size:11px;padding:10px;letter-spacing:0}
+    .doc-section{padding:30px 0}
+    ol.steps li,ol.gates li{grid-template-columns:16px minmax(0,1fr);gap:7px}
+    .snip{padding:12px}
+    html{scroll-padding-top:100px}
+  }
 </style>
 </head>
 <body>
 
 <div class="topbar">
-  <a class="mark" href="../index.html">line<span>field</span></a>
-  <nav>
+  <a class="mark" href="../" aria-label="Linefield home"><svg width="33" height="28" viewBox="0 0 40 32" aria-hidden="true">
+        <path d="M1 16C11-8 29 32 39 3M1 19C11-5 29 35 39 6M1 22C11-2 29 38 39 9M1 25C11 1 29 41 39 12M1 28C11 4 29 44 39 15"/>
+      </svg>linefield</a>
+  <nav aria-label="Main">
     <a href="./" aria-current="page">Docs</a>
     <a href="contributing/">Contributing</a>
-    <a href="../index.html">Gallery</a>
+    <a href="../#gallery">Gallery</a>
     <a href="https://github.com/Classiccottrell/linefield">GitHub</a>
   </nav>
 </div>
@@ -119,57 +147,71 @@
 <div class="wrap">
 
 <header class="intro">
-  <span class="label">Docs / stub — scaffolded, not final copy</span>
-  <h1>How linefield fits into a project.</h1>
-  <p class="lede">Everything on this page also lives in
-    <code>README.md</code> and <code>CONTRIBUTING.md</code> at the repo
-    root. This organizes the visitor-facing parts of both as real,
-    navigable sections instead of two flat files you'd have to find on
-    GitHub.</p>
+  <span class="label">Linefield / Guide</span>
+  <h1>From gallery to <em>your site</em></h1>
+  <p class="lede">Choose a drawing, tune its movement and take a single HTML
+    file with you. Open any of these studies to try the editor.</p>
+  <div class="examples">
+    <a href="../pieces/lantern-bell/"><img width="640" height="400" src="../thumbs/lantern-bell.webp" alt="" />Lantern Bell</a>
+    <a href="../pieces/tidal-arcade/"><img width="640" height="400" src="../thumbs/tidal-arcade.webp" alt="" />Tidal Arcade</a>
+    <a href="../pieces/night-bloom/"><img width="640" height="400" src="../thumbs/night-bloom.webp" alt="" />Night Bloom</a>
+  </div>
 </header>
 
 <nav class="toc" aria-label="On this page">
-  <a href="#using">Using a piece</a>
+  <a href="#tuning">Tune</a>
+  <a href="#using">Export</a>
   <a href="#configuring">Without the panel</a>
   <a href="#presets">Presets</a>
   <a href="#controls">Shared controls</a>
   <a href="#adding">Adding a piece</a>
 </nav>
 
+<section class="doc-section" id="tuning">
+  <h2>Find a movement you like</h2>
+  <p>Browse the <a href="../#gallery">gallery</a>, choose a collection or press
+    <strong>/</strong> to search. Select the heart to keep a piece in Saved
+    on this device. Arrows beside the featured drawing let you compare
+    pieces in the collection.</p>
+  <p>Start with <a href="../pieces/lantern-bell/?preset=neon">Lantern Bell in Neon</a>.
+    Increase Contraction for a deeper pulse, then move Undertow to see
+    the tentacles bend. Open Color to adjust the two hues. Reset to defaults
+    restores the original drawing.</p>
+  <p>Press <strong>Space</strong> on the canvas to pause, <strong>H</strong>
+    to hide controls and <strong>Esc</strong> to show them again. With
+    reduced motion enabled, the drawing starts paused. On a phone, tap the
+    handle at the bottom to open the controls.</p>
+</section>
+
 <section class="doc-section" id="using">
-  <h2>Using a piece in your own site</h2>
-  <p>Three routes, in the order most people want them.</p>
+  <h2>Use a piece on your site</h2>
   <ol class="steps">
-    <li><div><strong>Bake it (recommended).</strong> Open a piece, tune it
-      with the control panel, then click <strong>Baked HTML</strong>. You
-      get one self-contained <code>.html</code> file: settings hardcoded,
-      panel removed, every shared module inlined. No dependencies, no
-      build step, nothing else to copy.</div></li>
-    <li><div><strong>Embed an iframe.</strong> If the piece is hosted
-      somewhere, point at it directly. The gallery's <strong>Copy
-      embed</strong> button produces exactly this markup. The piece stays
-      updatable and isolated from your page's CSS, but it's a frame, with
-      a frame's layout and accessibility implications.</div></li>
-    <li><div><strong>Copy the folder.</strong> Take <code>pieces/&lt;name&gt;/</code>
-      and <code>shared/</code>, keeping their relative positions, and host
-      both. Most control, most files. Useful if you intend to modify the
-      piece rather than just use it.</div></li>
+    <li><div><strong>Download an animation.</strong> Choose Download HTML
+      in the gallery for the original settings. To keep your edits, choose
+      Baked HTML in the editor. Both files run offline and include all the
+      code the animation needs.</div></li>
+    <li><div><strong>Embed a hosted file.</strong> The gallery’s Copy embed
+      action gives you an iframe with the original animation. Replace the
+      address with the URL of your own hosted file to use your settings.</div></li>
+    <li><div><strong>Edit the code.</strong> Source downloads the original
+      piece HTML. Keep it under <code>pieces/&lt;name&gt;/</code> with
+      <code>shared/</code> at the project root and serve the project over HTTP.</div></li>
   </ol>
   <div class="snip">
-<pre>&lt;iframe src="https://example.com/pieces/flow-field/"
-        style="border:0;width:100%;height:100%"&gt;&lt;/iframe&gt;</pre>
+<pre>&lt;iframe src="https://example.com/downloads/flow-field.html"
+        title="Flow Field — Linefield"
+        style="border:0;width:100%;aspect-ratio:8/5;display:block"&gt;&lt;/iframe&gt;</pre>
   </div>
+  <p>For a still image, pause at the frame you want and choose PNG 2x
+    or PNG 4x to keep the colours and glow. SVG gives you editable geometry.
+    You’ll find these options under Export on a phone.</p>
 </section>
 
 <section class="doc-section" id="configuring">
   <h2>Configuring without the control panel</h2>
-  <p>A piece checks for <code>window.__LF_BAKED_VALUES__</code> before it
-    builds its control panel. If that global is set, the piece renders
-    with those values and no panel &mdash; exactly what a Baked HTML
-    export produces, and something you can also do by hand. The script
-    has to come first, above the piece's own
-    <code>&lt;script type="module"&gt;</code>, since the piece reads the
-    global while its module script evaluates.</p>
+  <p>For a custom integration, set <code>window.__LF_BAKED_VALUES__</code>
+    before the piece’s module loads and remove the export toolbar from
+    the source HTML. This example configures Lantern Bell.</p>
   <div class="snip">
 <pre>&lt;script&gt;
   window.__LF_BAKED_VALUES__ = {
@@ -177,54 +219,39 @@
     saturation: 0.5, colorMode: 'gradient', hue: 210, hueB: 260,
     colorA: '#3399ff', colorB: '#aa00ff',
     glow: 0, angle: 0, motion: 1, phase: 0,
-    invert: false, density: 0.8,
+    invert: false, density: 0.8, pulse: 0.46, current: 0.54,
   };
 &lt;/script&gt;</pre>
   </div>
   <div class="callout">
     <span class="label">Set every control</span>
-    <p>Unlike a real Baked HTML export, a hand-written object is used
-      as-is: it is not merged with the piece's defaults. Any control you
-      omit reads as <code>undefined</code>, which breaks rendering rather
-      than falling back to a default. Copy the full list above and edit
-      values, don't trim it.</p>
+    <p>A hand-written object replaces the entire configuration.
+      Each piece has its own extra controls. To get a complete starting point,
+      choose Baked HTML in its editor and copy the values from that file.</p>
   </div>
 </section>
 
 <section class="doc-section" id="presets">
   <h2>Presets</h2>
-  <p>Every piece ships five curated starting points, shown as a chip row
-    at the top of its control panel: <code>whisper</code>,
-    <code>ink</code>, <code>neon</code>, <code>drift</code>,
-    <code>dense</code>. The names mean the same intent on every piece; the
-    values are tuned per piece, since a saturation that flatters
-    <code>grain-field</code> is wrong for <code>flow-field</code>.</p>
-  <p>A preset is a partial set of controls composed over that piece's own
-    defaults, not a full snapshot, so switching between two presets never
-    leaves a control stranded at the previous one's value. Open a piece at
-    a preset directly with <code>?preset=&lt;name&gt;</code>, for example
-    <code>pieces/longwave/?preset=ink</code>. The gallery itself doesn't
-    surface presets &mdash; eighteen cards each carrying five swatches was
-    more inventory than invitation.</p>
+  <p>Whisper reduces the ink, Ink makes the lines bolder, Neon brings in
+    colour, Drift slows the movement and Dense adds detail. Each preset starts
+    from the piece’s defaults. Select a preset in the editor or link directly
+    to one, as in <a href="../pieces/longwave/?preset=ink">Longwave in Ink</a>.</p>
 </section>
 
 <section class="doc-section" id="controls">
   <h2>The shared control contract</h2>
-  <p>Every piece gets the same fourteen controls for free via the shared
-    control panel:</p>
+  <p>All pieces share fourteen controls. Each drawing also has its own settings.</p>
   <ul class="control-list">
     <li>scale</li><li>speed</li><li>stroke</li><li>opacity</li>
     <li>saturation</li><li>colorMode</li><li>colorA</li><li>colorB</li>
     <li>glow</li><li>angle</li><li>motion</li><li>phase</li>
     <li>invert</li><li>density</li>
   </ul>
-  <p><code>colorMode</code> (Solid/Gradient) and <code>colorA</code>/<code>colorB</code>
-    are the authored palette shown in the panel; a piece never reads them
-    directly, it reads <code>hue</code>/<code>hueB</code> through a shared
-    helper instead. <code>density</code> multiplies the piece's base
-    element count. Three pieces (<code>wireframe-lattice</code>,
-    <code>funnel</code>, <code>globe</code>) also get Pitch and Yaw,
-    since they're 3D; Angle is roll on those.</p>
+  <p>Solid draws with Color A. Gradient blends Color A and Color B.
+    Saturation controls the strength of both colours. Density changes the
+    number of marks. Drag the canvas in Wireframe Lattice, Funnel or Globe
+    to turn the camera, or use Pitch and Yaw under Interactions.</p>
   <p>Full mechanics &mdash; the exact palette helper, defaults, presets,
     piece-specific controls, and the density convention for a piece's own
     element count &mdash; are on the <a href="contributing/">Contributing

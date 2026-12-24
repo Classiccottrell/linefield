@@ -13,6 +13,9 @@ export function createResizeBatcher(container, onResize, maxDPR = 2) {
 
   const observer = new ResizeObserver(() => {
     pending = true;
+    // ResizeObserver may fire after the window resize frame. A paused
+    // renderer needs one more chance to evaluate the new dimensions.
+    window.dispatchEvent(new Event('linefield:change'));
   });
   observer.observe(container);
 

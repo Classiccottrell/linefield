@@ -137,7 +137,7 @@
     const arcs = Math.max(12, Math.round(BASE_ARCS * values.density));
     const light = values.invert ? 0.14 : 0.88 - 0.26 * values.saturation;
     const lineWidth = 0.5 + values.stroke * 0.4;
-    const peak = values.opacity * (values.invert ? 0.45 : 0.26);
+    const peak = values.opacity * (values.invert ? 0.74 : 0.68);
 
     // Speed is the tempo of everything (Speed 0 is a still frame): the
     // crescent travels once per TRAVEL_PERIOD. Motion is the amount of
@@ -182,7 +182,7 @@
         // Brighter toward the crest, and each arc fades out at both ends.
         const toward = (1 + Math.cos(a - crest)) / 2;
         const taper = Math.pow(Math.sin(Math.PI * k), 0.7);
-        weights.push((0.3 + 0.7 * toward * toward) * taper);
+        weights.push((0.29 + 0.84 * toward ** 3) * taper * (0.67 + 0.51 * hash(i + 52)));
       }
       paths.push(pts);
 

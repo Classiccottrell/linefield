@@ -12,6 +12,24 @@ work it describes. Work goes one named chunk at a time (see
 
 ---
 
+## Field studies · 2026-12-24
+
+**Review the drawings.** [Six new compositions and thirteen before/after pairs](docs/reviews/2026-12-23-field-studies/README.md) compare the new work with the gallery at `220b3fd`. The library grows from 36 to 42 pieces and from seven to ten collections. Each new collection pairs two distinct kinds of movement.
+
+| Collection | First composition | Second composition |
+| --- | --- | --- |
+| [Deep Sea](https://classiccottrell.github.io/linefield/?collection=deep-sea) | Lantern Bell sends a pulse down a jellyfish’s folded arms. | Manta Crossing carries a wave from each shoulder to the wingtip. |
+| [Architecture](https://classiccottrell.github.io/linefield/?collection=architecture) | Tidal Arcade breaks a moon’s reflection into short moving strokes. | Spiral Court follows a handrail down a turning stair. |
+| [Botanicals](https://classiccottrell.github.io/linefield/?collection=botanicals) | Seed Clock releases tufts from the windward rim of a dandelion. | Night Bloom opens a lily in staggered layers above ripples. |
+
+**Make the subject legible at card size.** Driftwork crosses two woven bands. Parallax bends the field around a lens. Contour Grid has a quieter edge and a brighter summit. Globe, Orbitals and Magnetosphere have stronger rim and crossing light. Rainfall and Grain Field keep their lower ink budget behind page copy. Old Road adds a far ridge. In Space, look for the edge of the dust in Dark Nebula, banking flight paths in Borrowed Velocity, cross-sections in Rift Survey and the approach lights in Docking Approach.
+
+**Follow one drawing through the product.** The featured preview and the cards share one live animation. Filter, search and save pieces, then open an editor, pause a frame or hide the controls. Collection links preserve the gallery context. Each new drawing exposes two subject controls and five tuned presets. The new drawing helper redraws paths at the requested PNG resolution, preserves stroke widths and opacity in SVG and uses normal alpha compositing so overlapping sheets of tissue and linework keep their detail. The gallery supplies the authored default. A baked export from the editor carries the visitor’s settings.
+
+**Release checks.** Review the committed thumbnails together and run the full gates below. `npm run test-gallery` exercises navigation, saved pieces, the embed destination, touch controls, reduced motion and the new PNG and SVG downloads. Review the two formats separately. SVG carries geometry, while PNG keeps the canvas effects. Phone checks use emulated viewports. Sustained frame rate on physical devices and final art direction remain human review items.
+
+---
+
 ## Space collection release plan · 2026-12-09
 
 **Product promise.** A designer can choose an original moving composition for a page, recognize its subject at gallery size, tune the movement, and download that same look. Space is the first collection to prove it. The three proposed experiences take the viewer past a planet, across a surface, then inside a structure. Each needs its own camera position, rhythm and use of empty space.
@@ -110,7 +128,8 @@ having.
   chunk does not expand into the next one.
 - **Run the gates before calling a piece done:**
   `node tools/build.mjs --verify-only`, `npm run test-bake-fresh`,
-  `npm run test-baked`, `npm run test-source`, `npm run test-interactions`,
+  `npm run test-baked`, `npm run test-source`, `npm run test-gallery`,
+  `npm run test-interactions`,
   `npm run audit-controls`. Regenerate `thumbs/` and `downloads/` with
   `npm run build`; never hand-edit generated output.
 - **Judge the collection, not the piece.** Judge it at the shipping viewport,
@@ -534,7 +553,7 @@ review) before merge, not after.
 Every row is **generated**, not hand-recorded. Run `npm run collection-metrics`
 and paste its output here verbatim; it prints this exact table, already
 sorted by ink. Rebuild thumbnails (`npm run build`) first, because it
-measures the committed PNGs. Refreshed 2026-10-20, after signal-sphere.
+measures the committed PNGs. Refreshed 2026-12-24 for Field studies.
 
 **Hue is no longer a useful column, and that's success, not a gap.** Every
 piece now reports hue 240 — that's not a real colour, it's the ground's own
@@ -543,50 +562,52 @@ Ink, not hue, is now the axis that tells pieces apart.
 
 | Hue | Sat (raw) | Sat (check) | Ink | Piece |
 |---:|---:|---:|---:|---|
-| 240 | 0.13 | 0.00 | 0.006 | `rainfall` |
-| 240 | 0.13 | 0.00 | 0.029 | `grain-field` |
+| 240 | 0.11 | 0.00 | 0.020 | `rainfall` |
+| 240 | 0.09 | 0.00 | 0.028 | `grain-field` |
 | 240 | 0.03 | 0.00 | 0.036 | `beacons` |
-| 240 | 0.11 | 0.00 | 0.047 | `contrail` |
-| 240 | 0.06 | 0.00 | 0.052 | `old-road` |
+| 240 | 0.11 | 0.00 | 0.049 | `contrail` |
 | 240 | 0.05 | 0.00 | 0.056 | `mooring` |
-| 240 | 0.03 | 0.00 | 0.059 | `dune` |
+| 240 | 0.03 | 0.00 | 0.060 | `dune` |
 | 240 | 0.05 | 0.00 | 0.064 | `relay` |
 | 240 | 0.06 | 0.00 | 0.069 | `funnel` |
 | 240 | 0.04 | 0.00 | 0.071 | `swell` |
-| 240 | 0.06 | 0.00 | 0.083 | `bristle` |
-| 240 | 0.09 | 0.00 | 0.087 | `orbitals` |
-| 240 | 0.11 | 0.00 | 0.088 | `magnetosphere` |
-| 240 | 0.14 | 0.00 | 0.089 | `fracture` |
+| 240 | 0.06 | 0.00 | 0.084 | `bristle` |
+| 240 | 0.14 | 0.00 | 0.091 | `fracture` |
 | 240 | 0.11 | 0.00 | 0.093 | `wireframe-lattice` |
-| 240 | 0.12 | 0.00 | 0.099 | `contour-grid` |
+| 240 | 0.06 | 0.00 | 0.095 | `manta-crossing` |
+| 240 | 0.08 | 0.00 | 0.097 | `magnetosphere` |
+| 240 | 0.07 | 0.00 | 0.098 | `orbitals` |
 | 240 | 0.12 | 0.00 | 0.101 | `louvre` |
+| 240 | 0.05 | 0.00 | 0.101 | `old-road` |
 | 240 | 0.06 | 0.00 | 0.102 | `lacuna` |
-| 240 | 0.09 | 0.00 | 0.108 | `flow-field` |
 | 240 | 0.13 | 0.00 | 0.109 | `high-pass` |
-| 240 | 0.14 | 0.00 | 0.111 | `globe` |
-| 240 | 0.12 | 0.00 | 0.116 | `driftwork` |
+| 240 | 0.09 | 0.00 | 0.110 | `flow-field` |
+| 240 | 0.08 | 0.00 | 0.115 | `cipher-bloom` |
+| 240 | 0.09 | 0.00 | 0.117 | `rift-survey` |
 | 240 | 0.05 | 0.00 | 0.118 | `pleat` |
-| 240 | 0.08 | 0.00 | 0.118 | `cipher-bloom` |
-| 240 | 0.11 | 0.00 | 0.118 | `rift-survey` |
+| 240 | 0.08 | 0.00 | 0.120 | `contour-grid` |
+| 240 | 0.06 | 0.00 | 0.129 | `night-bloom` |
+| 240 | 0.07 | 0.00 | 0.130 | `spiral-court` |
+| 240 | 0.12 | 0.00 | 0.132 | `signal-sphere` |
 | 240 | 0.08 | 0.00 | 0.135 | `infall` |
+| 240 | 0.05 | 0.00 | 0.135 | `seed-clock` |
 | 240 | 0.06 | 0.00 | 0.136 | `longwave` |
+| 240 | 0.11 | 0.00 | 0.136 | `parallax` |
 | 240 | 0.10 | 0.00 | 0.136 | `tidal-bridge` |
-| 240 | 0.12 | 0.00 | 0.138 | `parallax` |
+| 240 | 0.07 | 0.00 | 0.137 | `docking-approach` |
 | 240 | 0.03 | 0.00 | 0.138 | `dust-lane` |
-| 240 | 0.13 | 0.00 | 0.139 | `dark-nebula` |
-| 240 | 0.12 | 0.00 | 0.140 | `signal-sphere` |
+| 240 | 0.11 | 0.00 | 0.140 | `globe` |
+| 240 | 0.08 | 0.00 | 0.141 | `driftwork` |
 | 240 | 0.08 | 0.00 | 0.141 | `moire` |
+| 240 | 0.13 | 0.00 | 0.141 | `borrowed-velocity` |
+| 240 | 0.11 | 0.00 | 0.142 | `dark-nebula` |
 | 240 | 0.05 | 0.00 | 0.142 | `terminator` |
-| 240 | 0.09 | 0.00 | 0.144 | `docking-approach` |
-| 240 | 0.13 | 0.00 | 0.150 | `borrowed-velocity` |
+| 240 | 0.07 | 0.00 | 0.144 | `tidal-arcade` |
+| 240 | 0.07 | 0.00 | 0.146 | `lantern-bell` |
 
-**Sat (check)** is what `collection-check` gates on (chroma-floored; see
-Chunk 2.2), against the §1 ceiling of 0.06. It reads 0.00 for every piece:
-once the floor discounts anti-aliased edges over the ground, no default
-has any colour. **Sat (raw)** is the unfloored figure, kept for comparison
-with older tables. An earlier copy of this table printed the raw figures
-under the "check" label, hand-sorted out of ink order. The tool now prints
-both columns, so the table can be pasted instead of assembled.
+**Sat (check)** measures saturation after filtering low-chroma pixels.
+The limit is 0.06. **Sat (raw)** includes the faint tint of the ground
+and is retained for comparison with older measurements.
 
 **`longwave` and `mooring`, the pair flagged as weakest before conversion,
 now read distinctly.** `longwave` is a wide, flat, fanned band with pinch
@@ -611,14 +632,9 @@ Sweep's carrier amplitude — the coupling's mechanism is gone, not just
 quieter. Treat this bullet as closed; if a new coupling surfaces, open a
 fresh one rather than reopening this text.
 
-**SVG export ignores `angle`** for the one piece left that still rotates
-via a canvas transform: `rainfall` (confirmed: `pieces/rainfall/index.html`
-still calls `ctx.rotate`). `contour-grid`, `longwave` and `mooring` were
-rewritten in Phase 2 to compute rotated points directly, so their exports
-already match the canvas — confirmed by grepping all four for `ctx.rotate`
-and finding it only in `rainfall`. Its path points are recorded before the
-rotation is applied, so an exported SVG shows unrotated geometry. PNG
-export is unaffected.
+**Rainfall SVG rotation resolved in Field studies.** Each streak now
+records its two ends through the canvas transform, so the exported paths
+include the selected Angle. The radial head glow remains a canvas effect.
 
 **`rainfall`'s Color A is fixed — no longer dead.** The Phase 2 conversion
 bumped the glint dot's radius/threshold (for an unrelated reason: clearing

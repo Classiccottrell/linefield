@@ -1,8 +1,62 @@
 [
   {
+    "slug": "lantern-bell",
+    "title": "Lantern Bell",
+    "blurb": "A jellyfish contracts its glassy bell. A wave travels down four folded arms and a fringe of fine tentacles.",
+    "tags": ["ocean", "organic", "marine", "sea life", "underwater"],
+    "hue": 173, "hueB": 255, "saturation": 0,
+    "safeZone": "upper left",
+    "anchor": "the scalloped rim of the bell"
+  },
+  {
+    "slug": "manta-crossing",
+    "title": "Manta Crossing",
+    "blurb": "A manta banks in open water. Each wingbeat travels from the spotted shoulders to the tips.",
+    "tags": ["ocean", "flight", "marine", "ray", "sea life", "underwater"],
+    "hue": 212, "hueB": 156, "saturation": 0,
+    "safeZone": "upper left",
+    "anchor": "the paired shoulder markings"
+  },
+  {
+    "slug": "tidal-arcade",
+    "title": "Tidal Arcade",
+    "blurb": "Moonlight passes through a stone arcade and breaks into short strokes on the rising tide.",
+    "tags": ["perspective", "water", "bridge", "arches", "moon"],
+    "hue": 39, "hueB": 201, "saturation": 0,
+    "safeZone": "upper right",
+    "anchor": "the moon in the first arch"
+  },
+  {
+    "slug": "spiral-court",
+    "title": "Spiral Court",
+    "blurb": "A handrail curls into a lightwell as the sun moves across the steps.",
+    "tags": ["perspective", "spiral", "staircase", "stairs"],
+    "hue": 24, "hueB": 323, "saturation": 0,
+    "safeZone": "upper left",
+    "anchor": "the inner turn of the stair"
+  },
+  {
+    "slug": "seed-clock",
+    "title": "Seed Clock",
+    "blurb": "A breeze bends a single dandelion and carries away a handful of seeds.",
+    "tags": ["botanical", "wind", "flower", "plant"],
+    "hue": 145, "hueB": 48, "saturation": 0,
+    "safeZone": "lower right",
+    "anchor": "the silver fringe of seed heads"
+  },
+  {
+    "slug": "night-bloom",
+    "title": "Night Bloom",
+    "blurb": "A water lily opens in three layers, releasing pollen as ripples spread across the pond.",
+    "tags": ["botanical", "water", "flower", "plant", "lotus"],
+    "hue": 287, "hueB": 349, "saturation": 0,
+    "safeZone": "upper left",
+    "anchor": "the stamens inside the flower"
+  },
+  {
     "slug": "flow-field",
     "title": "Flow Field",
-    "blurb": "Particles confined to one soft, organic region around a quiet central void, trailing hairlines that brighten only where they cross.",
+    "blurb": "Particles stream around a quiet centre. Fine trails brighten where the currents cross.",
     "tags": ["flow", "organic"],
     "hue": 200, "hueB": 280, "saturation": 0,
     "safeZone": "the quiet centre",
@@ -11,7 +65,7 @@
   {
     "slug": "contour-grid",
     "title": "Contour Grid",
-    "blurb": "The contour lines of one island, cropped as a single landform with its summit as the brightest point.",
+    "blurb": "Contour lines trace an island, closing in around a summit just right of centre.",
     "tags": ["topographic", "organic"],
     "hue": 35, "hueB": 15, "saturation": 0,
     "safeZone": "left third",
@@ -20,7 +74,7 @@
   {
     "slug": "moire",
     "title": "Moiré",
-    "blurb": "Two gratings of straight lines in one disc, rocking so broad moiré bands sweep across it.",
+    "blurb": "Two fine gratings rock inside a disc, sending broad moiré bands across its face.",
     "tags": ["optical", "geometric"],
     "safeZone": "outside the disc, widest on the left",
     "anchor": "pinned band at the pivot, left of the disc's centre",
@@ -29,7 +83,7 @@
   {
     "slug": "orbitals",
     "title": "Orbitals",
-    "blurb": "A tilted ring of hairline arcs, each turning at its own rate, whose overlaps gather into one bright crescent that travels slowly round.",
+    "blurb": "Arcs circle at different speeds. Their crossings gather into a bright crescent that travels around the ring.",
     "tags": ["orb", "kinetic"],
     "hue": 265, "hueB": 330, "saturation": 0,
     "safeZone": "left quarter and top band",
@@ -38,7 +92,7 @@
   {
     "slug": "grain-field",
     "title": "Grain Field",
-    "blurb": "Fine grain gathered into one soft drifting cloud with a long falloff — the quietest piece, and the home-page hero.",
+    "blurb": "A cloud of fine grain drifts through a dark field, leaving a quiet stretch of sky on the left.",
     "tags": ["grain", "hero"],
     "hue": 30, "hueB": 210, "saturation": 0,
     "safeZone": "left ~60%, clear of the hero copy",
@@ -47,7 +101,7 @@
   {
     "slug": "wireframe-lattice",
     "title": "Wireframe Lattice",
-    "blurb": "One finite lattice sheet with crisp edges, floating tilted in space and flexing, its fold catching the light where it turns edge-on.",
+    "blurb": "A floating grid flexes. Light gathers along the fold that turns edge-on.",
     "tags": ["geometric", "3d"],
     "hue": 190, "hueB": 205, "saturation": 0,
     "safeZone": "left quarter and top band",
@@ -56,7 +110,7 @@
   {
     "slug": "longwave",
     "title": "Longwave",
-    "blurb": "A band of hairlines riding one long wave, pinching together at its nodes.",
+    "blurb": "A band of hairlines rides a long wave, pinching together at each node.",
     "tags": ["flow"],
     "safeZone": "upper left, above the band",
     "anchor": "tightest node, just right of centre",
@@ -65,8 +119,8 @@
   {
     "slug": "relay",
     "title": "Relay",
-    "blurb": "A canopy of branching hairlines grown from one root, a pulse climbing to the tips.",
-    "tags": ["network", "organic"],
+    "blurb": "A pulse climbs from a single root through the branches of a growing canopy.",
+    "tags": ["network", "organic", "tree"],
     "hue": 150, "hueB": 50, "saturation": 0,
     "safeZone": "left third",
     "anchor": "root, bottom centre-right"
@@ -74,7 +128,7 @@
   {
     "slug": "infall",
     "title": "Infall",
-    "blurb": "Hairline streamlines spiralling into one small, bright core.",
+    "blurb": "Fine streams spiral inward and meet in a bright core.",
     "tags": ["orb", "flow"],
     "safeZone": "left third",
     "anchor": "core, right of centre",
@@ -83,7 +137,7 @@
   {
     "slug": "mooring",
     "title": "Mooring",
-    "blurb": "One rope of twisted hairlines rising into a single loose loop; the crossing glows.",
+    "blurb": "A rope of twisted hairlines rises into a loose loop. The crossing glows.",
     "tags": ["organic", "flow"],
     "hue": 12, "hueB": 48, "saturation": 0,
     "safeZone": "left third",
@@ -92,7 +146,7 @@
   {
     "slug": "funnel",
     "title": "Funnel",
-    "blurb": "A funnel seen side-on: stacked hairline ellipses narrowing to one bright tip, slowly twisting.",
+    "blurb": "Stacked ellipses slowly twist and narrow to a single bright tip.",
     "tags": ["3d", "geometric"],
     "hue": 290, "hueB": 190, "saturation": 0,
     "safeZone": "left quarter",
@@ -101,8 +155,8 @@
   {
     "slug": "rainfall",
     "title": "Rainfall",
-    "blurb": "Sparse vertical streaks falling at their own speed, gathered in a veil that leaves the left third quiet.",
-    "tags": ["sparse"],
+    "blurb": "Rain falls in a loose veil. The nearest drops carry bright beads of light at their tips.",
+    "tags": ["sparse", "weather"],
     "safeZone": "left third",
     "anchor": "brightest heads, right of centre",
     "hue": 205, "hueB": 195, "saturation": 0
@@ -110,7 +164,7 @@
   {
     "slug": "lacuna",
     "title": "Lacuna",
-    "blurb": "Broken caustic arcs gather around an off-centre calm zone.",
+    "blurb": "Broken arcs of light gather around a still pocket just off centre.",
     "tags": ["optical", "organic", "sparse"],
     "safeZone": "left third",
     "anchor": "outermost arc's densest crossing, right of centre",
@@ -119,7 +173,7 @@
   {
     "slug": "parallax",
     "title": "Parallax",
-    "blurb": "Parallel diagonal lines part around an unseen volume, near strands heavier than the finer distant ones.",
+    "blurb": "A lens pulls parallel strands around a hollow centre. Fine lines slip behind the brighter foreground.",
     "tags": ["depth", "optical"],
     "safeZone": "upper-left corner",
     "anchor": "near lines bending tightest around the invisible volume",
@@ -128,7 +182,7 @@
   {
     "slug": "cipher-bloom",
     "title": "Cipher Bloom",
-    "blurb": "A compressed oblique band of shifting glyph fragments, drawing a small bright core along its own length.",
+    "blurb": "Fragments of changing letters cluster in a slanted band. A bright knot moves through them.",
     "tags": ["glyph", "organic", "sparse"],
     "safeZone": "top-left and bottom-right corners",
     "anchor": "core, drifting along the band's centre",
@@ -137,7 +191,7 @@
   {
     "slug": "driftwork",
     "title": "Driftwork",
-    "blurb": "Tangent-aligned ellipse links follow two crossing currents, brightening by accumulation where they meet.",
+    "blurb": "Two woven currents cross. Follow a loop as it twists from shadow into the bright centre.",
     "tags": ["organic", "depth", "kinetic"],
     "safeZone": "left third",
     "anchor": "crossing, centre of the frame",
@@ -146,7 +200,7 @@
   {
     "slug": "pleat",
     "title": "Pleat",
-    "blurb": "Two folded bands of ivory marks, divided by a clean cut of empty space where they don't touch.",
+    "blurb": "Two folded bands of ivory marks move on either side of a narrow gap.",
     "tags": ["geometric", "organic", "editorial"],
     "safeZone": "top, above the folded bands",
     "anchor": "crease, where the two bands meet",
@@ -155,7 +209,7 @@
   {
     "slug": "globe",
     "title": "Globe",
-    "blurb": "A tilted sphere drawn only in parallel latitude slices, with no meridians, crowding and brightening toward one lit limb.",
+    "blurb": "Parallel lines wrap a tilted globe, closing into a silver edge as the sphere turns.",
     "tags": ["3d", "geometric"],
     "hue": 105, "hueB": 130, "saturation": 0,
     "safeZone": "left third",
@@ -164,7 +218,7 @@
   {
     "slug": "dune",
     "title": "Dune",
-    "blurb": "One wind-cut ridge built from film grain, its face caught by a low raking light and crossed by faint ripples.",
+    "blurb": "Low light grazes the ripples of a wind-cut dune drawn in fine grain.",
     "tags": ["grain", "organic", "depth"],
     "hue": 45, "hueB": 0, "saturation": 0,
     "safeZone": "top band and upper right",
@@ -173,8 +227,8 @@
   {
     "slug": "swell",
     "title": "Swell",
-    "blurb": "A single ocean swell rising on a diagonal, drawn in halftone dots whose size carries the light on its face.",
-    "tags": ["geometric", "optical", "editorial"],
+    "blurb": "A wave rises across a field of halftone dots. The dots grow brighter and larger along the crest.",
+    "tags": ["geometric", "optical", "editorial", "ocean"],
     "hue": 185, "hueB": 250, "saturation": 0,
     "safeZone": "lower left",
     "anchor": "lip, upper right"
@@ -182,7 +236,7 @@
   {
     "slug": "contrail",
     "title": "Contrail",
-    "blurb": "One trail of hairlines, tight and bright at its head, loosening and breaking up as it ages along a long arc back to the frame's edge.",
+    "blurb": "A bright trail arcs across the frame, its strands loosening and breaking apart in the wake.",
     "tags": ["flow", "sparse"],
     "hue": 350, "hueB": 275, "saturation": 0,
     "safeZone": "right third and bottom third",
@@ -191,7 +245,7 @@
   {
     "slug": "bristle",
     "title": "Bristle",
-    "blurb": "One S-shaped brush swipe of hairline bristles, running dry in streaks toward its end.",
+    "blurb": "A brush sweeps through an S curve and runs dry, leaving fine streaks at the tip.",
     "tags": ["organic", "flow"],
     "hue": 228, "hueB": 172, "saturation": 0,
     "safeZone": "top-left third",
@@ -200,7 +254,7 @@
   {
     "slug": "louvre",
     "title": "Louvre",
-    "blurb": "A blind of tilted hairline slats crossed by one slow diagonal beam of light that brightens the band of slats it passes and carries a few drifting motes.",
+    "blurb": "A diagonal beam crosses a blind, catching the slats one by one and lighting the dust between them.",
     "tags": ["geometric", "kinetic", "editorial"],
     "hue": 18, "hueB": 52, "saturation": 0,
     "safeZone": "lower left",
@@ -209,7 +263,7 @@
   {
     "slug": "fracture",
     "title": "Fracture",
-    "blurb": "One long jagged crack across a full-bleed field of faint diagonal hairlines, its two plates breathing apart so the lines misalign and brighten toward the light inside it.",
+    "blurb": "Two plates of fine parallel lines drift apart, exposing light inside a jagged crack.",
     "tags": ["geometric", "optical"],
     "hue": 168, "hueB": 312, "saturation": 0,
     "safeZone": "upper left, above the crack",
@@ -218,7 +272,7 @@
   {
     "slug": "magnetosphere",
     "title": "Magnetosphere",
-    "blurb": "A tiny quiet body whose field is pushed in on the sunward side and drawn out into a long tail of hairlines that pinches and flares where it reconnects, with a solar-wind stream piling into a bow shock ahead of it.",
+    "blurb": "Solar wind presses against a small planet. The field lines stretch into a tail and reconnect in a bright pinch.",
     "tags": ["kinetic", "flow", "celestial"],
     "hue": 175, "hueB": 290, "saturation": 0,
     "safeZone": "top band",
@@ -227,7 +281,7 @@
   {
     "slug": "tidal-bridge",
     "title": "Tidal Bridge",
-    "blurb": "A torn, C-shaped stream of stippled stars arcing between two galaxies off-frame, with knots condensing along it and faint debris feathers peeling away as the stars flow through.",
+    "blurb": "A stream of stars arcs between two distant galaxies. Bright knots form as debris peels away.",
     "tags": ["grain", "flow", "celestial"],
     "hue": 210, "hueB": 340, "saturation": 0,
     "safeZone": "top-left, inside the arc's bow",
@@ -236,7 +290,7 @@
   {
     "slug": "dark-nebula",
     "title": "Dark Nebula",
-    "blurb": "One billowed dust cloud carved out of a stippled starfield as pure negative space, its upper-right face lit by a hidden star in stipple and fine wisps.",
+    "blurb": "A young star illuminates the ragged edge of a dark dust cloud against a field of distant stars.",
     "tags": ["grain", "depth", "celestial"],
     "hue": 28, "hueB": 215, "saturation": 0,
     "safeZone": "the dark body of the cloud, left",
@@ -245,7 +299,7 @@
   {
     "slug": "terminator",
     "title": "Terminator",
-    "blurb": "A cratered planet seen from low orbit in stipple: a shallow horizon across the upper third, lit ground on the left and a ragged day/night line coming down the frame, where crater rims flare and peaks catch light out in the night as the ground turns into dawn.",
+    "blurb": "Dawn crosses a cratered planet. From low orbit, watch the highest rims catch sunlight ahead of the ground.",
     "tags": ["grain", "depth", "celestial"],
     "hue": 44, "hueB": 18, "saturation": 0,
     "safeZone": "the sky above the horizon",
@@ -254,8 +308,8 @@
   {
     "slug": "dust-lane",
     "title": "Dust Lane",
-    "blurb": "A disc galaxy seen almost edge-on in fine stipple, its bright bulge cut by a ragged dark lane of dust that the turning disc carries along.",
-    "tags": ["grain", "depth", "celestial"],
+    "blurb": "A dark seam of dust cuts across the bright centre of a rotating galaxy seen almost edge-on.",
+    "tags": ["grain", "depth", "celestial", "stars"],
     "hue": 330, "hueB": 215, "saturation": 0,
     "safeZone": "the bottom third, and the top band above the bulge",
     "anchor": "the bulge, just above and right of centre, behind the lane"
@@ -263,8 +317,8 @@
   {
     "slug": "beacons",
     "title": "Beacons",
-    "blurb": "One drawn mountain range at night in stipple and hairlines, where fires catch from summit to summit so the light walks along the chain and wraps round, each new fire lighting the ribs of its own rock.",
-    "tags": ["grain", "depth", "kinetic", "landscape"],
+    "blurb": "Fires catch from summit to summit. Each flame briefly reveals the ridges of its mountain.",
+    "tags": ["grain", "depth", "kinetic", "landscape", "mountains"],
     "hue": 38, "hueB": 8, "saturation": 0,
     "safeZone": "the sky above the range, top quarter; the bottom fifth",
     "anchor": "the newest fire, just right of centre, stepping right along the chain"
@@ -272,8 +326,8 @@
   {
     "slug": "high-pass",
     "title": "High Pass",
-    "blurb": "A jagged peak in cross-section with the wind from the left, driving drift up its snowy face and tearing a plume of spindrift off the crest that sags into the lee and frays downwind in clumps.",
-    "tags": ["grain", "flow", "landscape"],
+    "blurb": "Wind drives snow up a steep mountain face and tears a plume from the crest.",
+    "tags": ["grain", "flow", "landscape", "mountains", "snow"],
     "hue": 258, "hueB": 192, "saturation": 0,
     "safeZone": "the sky over the windward slope, upper left",
     "anchor": "the crest, right of centre, where the plume tears off"
@@ -281,7 +335,7 @@
   {
     "slug": "old-road",
     "title": "Old Road",
-    "blurb": "A pale track winding toward the viewer over dark moonlit moorland in fine stipple, dropping out of sight behind each rise and coming back in fragments toward the horizon on a slow walk up the road.",
+    "blurb": "A pale road winds across moonlit moorland. The track disappears behind each rise and returns in the distance.",
     "tags": ["grain", "depth", "kinetic", "landscape"],
     "hue": 196, "hueB": 250, "saturation": 0,
     "safeZone": "the sky above the horizon, the top 40%",
@@ -290,7 +344,7 @@
   {
     "slug": "signal-sphere",
     "title": "Signal Sphere",
-    "blurb": "A very large night planet filling the bottom-right corner in stipple: its city lights and links draw themselves along the edge that rolls into view and keep growing denser, under a shimmering airglow limb and a deep-space sky of stars, nebulae and galaxies.",
+    "blurb": "City lights spread across the night side of a planet. A web of connections grows under the glowing horizon.",
     "tags": ["grain", "depth", "celestial", "network"],
     "hue": 36, "hueB": 214, "saturation": 0,
     "safeZone": "the open sky, upper left",
@@ -299,12 +353,8 @@
   {
     "slug": "borrowed-velocity",
     "title": "Borrowed Velocity",
-    "blurb": "A bank of spacecraft trajectories sweeps past the night side of a planet. Light travels inward along the tracks and breaks out through the bend on the far limb.",
-    "tags": [
-      "celestial",
-      "kinetic",
-      "lines"
-    ],
+    "blurb": "Spacecraft swing past the night side of a planet. Each bright trace accelerates around the crescent.",
+    "tags": ["celestial", "kinetic", "lines", "orbit"],
     "hue": 207,
     "hueB": 27,
     "saturation": 0,
@@ -315,11 +365,7 @@
     "slug": "rift-survey",
     "title": "Rift Survey",
     "blurb": "A moving scan descends a fractured canyon wall, crosses a narrow floor and climbs the far rim.",
-    "tags": [
-      "celestial",
-      "kinetic",
-      "lines"
-    ],
+    "tags": ["celestial", "kinetic", "lines", "terrain"],
     "hue": 208,
     "hueB": 36,
     "saturation": 0,
@@ -329,12 +375,8 @@
   {
     "slug": "docking-approach",
     "title": "Docking Approach",
-    "blurb": "A vessel approaches an illuminated berth through a succession of open station trusses.",
-    "tags": [
-      "celestial",
-      "kinetic",
-      "lines"
-    ],
+    "blurb": "Open trusses pass overhead as rows of lights guide a ship towards the pressure door.",
+    "tags": ["celestial", "kinetic", "lines", "spacecraft", "station"],
     "hue": 208,
     "hueB": 36,
     "saturation": 0,

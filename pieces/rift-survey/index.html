@@ -31,7 +31,6 @@
   const PIECE_ID = 'rift-survey';
   const canvas = document.querySelector('#canvas');
   const ctx = canvas.getContext('2d');
-  const still = matchMedia('(prefers-reduced-motion: reduce)');
   const PRESETS = {
     whisper: { scale: 0.76, density: 0.62, opacity: 0.74, scan: 0.18 },
     ink: { scale: 1.26, density: 1.15, stroke: 1.24, angle: 347, scan: 0.75 },
@@ -40,16 +39,11 @@
     dense: { density: 1.72, scale: 1.39, angle: 7, stroke: 0.88, scan: 0.84 },
   };
   const baked = window.__LF_BAKED_VALUES__;
-  let redraw = 0;
   const panel = baked ? null : createControlPanel({
     pieceId: PIECE_ID, presets: PRESETS,
     defaults: { hue: 208, hueB: 36, saturation: 0, colorMode: 'gradient', colorA: '#2288ff', colorB: '#ffa431' },
     extraControls: [{ name: 'scan', label: 'Scan', type: 'range', min: 0, max: 1, step: 0.01, default: 0.47 }],
-    onChange: () => {
-      if (!still.matches) return;
-      cancelAnimationFrame(redraw);
-      redraw = requestAnimationFrame(() => drawFrame(0, panel.values));
-    },
+    onChange() {},
   });
   const values = baked || panel.values;
   let paths = [];
@@ -113,17 +107,17 @@
       v.colorMode,v.colorA,v.colorB,v.hue,v.hueB,v.saturation].join('|');
     if (key !== groundKey) {
       sections = [];
-      const count = Math.round(39 + v.density * 41);
+      const count = Math.round(28 + v.density * 36);
       for (let i = 0; i <= count; i++) {
         const u = i / count * 2 - 1;
 
         const edge = 1 - Math.abs(u)**6;
         const bend = 0.18*Math.sin(3.8*u) + 0.067*Math.sin(9.7*u);
-        const segments = [[-0.92,bend-0.34,0.17],[bend-0.34,bend-0.09,0.52],
-          [bend-0.09,bend+0.09,0.09],[bend+0.09,bend+0.51,0.19],[bend+0.51,0.90,0.12]];
+        const segments = [[-0.92,bend-0.34,0.3],[bend-0.34,bend-0.09,0.86],
+          [bend-0.09,bend+0.09,0.09],[bend+0.09,bend+0.51,0.34],[bend+0.51,0.90,0.25]];
         for (const [a,b,light] of segments) {
           const points = Array.from({length: 13}, (_, j) => section(u, a+(b-a)*j/12));
-          line(points, edge*light*(0.73+0.27*Math.cos(18*u)), i/count, 0.79);
+          line(points, edge*light*(0.79+0.21*Math.cos(18*u)), i/count, 0.79);
           sections.push({u, points, edge, tone: i/count, floor: light === 0.09});
         }
       }
@@ -137,7 +131,7 @@
             const center=0.18*Math.sin(3.8*u)+0.067*Math.sin(9.7*u);
             return section(u,center-0.105-terrace*0.027+0.008*Math.sin(u*22+terrace));
           });
-          line(points,0.21,0.64,0.72);
+          line(points,0.42,0.64,0.88);
         }
       }
       // Discontinuous longitudinal traces pick out the fractured lips and
@@ -150,7 +144,7 @@
             const u=a+0.35*n/26;
             return section(u,offset+0.18*Math.sin(3.8*u)+0.067*Math.sin(9.7*u));
           });
-          line(points, k===0 || k===5 ? 0.74 : 0.17, run/4, 0.78);
+          line(points, k===0 || k===5 ? 0.99 : 0.28, run/4, 0.78);
         }
       }
       ground.width = w;
@@ -171,8 +165,8 @@
     if (Math.abs(scanner) < 0.99) {
       const profile=Array.from({length:87},(_,j)=>section(scanner,-0.89+1.78*j/86));
       const power=1-Math.abs(scanner)**8;
-      line(profile,0.23*power,0.77,4.1);
-      line(profile,0.96*power,0.82,1.65);
+      line(profile,0.32*power,0.77,4.1);
+      line(profile,0.96*power,0.82,2.11);
     }
 
   }
@@ -183,14 +177,9 @@
     canvas.height = innerHeight;
     drawFrame(0, values);
   }
-  function syncMotion() {
-    if (still.matches) { loop.stop(); drawFrame(0, values); }
-    else loop.start();
-  }
   window.addEventListener('resize', resize);
-  still.addEventListener('change', syncMotion);
   resize();
-  syncMotion();
+  loop.start();
   document.getElementById('btn-png-2x')?.addEventListener('click', () => exportPng(canvas, { multiplier: 2 }));
   document.getElementById('btn-png-4x')?.addEventListener('click', () => exportPng(canvas, { multiplier: 4 }));
   document.getElementById('btn-svg')?.addEventListener('click', () => exportSvg(paths, { width: canvas.width, height: canvas.height }));

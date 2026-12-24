@@ -8,6 +8,17 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Added
 
+- **Field studies** adds six compositions in three new collections. Deep Sea
+  pairs Lantern Bell and Manta Crossing. Architecture pairs Tidal Arcade and
+  Spiral Court. Botanicals pairs Seed Clock and Night Bloom. Each includes
+  five presets, two subject controls, vector geometry and high-resolution
+  PNG rendering.
+- The gallery has a playable feature, search, shareable collection filters
+  and a saved list on this device. The editor adds pause, a focused view
+  and a touch-friendly export menu. Reduced motion starts on a still.
+- `npm run test-gallery` checks gallery navigation, clipboard output, saved
+  state, editor controls, mobile layout and paused rendering.
+
 - **A live product home page and a specimen-grid gallery** (pre-v2 Chunks
   8, 14 and 15). Two working home directions were built with live pieces;
   `home/quiet-drift/` became the product home and gained a switchable hero
@@ -139,6 +150,14 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Changed
 
+- Refined the silhouettes, depth and highlights of thirteen earlier pieces.
+  The [comparison sheets](docs/reviews/2026-12-23-field-studies/README.md)
+  show the changes at card size.
+- Borrowed Velocity now times the passing probes by swept area, so they
+  accelerate through the bend and leave longer trails near the planet.
+- Each collection opens on its first curated piece. Hover and keyboard
+  previews share a single renderer slot with the featured animation.
+
 - **The pre-v2 refinement passes** (Chunks 11 and 17) gave the original
   `tether` (now `mooring`) a convergent cable fan, depth hierarchy and an
   anchor glow; shaped `rainfall` into a drifting, coherent veil while
@@ -205,6 +224,12 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   resets to that piece's defaults.
 
 ### Fixed
+
+- Copy embed now links to the standalone download. Preset swatches drive
+  actual hues, and Rainfall SVGs include the selected angle.
+- Paused edits preserve Flow Field trails and update Signal Sphere. The
+  gallery shows the poster while Signal Sphere builds its first frame.
+- WebP-only gallery builds retain preset metadata.
 
 - The gallery no longer paints empty grid cells as solid grey blocks.
   Collections whose count doesn't fill their last row (Currents and

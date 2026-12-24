@@ -1,0 +1,161 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>linefield — manta crossing</title>
+<style>
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #0a0a0d; }
+  canvas { display: block; width: 100vw; height: 100vh; }
+  .lf-export-row { position: fixed; top: 12px; right: 12px; display: flex; gap: 6px; z-index: 9999; }
+  .lf-export-row button { background: #222; color: #eee; border: 1px solid #444; border-radius: 4px;
+    padding: 4px 8px; font: 11px -apple-system, sans-serif; cursor: pointer; }
+</style>
+</head>
+<body>
+<canvas id="canvas" aria-label="A manta banks into a current. Waves run out to the tips of its wings while its long tail trails behind."></canvas>
+<div class="lf-export-row" data-lf-panel>
+  <button id="btn-baked">Baked HTML</button>
+  <button id="btn-source">Source</button>
+  <button id="btn-png-2x">PNG 2x</button>
+  <button id="btn-png-4x">PNG 4x</button>
+  <button id="btn-svg">SVG</button>
+  <button id="btn-prompt">Copy AI Prompt</button>
+</div>
+<script type="module">
+  import { createLinework } from '../../shared/linework.js';
+
+  // Read the stroke of an entire wing in the way each rib turns into light.
+  // Text-safe zone: upper left. Anchor: paired white shoulders behind the eyes.
+  const { sin, cos, PI, exp } = Math;
+  const seed = n => { const r = 831.25 * sin(n * 374.5 + 48); return r - Math.floor(r); };
+  const bell = t => exp(-t * t);
+
+  createLinework({
+    pieceId: 'manta-crossing', period: 24, span: 1290,
+    defaults: { hue: 212, hueB: 156, saturation: 0, colorMode: 'gradient', colorA: '#4d9cff', colorB: '#6bffc3' },
+    extraControls: [
+      { name: 'bank', label: 'Bank', type: 'range', min: -1, max: 1, step: 0.01, default: 0.21 },
+      { name: 'flex', label: 'Wing flex', type: 'range', min: 0, max: 1, step: 0.01, default: 0.58 },
+    ],
+    presets: {
+      whisper: { scale: 0.67, opacity: 0.81, speed: 0.6, density: 0.54, bank: 0.4 },
+      ink: { angle: 26, scale: 1.28, stroke: 1.24, flex: 0.28, bank: -0.1 },
+      neon: { colorMode: 'gradient', saturation: 0.92, glow: 1.35, colorA: '#3d68fe', colorB: '#6affdc', bank: 0.28 },
+      drift: { speed: 0.44, motion: 1.25, angle: 358, bank: -0.68, flex: 0.84 },
+      dense: { density: 1.75, stroke: 0.86, scale: 1.07, bank: 0.5, angle: 351 },
+    },
+    draw({ v, time, line, dot, curve, aspect }) {
+      const stroke = 3 * time - 2.08;
+      const turn = (aspect < 0.93 ? -1.01 : -0.45) + 0.12 * v.motion * sin(time);
+      const roll = v.bank * 0.66 + 0.13 * v.motion * sin(2 * time + 0.8);
+      const pitch = 0.76 + 0.09 * v.motion * cos(time + 0.4);
+      const x0 = 30 * v.motion * cos(time + 0.75);
+      const y0 = -36 + 16 * v.motion * sin(stroke + 2.2);
+      function project(x, y, z = 0) {
+        const u = x * cos(roll) - z * sin(roll);
+        const d = x * sin(roll) + z * cos(roll);
+        const w = y * cos(pitch) - d * sin(pitch);
+        const k = 2350 / (2350 - y * sin(pitch) - d * cos(pitch));
+        return [x0 + k * (cos(turn) * u - sin(turn) * w), y0 + k * (sin(turn) * u + cos(turn) * w)];
+      }
+
+      // Plankton slides aft. The fade at each boundary hides the wrap.
+      for (let i = 0; i < 230 * v.density; i++) {
+        const x = (seed(i + 25) - 0.5) * 1490;
+        const t = (seed(i) + time / (2 * PI)) % 1;
+        const p = project(x, (t - 0.5) * 1570, -180 + 110 * seed(i + 3));
+        dot(...p, 0.6 + 1.1 * seed(i + 4) ** 3, (0.33 + 0.51 * seed(i + 63)) * sin(t * PI), 0.2);
+      }
+
+      // Integrate angle along the leading spar to preserve its length on
+      // a downstroke. The trailing membrane follows with a second delay.
+      const spar = [[0, 0]];
+      const segments = 100;
+      for (let i = 1; i <= segments; i++) {
+        const u = i / segments;
+        const angle = u ** 1.2 * (0.43 + v.flex * 0.57)
+          + v.motion * v.flex * 1.5 * Math.min(1, u * 1.86) * sin(stroke - 2.9 * u);
+        const [x, z] = spar[i - 1];
+        spar.push([x + 606 * cos(angle) / segments, z + 606 * sin(angle) / segments]);
+      }
+      function skin(side, u, t) {
+        const i = Math.min(segments - 1, Math.floor(u * segments));
+        const f = u * segments - i;
+        const x = spar[i][0] + f * (spar[i + 1][0] - spar[i][0]);
+        const z = spar[i][1] + f * (spar[i + 1][1] - spar[i][1]);
+        const head = -255 + 322 * u ** 1.35 + 30 * bell((u - 0.26) * 9);
+        const chord = (1 - u) ** 0.93 * (332 + 164 * bell(4.5 * u) - 47 * sin(PI * u));
+        const camber = (31 + 49 * bell(6 * u)) * sin(PI * t ** 0.78) * (1 - u);
+        const flex = v.motion * v.flex * 66 * sin(PI * u) * t * cos(stroke - 3 * u - t);
+        return project(side * x, head + t * chord, z + camber - flex);
+      }
+
+      // A narrow whip tapers through a reversing S, with a low dorsal fin
+      // and two pelvic fins where the tail joins the central ridge.
+      function tail(t, f) {
+        return project(87 * t * sin(6 * t - 2 * time) + 78 * t * t + f * (1 - t) ** 2 * 8,
+          200 + t * 375, 4 + 27 * t * cos(2 * time - 7 * t));
+      }
+      for (const f of [-1, -0.5, 0, 0.5, 1]) {
+        for (let i = 0; i < 12; i++) {
+          curve(7, t => tail((i + t) / 12, f), 0.68 - 0.042 * i, 0.25 - 0.02 * i, 0.95 - i * 0.04);
+        }
+      }
+      for (const side of [-1, 1]) {
+        for (let i = 0; i < 12; i++) {
+          curve(20, t => project(side * (15 + t * (55 - i * 2)), 199 + (61 - 3 * i) * sin(PI * t) - 53 * t, -9), 0.41, 0.22);
+        }
+        const point = (u, t) => skin(side, u, t);
+        // A field of curved cross sections reads the pressure on the fin.
+        const ribs = Math.ceil(114 * v.density);
+        for (let i = 0; i < ribs; i++) {
+          const u = i / ribs;
+          const light = 0.5 + 0.5 * cos(8 * u - stroke - side * roll);
+          const alpha = 0.22 + 0.46 * light ** 2 + 0.15 * u ** 4;
+          curve(22, t => point(u + 0.073 * sin(PI * u) * t, t), alpha, 0.19 + u * 0.76, 0.91);
+        }
+        const contours = Math.ceil(37 * v.density);
+        for (let i = 0; i <= contours; i++) {
+          const t = (1 - cos(PI * i / contours)) * 0.5;
+          const edge = i === 0 || i === contours;
+          curve(82, u => point(u, t), edge ? 1 : 0.2 + 0.57 * (1 - t) ** 8 + 0.16 * t ** 8,
+            0.92 - 0.84 * t, edge ? 1.8 : 0.83);
+        }
+
+        // Pale shoulder markings fork away from the spine. Small flecks
+        // follow the skin, so spotting never slides across a turning fin.
+        const patch = Math.round(18 * v.density);
+        for (let i = 0; i < patch; i++) {
+          const f = i / patch;
+          curve(24, t => point(0.076 + 0.47 * t, 0.057 + (0.42 + 0.24 * f) * (1 - t ** 0.58) ** 2
+            + 0.16 * sin(PI * t) * f), 0.69 * (1 - 0.7 * f), 0.72, 1.16);
+        }
+        for (let i = 0; i < 300 * v.density; i++) {
+          const u = seed(i + 84 + side) ** 1.55 * 0.84;
+          const t = 0.1 + seed(i * 3) * 0.88;
+          dot(...point(u, t), 0.59 + 1.34 * seed(i) ** 3, 0.24 + 0.72 * seed(i + 7), 0.48 + 0.5 * u);
+        }
+        // Cephalic lobes curl up towards the mouth, either side of each eye.
+        for (let j = 0; j <= 16; j++) {
+          const f = j / 8 - 1;
+          curve(26, t => project(side * (71 + 13 * sin(t * 4.29) + (27 - 16 * t) * f),
+            -207 - (114 + 7 * cos(f * PI) - 8 * f) * t, 18 + 13 * sin(t * 5 + f * 1.8) + 8 * t * sin(stroke)),
+          0.36 + 0.43 * f ** 4, 0.68, 1.23);
+        }
+        curve(22, t => point(0.11 * t, 0.054 - 0.031 * t), 0.89, 0.71, 1.41);
+        for (let j = 0; j < 5; j++) {
+          curve(36, t => point(0.006 * j * sin(PI * t), 0.24 + 0.72 * t), 0.21, 0.53, 0.93);
+        }
+        const eye = point(0.17, 0.043);
+        dot(...eye, 6.4, 0.22, 0.97);
+        dot(...eye, 3.3, 1, 0.97);
+      }
+      for (let i = 0; i < 12; i++) {
+        curve(16, t => project(0, 147 + t * 87, 32 + (64 - i * 4) * sin(t * PI) ** 2 - 30 * t), 0.52, 0.62);
+      }
+    },
+  });
+</script>
+</body>
+</html>

@@ -36,11 +36,9 @@
   const ctx = canvas.getContext('2d');
   const background = document.createElement('canvas');
   const backgroundCtx = background.getContext('2d');
-  const still = matchMedia('(prefers-reduced-motion: reduce)');
   const PERIOD = 18;
   const SAMPLES = 88;
   const TAU = Math.PI * 2;
-  let redraw = 0;
   const PRESETS = {
     whisper: { scale: 0.82, density: 0.48, opacity: 0.58, stroke: 0.8, deflection: 0.43 },
     ink: { scale: 1.20, density: 1.18, opacity: 1, stroke: 1.15, deflection: 0.75, phase: 0.5 },
@@ -53,15 +51,11 @@
   const panel = baked ? null : createControlPanel({
     pieceId: PIECE_ID,
     presets: PRESETS,
-    defaults: { hue: 207, hueB: 27, saturation: 0, colorMode: 'gradient', colorA: '#008cff', colorB: '#ff7300', scale: 1.17, density: 0.78 },
+    defaults: { hue: 207, hueB: 27, saturation: 0, colorMode: 'gradient', colorA: '#008cff', colorB: '#ff7300', scale: 1.17, density: 0.67 },
     extraControls: [
       { name: 'deflection', label: 'Deflection', type: 'range', min: 0, max: 1, step: 0.01, default: 0.65, category: 'form' },
     ],
-    onChange: (_name, _value, values) => {
-      if (!still.matches) return;
-      cancelAnimationFrame(redraw);
-      redraw = requestAnimationFrame(() => drawFrame(0, values));
-    },
+    onChange() {},
   });
   const values = baked || panel.values;
   let paths = [];
@@ -69,6 +63,7 @@
   let passingProbes = [];
   let frameMatrix;
   let cachedLook = '';
+  let overscan = 0;
   const probeRoutes = [];
   let seed = 20261207;
   function random() {
@@ -99,8 +94,12 @@
   function drawNavigationSheet(v) {
     const ctx = backgroundCtx;
     const { width: w, height: h } = canvas;
-    background.width = w;
-    background.height = h;
+    // Banking the sheet reveals a strip along the frame edges unless
+    // the tracks are drawn beyond the viewport before the turn.
+    overscan = Math.ceil(0.05 * Math.max(w, h)) + 2;
+    background.width = w + 2 * overscan;
+    background.height = h + 2 * overscan;
+    ctx.translate(overscan, overscan);
     const size = Math.min(w, h);
     const unit = size * 0.261 * (0.56 + 0.44 * v.scale);
     const spin = (v.angle - 31) * Math.PI / 180;
@@ -113,7 +112,7 @@
 
     ctx.globalCompositeOperation = 'source-over';
     ctx.fillStyle = ground(v);
-    ctx.fillRect(0, 0, w, h);
+    ctx.fillRect(-overscan, -overscan, background.width, background.height);
     paths = [];
     starsInFrame = [];
     probeRoutes.length = 0;
@@ -156,9 +155,9 @@
         rim.push(project(radius * Math.cos(angle), radius * Math.sin(angle)));
       }
       const wash = ctx.createLinearGradient(...rim[0], ...rim[rim.length - 1]);
-      const brightness = k < 2 ? 0.96 : (0.015 + 0.57 * (1 - depth) ** 2) * (0.75 + 0.25 * Math.cos(k));
+      const brightness = k < 2 ? 0.96 : (0.025 + 0.78 * (1 - depth) ** 1.55) * (0.75 + 0.25 * Math.cos(k));
       wash.addColorStop(0, ink(0.2, 0));
-      wash.addColorStop(0.28, ink(0.33, brightness * 0.55));
+      wash.addColorStop(0.28, ink(0.33, brightness * 0.72));
       wash.addColorStop(0.57, ink(0.6, brightness));
       wash.addColorStop(1, ink(0.8, 0));
       ctx.strokeStyle = wash;
@@ -169,7 +168,7 @@
 
     // Each route has an open hyperbolic orbit. The skew and short-period
     // changes in spacing separate the tracks into small banks.
-    const count = Math.max(9, Math.round(84 * v.density));
+    const count = Math.max(9, Math.round(56 * v.density));
     for (let i = count - 1; i >= 0; i--) {
       const f = i / (count - 1);
       const gap = f ** 1.23 + Math.sin(f * TAU * 3) * 0.021;
@@ -179,10 +178,17 @@
       const inbound = limit - 0.26 - 0.096 * f;
       const outbound = limit - 0.19 - 0.12 * (1 - f);
       const points = [];
+      // Sweep equal areas in equal time along the unprojected conic.
+      // Sampled angles are equally spaced, so the time per interval is
+      // proportional to r². Cache it only for tracks that carry a probe.
+      const times = i % 6 === 0 ? new Float64Array(SAMPLES + 1) : null;
+      let previousR2 = 0;
       for (let j = 0; j <= SAMPLES; j++) {
         const t = j / SAMPLES;
         const theta = -inbound + (inbound + outbound) * t;
         const r = periapsis * (1 + eccentricity) / (1 + eccentricity * Math.cos(theta));
+        if (times && j > 0) times[j] = times[j - 1] + (previousR2 + r * r) / 2;
+        previousR2 = r * r;
         const x = r * Math.cos(theta);
         const bend = Math.sin(theta * 1.85 + f * 6) * 0.022 * Math.sin(t * Math.PI);
         const departure = Math.max(0, t - 0.55) ** 2 * (f - 0.24) * (2.4 + v.deflection);
@@ -193,11 +199,11 @@
       const [bx, by] = points[SAMPLES];
       const route = ctx.createLinearGradient(ax, ay, bx, by);
       const lane = i % 9 === 0;
-      const weight = 0.029 + 0.56 * (1 - f) ** 2.8 + (lane ? 0.21 * (1 - 0.6 * f) : 0);
+      const weight = 0.034 + 0.83 * (1 - f) ** 2.36 + (lane ? 0.35 * (1 - 0.6 * f) : 0);
       route.addColorStop(0, ink(f * 0.45, 0.015));
-      route.addColorStop(0.26, ink(f * 0.62, weight * 0.71));
+      route.addColorStop(0.26, ink(f * 0.62, weight * 0.84));
       route.addColorStop(0.47, ink(0.21 + f * 0.73, weight));
-      route.addColorStop(0.77, ink(0.56 + f * 0.44, weight * 0.67));
+      route.addColorStop(0.77, ink(0.56 + f * 0.44, weight * 0.81));
       route.addColorStop(1, ink(0.76 + f * 0.24, 0.018));
       ctx.strokeStyle = route;
       ctx.lineWidth = lineWidth;
@@ -216,9 +222,18 @@
         strokePath(ctx, arc);
       }
 
-      if (i % 6 === 0) probeRoutes.push({ index: i, f, points });
+      if (times) probeRoutes.push({ index: i, f, points, times });
     }
     ctx.globalCompositeOperation = 'source-over';
+  }
+
+  function routePosition(points, times, fraction) {
+    const t = fraction * times[SAMPLES];
+    let i = 0;
+    while (i < SAMPLES - 1 && times[i + 1] < t) i++;
+    const k = (t - times[i]) / (times[i + 1] - times[i]);
+    const position = points[i].map((x, d) => x + k * (points[i + 1][d] - x));
+    return { i, position };
   }
 
   function drawFrame(elapsed, v) {
@@ -240,26 +255,23 @@
     ctx.rotate(Math.sin(TAU * phase) * 0.037 * v.motion);
     ctx.translate(-cx, -cy);
     frameMatrix = ctx.getTransform();
-    ctx.drawImage(background, 0, 0);
+    ctx.drawImage(background, -overscan, -overscan);
     ctx.globalCompositeOperation = v.invert ? 'source-over' : 'lighter';
     passingProbes = [];
-    for (const { index, f, points } of probeRoutes) {
+    for (const { index, f, points, times } of probeRoutes) {
       // Move a handful of probes through the common bend. A trail fades
       // before it wraps, so entry and exit never flash on a loop boundary.
       const travel = wrap(phase + f * 0.38 + Math.sin(index * 12.72) * 0.10);
-      const time = travel ** 0.76;
-      const sample = Math.min(SAMPLES - 0.001, time * SAMPLES);
-      const head = Math.floor(sample);
-      const k = sample - head;
-      const tip = points[head].map((v, axis) => v + k * (points[head + 1][axis] - v));
-      const tail = Math.max(0, head - 8 - Math.round(f * 5));
+      const { i: head, position: tip } = routePosition(points, times, travel);
+      // A constant time exposure lengthens at closest approach.
+      const { i: tail, position: start } = routePosition(points, times, Math.max(0, travel - 0.048));
       const strength = (Math.sin(travel * Math.PI) ** 0.65) * (0.93 - 0.28 * f);
-      const tracer = ctx.createLinearGradient(...points[tail], ...tip);
+      const tracer = ctx.createLinearGradient(...start, ...tip);
       tracer.addColorStop(0, ink(f, 0));
       tracer.addColorStop(1, ink(f * 0.55 + 0.25, strength));
-      const tailPoints = [...points.slice(tail, head + 1), tip];
+      const tailPoints = [start, ...points.slice(tail + 1, head + 1), tip];
       if (v.glow > 0) {
-        ctx.strokeStyle = ink(f, strength * 0.12 * v.glow);
+        ctx.strokeStyle = ink(f, strength * 0.16 * v.glow);
         ctx.lineWidth = lineWidth + 2.3 * v.glow;
         strokePath(ctx, tailPoints);
       }
@@ -268,7 +280,7 @@
       strokePath(ctx, tailPoints);
       ctx.fillStyle = ink(f, strength);
       const [x, y] = tip;
-      const r = lineWidth * (1.6 + 1.2 * (1 - f));
+      const r = lineWidth * (1.79 + 1.49 * (1 - f));
       ctx.beginPath();
       ctx.arc(x, y, r, 0, TAU);
       ctx.fill();
@@ -282,18 +294,10 @@
   function resize() {
     canvas.width = window.innerWidth;
     canvas.height = window.innerHeight;
-    if (still.matches) drawFrame(0, values);
-  }
-  function syncMotion() {
-    if (still.matches) {
-      loop.stop();
-      drawFrame(0, values);
-    } else loop.start();
   }
   window.addEventListener('resize', resize);
-  still.addEventListener('change', syncMotion);
   resize();
-  syncMotion();
+  loop.start();
 
   document.getElementById('btn-png-2x')?.addEventListener('click', () => exportPng(canvas, { multiplier: 2 }));
   document.getElementById('btn-png-4x')?.addEventListener('click', () => exportPng(canvas, { multiplier: 4 }));
