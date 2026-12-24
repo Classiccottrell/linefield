@@ -33,6 +33,9 @@ jobs:
       - name: Test the page current contract
         run: npm run test-current
 
+      - name: Check Parallax geometry and SVG exports
+        run: npm run test-drawings
+
       # The house look (docs/house-look.md): default saturation and ink
       # coverage, measured from the committed thumbs/. No browser, so it
       # runs early. Like the baked-export gate, it judges what's committed:
@@ -46,22 +49,12 @@ jobs:
       - name: Verify preset mechanism
         run: node tools/test-presets.mjs relay
 
-      # Bakes each piece live (clicks its real "Baked HTML" button,
-      # exercising today's shared/export.js) and validates that output. This
-      # proves the bake PROCESS works against current source; it says
-      # nothing about what's committed in downloads/ — that's the next step.
-      - name: Test fresh bake (live bake process)
-        run: npm run test-bake-fresh
+      # The new download should render and carry the same animation code
+      # and defaults that the gallery offers for download.
+      - name: Verify fresh bakes against published scripts
+        run: npm run test-bake-fresh -- --check-committed
 
-      # Every committed downloads/*.html loaded over file://, from a
-      # directory with no shared/ sibling — the promise a baked export
-      # makes. Proves the committed BYTES still render standalone: catches
-      # a hand-edit, a truncated file, or output left over from a since-
-      # fixed broken bake. It is blind to a live regression in the bake
-      # process itself until someone next runs `npm run build` — that's
-      # what the step above is for. Neither step catches a piece that was
-      # visually tuned and never rebuilt (see CONTRIBUTING.md, "CI will not
-      # catch a forgotten rebuild") — there is no automated check for that.
+      # Also exercise the complete committed HTML offline.
       - name: Test baked exports (committed artifact)
         run: npm run test-baked
 

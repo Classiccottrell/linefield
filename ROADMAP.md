@@ -26,7 +26,7 @@ work it describes. Work goes one named chunk at a time (see
 
 **Follow one drawing through the product.** The featured preview and the cards share one live animation. Filter, search and save pieces, then open an editor, pause a frame or hide the controls. Collection links preserve the gallery context. Each new drawing exposes two subject controls and five tuned presets. The new drawing helper redraws paths at the requested PNG resolution, preserves stroke widths and opacity in SVG and uses normal alpha compositing so overlapping sheets of tissue and linework keep their detail. The gallery supplies the authored default. A baked export from the editor carries the visitor’s settings.
 
-**Release checks.** Review the committed thumbnails together and run the full gates below. `npm run test-gallery` exercises navigation, saved pieces, the embed destination, touch controls, reduced motion and the new PNG and SVG downloads. Review the two formats separately. SVG carries geometry, while PNG keeps the canvas effects. Phone checks use emulated viewports. Sustained frame rate on physical devices and final art direction remain human review items.
+**Release checks.** Review the committed thumbnails together and run the full gates below. `npm run test-drawings` checks Parallax at zero and full lens depth and verifies SVG stroke widths, opacity, dots, polygons and text. `npm run test-gallery` exercises navigation, saved pieces, the embed destination, touch controls, reduced motion and the new PNG and SVG downloads. The release checks also compare the published metadata and standalone scripts against current source. Review the two formats separately. SVG carries geometry, while PNG keeps the canvas effects. Phone checks use emulated viewports. Sustained frame rate on physical devices and final art direction remain human review items.
 
 ---
 
@@ -127,7 +127,8 @@ having.
   change summary, and an explicit list of anything unresolved. A finished
   chunk does not expand into the next one.
 - **Run the gates before calling a piece done:**
-  `node tools/build.mjs --verify-only`, `npm run test-bake-fresh`,
+  `node tools/build.mjs --verify-only`, `npm run test-drawings`,
+  `npm run test-bake-fresh -- --check-committed`,
   `npm run test-baked`, `npm run test-source`, `npm run test-gallery`,
   `npm run test-interactions`,
   `npm run audit-controls`. Regenerate `thumbs/` and `downloads/` with

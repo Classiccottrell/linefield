@@ -88,43 +88,34 @@ seeded-RNG/manually-stepped-clock approach as `audit-controls.mjs`), so an
 unrelated `npm run build` is a byte-identical no-op — only pieces you
 actually touched will show a diff in `thumbs/`.
 
-**CI will not catch a forgotten rebuild.** CI (`.github/workflows/checks.yml`)
-runs, in order: `npm run verify` (manifest vs. pieces vs. README
-agreement), `npm run test-current` (the shared page current),
-`npm run collection-check` (house-look saturation and ink,
-from the committed thumbnails), `node tools/test-presets.mjs relay` (preset mechanism on one
-piece, preset value/enum data on every piece — see "Presets" below),
-`npm run test-bake-fresh` (bakes every piece live — the real `bakeHtml()`
-in `shared/export.js`, against today's source — and validates that
-output), `npm run test-baked` (every *committed* `downloads/*.html`
-renders standalone over `file://`), `npm run test-source` (Source buttons
-download exact unbaked piece files), `npm run test-gallery` (preview, search,
-saved list, mobile controls and reduced motion), `npm run test-interactions` (Wake,
-orbit, animation, and baked-artifact browser QA), and `npm run audit-controls` (every control has a
-visible effect; run LAST, deliberately — it's the slowest, broadest check
-and the one most likely to fail mid-rollout of a new control, and a slow
-broad gate must never stand in front of fast specific ones and hide their
-results). `node tools/preset-sheet.mjs`, `node tools/browser-matrix.mjs`
-and `npm run collection-metrics` are
-curation tools with no pass/fail gate and do not run in CI at all — read
-their output yourself. Neither bake
-check catches a forgotten rebuild, and saying so is
-not a contradiction of the heading above — it's the point. `test-bake-fresh`
-proves the bake *process* works against current source and says nothing
-about what's actually committed; `test-baked` proves the committed *bytes*
-still render standalone (catching a hand-edit, a truncated file, or output
-left over from a since-fixed broken bake) and is blind to a live process
-regression until someone next runs `npm run build`. A piece whose values
-were tuned but never rebuilt renders fine either way — nonzero variance, no
-errors — so both gates pass trivially on a stale download. CI deliberately
-does not run `npm run build` itself to refresh committed files, because the
-gallery, thumbnails and downloads are committed and GitHub Pages serves them
-directly — rebuilding in CI would rewrite those committed artifacts on
-every run and undo the determinism work above. This is an accepted gap, not
-an oversight: if you tune a piece and forget to re-run `npm run build`, the
-committed thumbnail and baked download for that piece go stale, every gate
-above still passes, and CI stays green. There is no automated check for
-this — re-running the build after any visual change is on you.
+### Release checks
+
+GitHub Pages serves the committed files. After a visual change, run
+`npm run build` and review the thumbnails, stills and downloads together.
+CI checks the following in order.
+
+| Command | What it checks |
+| --- | --- |
+| `npm run verify` | The manifest agrees with the pieces and README. |
+| `npm run test-current` | The shared page current matches Forma’s contract. |
+| `npm run test-drawings` | Parallax speed and lens geometry work. SVGs preserve strokes, dots, polygons and text. |
+| `npm run collection-check` | The committed thumbnails meet the ink and saturation limits. |
+| `node tools/test-presets.mjs relay` | Preset interaction works on Relay and preset values are valid across the collection. |
+| `npm run test-bake-fresh -- --check-committed` | A fresh export of each piece renders offline. Its animation code and default settings match the committed download. |
+| `npm run test-baked` | Each complete HTML file in `downloads/` renders over `file://`. |
+| `npm run test-source` | The Source button returns the original unbaked piece. |
+| `npm run test-gallery` | The published metadata agrees with the manifest. Collection links, saved pieces, previews, mobile exports and reduced motion work. |
+| `npm run test-interactions` | The animation, Wake and orbit controls respond. |
+| `npm run audit-controls` | Each control changes the rendered pixels. This takes longest, so it runs last. |
+
+During development you can run `npm run test-bake-fresh -- my-slug`
+before regenerating downloads. The optional `--check-committed` comparison
+uses the embedded script because the initial canvas size varies with the
+window. It cannot certify that a thumbnail or still shows the current
+drawing. Review the artwork after each build.
+
+`node tools/preset-sheet.mjs`, `node tools/browser-matrix.mjs` and
+`npm run collection-metrics` provide additional review material outside CI.
 
 ## Serving the project
 

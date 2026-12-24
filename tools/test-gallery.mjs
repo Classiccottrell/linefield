@@ -34,8 +34,15 @@ async function gallery() {
   const cards = page.locator('.card:not([hidden])');
   assert.equal(await cards.count(), pieces.length);
   assert.equal(await page.locator('.chip').count(), collections.length + 1);
-  const metadata = await page.evaluate(() => PIECES.map(p => [p.slug, p.presets?.length]));
-  assert.deepEqual(metadata, pieces.map(p => [p.slug, 5]), 'Gallery lost its preset metadata');
+  const index = await page.evaluate(() => ({ pieces: PIECES, groups: COLLECTIONS }));
+  assert.deepEqual(index.groups, collections, 'Rebuild the gallery after changing collections');
+  for (const [i, { presets, collection, ...metadata }] of index.pieces.entries()) {
+    const slug = metadata.slug;
+    assert.deepEqual(metadata, pieces[i], slug + ' has stale gallery metadata. Run npm run build.');
+    assert.equal(collection, collections.find(c => c.slugs.includes(slug))?.id, slug + ' has the wrong collection');
+    assert.deepEqual([...presets].sort(), ['dense', 'drift', 'ink', 'neon', 'whisper'], slug + ' lost its preset metadata');
+  }
+  assert.equal(index.pieces.length, pieces.length);
   await page.waitForSelector('#screen iframe.loaded');
   const lead = page.locator('#open');
   const initial = await lead.getAttribute('href');

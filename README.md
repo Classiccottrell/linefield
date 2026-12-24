@@ -282,9 +282,10 @@ npm run build            # NOT run in CI — verify, then regenerate thumbs/ and
 # with no pass/fail gate — read their output yourself, nothing exits nonzero.
 npm run verify          # check pieces.json / pieces/ / README agree; no generation
 npm run test-current    # shared page current contract with Forma
+npm run test-drawings   # Parallax motion, lens geometry and SVG export formats
 npm run collection-check # house look: default sat ≤ 0.06, ink 0.03–0.15 (heroes ≤ 0.035), from committed thumbs/
 node tools/test-presets.mjs <slug>   # preset mechanism (one piece) + value/enum gate (all pieces, regardless of <slug>)
-npm run test-bake-fresh  # bakes every piece live, rather than reading committed downloads/
+npm run test-bake-fresh -- --check-committed  # fresh exports render offline and match published scripts and defaults
 npm run test-baked       # every downloads/*.html renders standalone, no shared/ present
 npm run test-source      # Source buttons download exact unbaked piece files
 npm run test-gallery     # gallery, editor, filters, navigation and paused rendering

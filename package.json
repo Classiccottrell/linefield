@@ -12,6 +12,7 @@
     "collection-check": "node tools/collection-metrics.mjs --check",
     "test-baked": "node tools/test-baked.mjs",
     "test-bake-fresh": "node tools/test-bake-fresh.mjs",
+    "test-drawings": "node tools/test-parallax.mjs && node tools/test-svg-circles.mjs && node tools/test-svg-polygons.mjs && node tools/test-svg-text.mjs",
     "test-gallery": "node tools/test-gallery.mjs",
     "test-source": "node tools/test-source.mjs",
     "test-interactions": "node tools/test-interactions.mjs",

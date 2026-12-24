@@ -77,10 +77,10 @@
   ol.steps li strong{color:var(--ink)}
 
   ol.gates{list-style:none;margin:0 0 16px;padding:0;display:grid;gap:10px;counter-reset:gate}
-  ol.gates li{display:grid;grid-template-columns:22px 1fr;gap:12px;counter-increment:gate}
-  ol.gates li::before{content:counter(gate);color:var(--brand);font-weight:700;font-size:13px}
-  ol.gates li code{display:block;margin-bottom:2px}
-  ol.gates li span{color:var(--muted);font-size:13px}
+  ol.gates li{display:grid;grid-template-columns:22px minmax(0,1fr);column-gap:12px;counter-increment:gate}
+  ol.gates li::before{grid-row:1 / 3;content:counter(gate);color:var(--brand);font-weight:700;font-size:13px}
+  ol.gates li>code{justify-self:start;margin-bottom:2px}
+  ol.gates li span{grid-column:2;color:var(--muted);font-size:13px}
 
   ul.control-list{display:flex;flex-wrap:wrap;gap:8px;list-style:none;margin:0 0 16px;padding:0}
   ul.control-list li{
@@ -126,7 +126,7 @@
     .toc{padding:16px 0 24px}
     .toc a{font-size:11px;padding:10px;letter-spacing:0}
     .doc-section{padding:30px 0}
-    ol.steps li,ol.gates li{grid-template-columns:16px minmax(0,1fr);gap:7px}
+    ol.steps li,ol.gates li{grid-template-columns:16px minmax(0,1fr);column-gap:7px}
     .snip{padding:12px}
     html{scroll-padding-top:100px}
   }
@@ -250,32 +250,28 @@
   <h3>CI gates, in order (.github/workflows/checks.yml)</h3>
   <ol class="gates">
     <li><code>npm run verify</code><span>manifest vs. pieces vs. README agreement</span></li>
-    <li><code>node tools/test-presets.mjs relay</code><span>preset mechanism on one piece; preset value/enum data on all pieces</span></li>
-    <li><code>npm run test-bake-fresh</code><span>bakes every piece live against today's source and validates the output</span></li>
+    <li><code>npm run test-current</code><span>the shared page current matches Forma’s contract</span></li>
+    <li><code>npm run test-drawings</code><span>Parallax movement, lens depth and SVG export formats</span></li>
+    <li><code>npm run collection-check</code><span>thumbnail saturation and ink coverage</span></li>
+    <li><code>node tools/test-presets.mjs relay</code><span>preset interactions on Relay and valid settings across the collection</span></li>
+    <li><code>npm run test-bake-fresh -- --check-committed</code><span>fresh exports render offline and their scripts and defaults match the committed files</span></li>
     <li><code>npm run test-baked</code><span>every committed <code>downloads/*.html</code> renders standalone over <code>file://</code></span></li>
     <li><code>npm run test-source</code><span>Source buttons download exact unbaked piece files</span></li>
-    <li><code>npm run test-gallery</code><span>gallery and editor navigation, saved pieces, mobile layout and reduced motion</span></li>
+    <li><code>npm run test-gallery</code><span>gallery metadata, navigation, saved pieces, mobile exports and reduced motion</span></li>
     <li><code>npm run test-interactions</code><span>Wake, orbit, animation, and baked-artifact browser QA</span></li>
-    <li><code>npm run audit-controls</code><span>every control has a visible effect; run last on purpose, it's the slowest and broadest, so it can never hide a faster/narrower gate's failure behind itself</span></li>
+    <li><code>npm run audit-controls</code><span>every control changes the image. This check runs last so faster checks can report sooner.</span></li>
   </ol>
   <p><code>node tools/preset-sheet.mjs</code>, <code>node tools/browser-matrix.mjs</code>
     and <code>npm run collection-metrics</code> are curation tools with no
     pass/fail gate and don't run in CI at all &mdash; read their output
     yourself.</p>
   <div class="callout">
-    <span class="label">Accepted gap: neither bake check catches a forgotten rebuild</span>
-    <p><code>test-bake-fresh</code> proves the bake process works against
-      current source and says nothing about what's actually committed.
-      <code>test-baked</code> proves the committed bytes still render
-      standalone and is blind to a live process regression until someone
-      next runs <code>npm run build</code>. A piece whose values were
-      tuned but never rebuilt renders fine either way, so both gates pass
-      trivially on a stale download.</p>
-    <p>CI deliberately does not run <code>npm run build</code> itself,
-      since the gallery, thumbnails and downloads are committed and
-      GitHub Pages serves them directly &mdash; rebuilding in CI would
-      rewrite those committed artifacts on every run. Re-running the build
-      after any visual change is on you.</p>
+    <span class="label">Review each rebuild</span>
+    <p>GitHub Pages serves the committed files. The fresh export check
+      compares animation code and default settings. The gallery check
+      compares titles, descriptions, tags and collection membership.
+      Run <code>npm run build</code> after tuning a drawing and visually
+      check its thumbnail and square still before publishing.</p>
   </div>
 </section>
 

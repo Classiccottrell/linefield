@@ -1,33 +1,12 @@
-// tools/test-bake-fresh.mjs — the bake PROCESS must produce a working file,
-// not just the committed downloads/*.html.
+// Exercise the real Baked HTML button and open the result offline. A
+// previously built file can keep rendering even if a new shared dependency
+// breaks the bake process. The cursor-modes import once failed this way.
 //
-// tools/test-baked.mjs validates the committed BYTES on disk: real and
-// worth keeping, because it catches a hand-edit, a truncated file, or
-// output left over from a since-fixed broken bake. It does NOT catch a
-// piece that was visually tuned and never rebuilt — that piece's stale
-// download still renders fine (nonzero variance, no errors); there is no
-// automated check for that (see CONTRIBUTING.md, "CI will not catch a
-// forgotten rebuild"). What test-baked.mjs is actually blind to is a
-// regression in shared/export.js's bake PROCESS itself, until someone
-// happens to run `npm run build` again. That gap is exactly how the
-// CURSOR_MODES temporal-dead-zone bug shipped past every gate: the BFS ->
-// dependency-order fix landed in the same commits as controls.js importing
-// cursor-modes.js, downloads/ was never regenerated, and test-baked.mjs kept
-// validating pre-cursor-modes files that didn't contain the broken code path
-// at all.
+// CI also compares the current animation and default values with the script
+// in downloads/. Checking the script ignores screen-specific canvas sizes.
+// test-baked.mjs separately opens the complete committed HTML offline.
 //
-// This drives the REAL, live bake path per piece — click the actual
-// "Baked HTML" button, which calls the actual bakeHtml() in shared/export.js
-// against the piece's actual current source — captures the download, and
-// loads THAT file over file://, exactly like test-baked.mjs does for the
-// committed copy. Proves the PROCESS works against today's source; says
-// nothing about what's actually committed in downloads/ (a hand-edit there
-// would pass this check and only test-baked.mjs would catch it). Run both
-// in CI: this one is blind to what's committed; test-baked.mjs is blind to
-// a live process regression. NEITHER catches a forgotten rebuild after a
-// visual tuning change — that remains manual, on the author.
-//
-// Run: node tools/test-bake-fresh.mjs [slug]
+// Run: node tools/test-bake-fresh.mjs [slug] [--check-committed]
 import { chromium } from 'playwright';
 import { createServer } from 'node:http';
 import { readFileSync, existsSync, statSync, readdirSync, mkdtempSync, rmSync } from 'node:fs';
@@ -52,10 +31,18 @@ function serveRepo(port) {
   return new Promise((r) => server.listen(port, () => r(server)));
 }
 
-const slugs = process.argv[2]
-  ? [process.argv[2]]
+const checkCommitted = process.argv.includes('--check-committed');
+const requested = process.argv.slice(2).find(arg => arg !== '--check-committed');
+const slugs = requested
+  ? [requested]
   : readdirSync(join(ROOT, 'pieces'), { withFileTypes: true })
       .filter((d) => d.isDirectory() && d.name !== '_template').map((d) => d.name).sort();
+
+function animationScript(file) {
+  if (!existsSync(file)) return null;
+  const html = readFileSync(file, 'utf8').replace(/\r\n/g, '\n');
+  return html.match(/<script>window\.__LF_BAKED_VALUES__ = [\s\S]*?<\/script>/)?.[0];
+}
 
 const server = await serveRepo(PORT);
 const browser = await chromium.launch();
@@ -109,6 +96,14 @@ try {
       continue;
     }
 
+    if (checkCommitted) {
+      const fresh = animationScript(bakedPath);
+      const published = animationScript(join(ROOT, 'downloads', slug + '.html'));
+      if (!fresh || fresh !== published) {
+        failures.push(slug + ': downloads/' + slug + '.html has different code or defaults. Run npm run build.');
+      }
+    }
+
     // Load the freshly-baked file exactly like test-baked.mjs loads the
     // committed one: over file://, no server, from a directory with no
     // shared/ sibling — the promise a baked export makes.
@@ -154,3 +149,4 @@ if (failures.length) {
   process.exit(1);
 }
 console.log(`\nall ${slugs.length} pieces bake fresh and render standalone`);
+if (checkCommitted) console.log('Committed scripts and defaults match.');
