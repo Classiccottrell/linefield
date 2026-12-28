@@ -5,6 +5,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import vm from 'node:vm';
 import { hslToRgb, paletteHsl } from '../shared/color.js';
+import { frameOffset } from '../shared/framing.js';
 
 let currentPath = [], strokes = [];
 const ctx = {
@@ -24,7 +25,7 @@ const ctx = {
   },
 };
 const canvas = { getContext: () => ctx };
-const sandbox = { hslToRgb, paletteHsl,
+const sandbox = { hslToRgb, paletteHsl, frameOffset,
   window: { innerWidth: 1280, innerHeight: 800, addEventListener() {} },
   document: { getElementById: id => id === 'canvas' ? canvas : null },
   createControlPanel: ({ defaults, extraControls = [] }) => ({ values: {

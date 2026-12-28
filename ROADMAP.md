@@ -12,6 +12,41 @@ work it describes. Work goes one named chunk at a time (see
 
 ---
 
+## Moving scenery · 2026-12-28
+
+**[Review the artwork and placement examples](docs/reviews/2026-12-28-moving-scenery/README.md).**
+Scenery brings the library to 45 compositions in 11 collections. The three
+new drawings suggest a landscape through line spacing, reflected light and
+occlusion. The six earlier studies remain available in their collections.
+
+| Composition | What to try | Loop at Speed 1 |
+| --- | --- | --- |
+| Folded Distance | Widen the valley and watch one slope disappear behind the next. | 32 s |
+| Veil Current | Increase Fold depth until the ribbon doubles back on itself. | 26 s |
+| Salt Meridian | Lower the disc and stretch its reflection with Surface drift. | 28 s |
+
+**Frame the drawing.** Drag the featured artwork, or choose Move on a
+touchscreen. The gallery position is temporary. Open editor carries it
+into the piece. Download HTML includes the position. Switching the feature
+leaves previous editor settings alone.
+
+Every editor supports dragging, precise Position X and Y controls and
+arrow keys. Center restores the original position while keeping the rest
+of the composition. Presets preserve placement. Globe, Funnel and
+Wireframe Lattice start in Orbit and offer a separate Move mode. The two
+buffered skies show the previous frame during a drag and calculate newly
+exposed detail on release.
+
+**Check the result.** `npm run test-position` compares the overlapping
+pixels of each paused drawing before and during a drag. It exercises the
+featured drawing, gallery isolation, Orbit, keyboard access, touch and
+saved settings. A placed Salt Meridian is checked against its SVG, 2× PNG
+and offline HTML. Review the [full collection](docs/reviews/2026-12-28-moving-scenery/catalogue.png)
+at card size and check the [three new loops](docs/reviews/2026-12-28-moving-scenery/cycles.png)
+in motion before merging.
+
+---
+
 ## Field studies · 2026-12-24
 
 **Review the drawings.** [Six new compositions and thirteen before/after pairs](docs/reviews/2026-12-23-field-studies/README.md) compare the new work with the gallery at `220b3fd`. The library grows from 36 to 42 pieces and from seven to ten collections. Each new collection pairs two distinct kinds of movement. [Headline examples](docs/reviews/2026-12-23-field-studies/README.md#using-the-drawings-behind-a-headline) show the recommended text positions on wide and narrow screens. Spiral Court uses the lower left to avoid the approach of the outer railing.
@@ -132,7 +167,7 @@ having.
   `node tools/build.mjs --verify-only`, `npm run test-drawings`,
   `npm run test-bake-fresh -- --check-committed`,
   `npm run test-baked`, `npm run test-source`, `npm run test-gallery`,
-  `npm run test-interactions`,
+  `npm run test-position`, `npm run test-interactions`,
   `npm run audit-controls`. Regenerate `thumbs/` and `downloads/` with
   `npm run build`; never hand-edit generated output.
 - **Judge the collection, not the piece.** Judge it at the shipping viewport,
@@ -556,7 +591,7 @@ review) before merge, not after.
 Every row is **generated**, not hand-recorded. Run `npm run collection-metrics`
 and paste its output here verbatim; it prints this exact table, already
 sorted by ink. Rebuild thumbnails (`npm run build`) first, because it
-measures the committed PNGs. Refreshed 2026-12-24 for Field studies.
+measures the committed PNGs. Refreshed 2026-12-28 for Moving scenery.
 
 **Hue is no longer a useful column, and that's success, not a gap.** Every
 piece now reports hue 240 — that's not a real colour, it's the ground's own
@@ -580,6 +615,7 @@ Ink, not hue, is now the axis that tells pieces apart.
 | 240 | 0.06 | 0.00 | 0.095 | `manta-crossing` |
 | 240 | 0.08 | 0.00 | 0.097 | `magnetosphere` |
 | 240 | 0.07 | 0.00 | 0.098 | `orbitals` |
+| 240 | 0.09 | 0.00 | 0.099 | `salt-meridian` |
 | 240 | 0.12 | 0.00 | 0.101 | `louvre` |
 | 240 | 0.05 | 0.00 | 0.101 | `old-road` |
 | 240 | 0.06 | 0.00 | 0.102 | `lacuna` |
@@ -602,9 +638,11 @@ Ink, not hue, is now the axis that tells pieces apart.
 | 240 | 0.03 | 0.00 | 0.138 | `dust-lane` |
 | 240 | 0.11 | 0.00 | 0.140 | `globe` |
 | 240 | 0.08 | 0.00 | 0.141 | `driftwork` |
+| 240 | 0.11 | 0.00 | 0.141 | `folded-distance` |
 | 240 | 0.08 | 0.00 | 0.141 | `moire` |
 | 240 | 0.11 | 0.00 | 0.142 | `dark-nebula` |
 | 240 | 0.05 | 0.00 | 0.142 | `terminator` |
+| 240 | 0.12 | 0.00 | 0.144 | `veil-current` |
 | 240 | 0.07 | 0.00 | 0.144 | `tidal-arcade` |
 | 240 | 0.07 | 0.00 | 0.146 | `lantern-bell` |
 

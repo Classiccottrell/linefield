@@ -29,6 +29,7 @@
 
 <script type="module">
   import { createControlPanel } from '../../shared/controls.js';
+  import { frameOffset } from '../../shared/framing.js';
   import { createLoop } from '../../shared/anim.js';
   import { hslToRgb, paletteHsl } from '../../shared/color.js';
   import { createCamera } from '../../shared/project.js';
@@ -233,13 +234,14 @@
     const lineWidth = 0.5 + values.stroke * 0.4;
     const baseAlpha = values.opacity * (values.invert ? 0.55 : 1);
 
+    const placement = frameOffset(values, W, H);
+    const cx = placement.dx + W / 2 + 0.06 * S, cy = placement.dy + H / 2;
     camera.set({
       tilt: (values.rotX * Math.PI) / 180,
       yaw: (values.rotY * Math.PI) / 180,
       roll: (values.angle * Math.PI) / 180,
       // Nudged right of centre so the mouth stays clear of the left third.
-      cx: W / 2 + 0.06 * S,
-      cy: H / 2,
+      cx, cy,
     });
 
     // Axis centre at depth u (0 = mouth, 1 = tip): the fixed lean plus a
@@ -259,8 +261,8 @@
       const m0 = camera.project(...axisAt(0));
       const k = body.presence;
       camera.set({
-        cx: W / 2 + 0.06 * S + (body.x - m0.x) * k,
-        cy: H / 2 + (body.y + body.r * 0.7 - m0.y) * k,
+        cx: cx + (body.x - m0.x) * k,
+        cy: cy + (body.y + body.r * 0.7 - m0.y) * k,
       });
       const m = camera.project(...axisAt(0));
       const tp = camera.project(...axisAt(1));

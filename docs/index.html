@@ -152,9 +152,9 @@
   <p class="lede">Choose a drawing, tune its movement and take a single HTML
     file with you. Open any of these studies to try the editor.</p>
   <div class="examples">
-    <a href="../pieces/lantern-bell/"><img width="640" height="400" src="../thumbs/lantern-bell.webp" alt="" />Lantern Bell</a>
-    <a href="../pieces/tidal-arcade/"><img width="640" height="400" src="../thumbs/tidal-arcade.webp" alt="" />Tidal Arcade</a>
-    <a href="../pieces/night-bloom/"><img width="640" height="400" src="../thumbs/night-bloom.webp" alt="" />Night Bloom</a>
+    <a href="../pieces/folded-distance/"><img width="640" height="400" src="../thumbs/folded-distance.webp" alt="" />Folded Distance</a>
+    <a href="../pieces/veil-current/"><img width="640" height="400" src="../thumbs/veil-current.webp" alt="" />Veil Current</a>
+    <a href="../pieces/salt-meridian/"><img width="640" height="400" src="../thumbs/salt-meridian.webp" alt="" />Salt Meridian</a>
   </div>
 </header>
 
@@ -173,10 +173,18 @@
     <strong>/</strong> to search. Select the heart to keep a piece in Saved
     on this device. Arrows beside the featured drawing let you compare
     pieces in the collection.</p>
-  <p>Start with <a href="../pieces/lantern-bell/?preset=neon">Lantern Bell in Neon</a>.
-    Increase Contraction for a deeper pulse, then move Undertow to see
-    the tentacles bend. Open Color to adjust the two hues. Reset to defaults
-    restores the original drawing.</p>
+  <p>Drag the large featured drawing to try a position. On touch screens,
+    tap <strong>Move</strong> first, then <strong>Done</strong> to return to scrolling.
+    Choose <strong>Open editor</strong> or <strong>Download HTML</strong> to keep
+    this placement. Switching pieces clears the temporary preview.</p>
+  <p>Try <a href="../pieces/folded-distance/">Folded Distance</a>. Drag the
+    peaks to leave room for a headline. Adjust Relief and Valley width, then
+    try Neon. Your framing stays put. <strong>Center</strong> undoes just the
+    move. <strong>Reset to defaults</strong> restores the entire drawing.</p>
+  <p>The same gesture works with a finger. For finer adjustments use Position X
+    and Y under Visual, or focus the canvas and use the arrow keys.
+    Hold <strong>Shift</strong> to take larger steps. <strong>Home</strong>
+    recenters the drawing. <strong>Esc</strong> cancels a drag.</p>
   <p>Press <strong>Space</strong> on the canvas to pause, <strong>H</strong>
     to hide controls and <strong>Esc</strong> to show them again. With
     reduced motion enabled, the drawing starts paused. On a phone, tap the
@@ -187,7 +195,7 @@
   <h2>Use a piece on your site</h2>
   <ol class="steps">
     <li><div><strong>Download an animation.</strong> Choose Download HTML
-      in the gallery for the original settings. To keep your edits, choose
+      on a grid card for the original settings. To keep your edits, choose
       Baked HTML in the editor. Both files run offline and include all the
       code the animation needs.</div></li>
     <li><div><strong>Embed a hosted file.</strong> The gallery’s Copy embed
@@ -215,7 +223,7 @@
   <div class="snip">
 <pre>&lt;script&gt;
   window.__LF_BAKED_VALUES__ = {
-    scale: 1, speed: 0.6, stroke: 1, opacity: 1,
+    scale: 1, offsetX: 12, offsetY: -5, speed: 0.6, stroke: 1, opacity: 1,
     saturation: 0.5, colorMode: 'gradient', hue: 210, hueB: 260,
     colorA: '#3399ff', colorB: '#aa00ff',
     glow: 0, angle: 0, motion: 1, phase: 0,
@@ -235,23 +243,27 @@
   <h2>Presets</h2>
   <p>Whisper reduces the ink, Ink makes the lines bolder, Neon brings in
     colour, Drift slows the movement and Dense adds detail. Each preset starts
-    from the piece’s defaults. Select a preset in the editor or link directly
+    from the piece’s defaults and keeps your position. Select a preset in the editor or link directly
     to one, as in <a href="../pieces/longwave/?preset=ink">Longwave in Ink</a>.</p>
 </section>
 
 <section class="doc-section" id="controls">
   <h2>The shared control contract</h2>
-  <p>All pieces share fourteen controls. Each drawing also has its own settings.</p>
+  <p>All pieces share sixteen controls. Each drawing also has its own settings.</p>
   <ul class="control-list">
-    <li>scale</li><li>speed</li><li>stroke</li><li>opacity</li>
+    <li>scale</li><li>offsetX</li><li>offsetY</li><li>speed</li><li>stroke</li><li>opacity</li>
     <li>saturation</li><li>colorMode</li><li>colorA</li><li>colorB</li>
     <li>glow</li><li>angle</li><li>motion</li><li>phase</li>
     <li>invert</li><li>density</li>
   </ul>
   <p>Solid draws with Color A. Gradient blends Color A and Color B.
     Saturation controls the strength of both colours. Density changes the
-    number of marks. Drag the canvas in Wireframe Lattice, Funnel or Globe
-    to turn the camera, or use Pitch and Yaw under Interactions.</p>
+    number of marks. The two offsets move the drawing by a percentage of the
+    width or height, up to half the frame in each direction. A positive value
+    moves right or down. Baked HTML keeps that proportion as the window changes.</p>
+  <p>Wireframe Lattice, Funnel and Globe open in <strong>Orbit</strong>.
+    Choose <strong>Move</strong> to reposition them. Use Pitch and Yaw under
+    Interactions for precise rotation.</p>
   <p>Full mechanics &mdash; the exact palette helper, defaults, presets,
     piece-specific controls, and the density convention for a piece's own
     element count &mdash; are on the <a href="contributing/">Contributing

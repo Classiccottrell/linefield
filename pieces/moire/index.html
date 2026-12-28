@@ -38,6 +38,7 @@
 
 <script type="module">
   import { createControlPanel } from '../../shared/controls.js';
+  import { frameOffset } from '../../shared/framing.js';
   import { createLoop } from '../../shared/anim.js';
   import { hslToRgb, paletteHsl } from '../../shared/color.js';
   import { exportPng, exportSvg, bakeHtml, exportSource, describeForAI } from '../../shared/export.js';
@@ -136,7 +137,8 @@
     paths = [];
     const W = canvas.width, H = canvas.height;
     const R = Math.min(W, H) * 0.26 * (0.5 + 0.5 * values.scale);
-    const cx = W * 0.6, cy = H * 0.5;
+    const placement = frameOffset(values, W, H);
+    const cx = placement.dx + W * 0.6, cy = placement.dy + H * 0.5;
     const lines = Math.max(6, Math.round(BASE_LINES * values.density));
     const period = (2 * R) / lines;
     const pivotX = cx - R * 0.3, pivotY = cy + R * 0.16;

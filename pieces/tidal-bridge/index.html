@@ -60,6 +60,7 @@
 
 <script type="module">
   import { createControlPanel } from '../../shared/controls.js';
+  import { frameOffset } from '../../shared/framing.js';
   import { createLoop } from '../../shared/anim.js';
   import { hslToRgb, paletteHsl } from '../../shared/color.js';
   import { exportPng, exportSvg, bakeHtml, exportSource, describeForAI } from '../../shared/export.js';
@@ -439,7 +440,8 @@
     const zs = 0.4 + 0.6 * values.scale;
     const z = fit * zs;
     const th = values.angle * Math.PI / 180, ca = Math.cos(th), sa = Math.sin(th);
-    const cx = W / 2, cy = H / 2, dcx = DW / 2, dcy = DH / 2;
+    const placement = frameOffset(values, W, H);
+    const cx = placement.dx + W / 2, cy = placement.dy + H / 2, dcx = DW / 2, dcy = DH / 2;
     for (let i = 0; i < N; i++) {
       const dx = b.X[i] - dcx, dy = b.Y[i] - dcy;
       SX[i] = cx + z * (ca * dx - sa * dy);

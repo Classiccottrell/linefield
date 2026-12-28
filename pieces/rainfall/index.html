@@ -38,6 +38,7 @@
 
 <script type="module">
   import { createControlPanel } from '../../shared/controls.js';
+  import { frameOffset } from '../../shared/framing.js';
   import { createLoop } from '../../shared/anim.js';
   import { hslToRgb, paletteHsl } from '../../shared/color.js';
   import { simplex2 } from '../../shared/noise.js';
@@ -196,7 +197,8 @@
     const veilT = elapsed * (0.3 + 0.7 * values.motion);
 
     ctx.save();
-    ctx.translate(W / 2, H / 2);
+    const placement = frameOffset(values, W, H);
+    ctx.translate(W / 2 + placement.dx, H / 2 + placement.dy);
     ctx.rotate(theta);
     ctx.translate(-W / 2, -H / 2);
     const { a, b, c, d, e, f } = ctx.getTransform();

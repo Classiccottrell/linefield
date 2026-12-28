@@ -1,0 +1,153 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>linefield — folded distance</title>
+<style>
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #0a0a0d; }
+  canvas { display: block; width: 100vw; height: 100vh; }
+  .lf-export-row { position: fixed; top: 12px; right: 12px; display: flex; gap: 6px; z-index: 9999; }
+  .lf-export-row button { background: #222; color: #eee; border: 1px solid #444; border-radius: 4px;
+    padding: 4px 8px; font: 11px -apple-system, sans-serif; cursor: pointer; }
+</style>
+</head>
+<body>
+<canvas id="canvas" aria-label="Layers of fine contours lift out of a dark valley. As one crest rises, the lines behind it disappear."></canvas>
+<div class="lf-export-row" data-lf-panel>
+  <button id="btn-baked">Baked HTML</button>
+  <button id="btn-source">Source</button>
+  <button id="btn-png-2x">PNG 2x</button>
+  <button id="btn-png-4x">PNG 4x</button>
+  <button id="btn-svg">SVG</button>
+  <button id="btn-prompt">Copy AI Prompt</button>
+</div>
+<script type="module">
+  import { createLinework } from '../../shared/linework.js';
+
+  // Layers of fine contours lift out of a dark valley. As one crest rises, the lines behind it disappear.
+  // Text-safe zone: upper left. Anchor: the crest above the right slope.
+  const { sin, cos, exp, PI } = Math;
+  const bell = x => exp(-x * x);
+  const seed = i => {
+    const a = sin(i * 91.71 + 79.34) * 17261.58;
+    return a - Math.floor(a);
+  };
+
+  createLinework({
+    pieceId: 'folded-distance', period: 32, span: 670,
+    defaults: { hue: 191, hueB: 273, saturation: 0, colorMode: 'gradient', colorA: '#3edcff', colorB: '#ac67ff' },
+    extraControls: [
+      { name: 'relief', label: 'Relief', type: 'range', min: 0, max: 1, step: 0.01, default: 0.62 },
+      { name: 'pass', label: 'Valley width', type: 'range', min: 0, max: 1, step: 0.01, default: 0.42 },
+    ],
+    presets: {
+      whisper: { density: 0.52, stroke: 0.79, opacity: 0.75, speed: 0.59, relief: 0.27, pass: 0.7 },
+      ink: { scale: 1.19, stroke: 1.46, relief: 0.83, pass: 0.18, phase: 0.38 },
+      neon: { saturation: 0.91, glow: 1.18, density: 1.22, relief: 0.71, pass: 0.55 },
+      drift: { scale: 0.88, motion: 1.7, speed: 0.46, pass: 0.87, relief: 0.56, angle: 353 },
+      dense: { scale: 1.32, density: 1.77, stroke: 0.76, phase: 1.4, pass: 0.29, relief: 0.38 },
+    },
+    draw({ v, line, dot, time, aspect }) {
+      // Orthographic cross sections, near edge first. Store the upper
+      // silhouette in each column so the next fold can disappear behind it.
+      const N = 384;
+      const rows = Math.round(73 * v.density);
+      const skyline = new Float32Array(N + 1).fill(Infinity);
+      const lift = 0.36 + v.relief;
+      const wind = v.motion * sin(time);
+      const tide = v.motion * cos(time);
+      const spread = 200 * (v.pass - 0.4);
+      // Keep the pass and both sides of the main crest in a portrait crop.
+      // Narrow the ridges horizontally without shrinking the vertical relief.
+      const portrait = Math.max(0, Math.min(1, (1 - aspect) * 2));
+      const fields = [];
+      for (let i = 0; i <= N; i++) {
+        const x = (i / N - 0.5) * 2150;
+        const a = x / 155, b = x / 92;
+        const drift = 31 * wind * sin(a + 0.5) + 24 * tide * cos(b);
+        const u = x + drift;
+        const warp = 0.037 * sin(b + 0.34 * tide) + 0.018 * sin(1.93 * b - 0.22 * wind);
+        const edge = 1 / (1 + (x / 825) ** 8);
+        fields.push({
+          x: x * (1 - 0.36 * portrait) - 32 * portrait, a, b, edge, warp,
+          front: 0.188 + x * 0.00014 + warp * 0.6,
+          west: 0.35 - x * 0.00023 + warp * 0.82,
+          east: 0.58 + x * 0.00018 - warp,
+          far: 0.83 + 0.067 * cos(a + 0.21 * wind),
+          left: (210 * bell((u + 365 + spread) / 270) + 96 * bell((u + 560) / 132)),
+          right: (283 * bell((u - 235 - spread) / 246) + 90 * bell((u - 495) / 193)),
+          near: 155 * bell((u - 455) / 395) + 78 * bell((u + 537) / 285),
+          back: 34 + 93 * bell((u + 79) / 304) + 52 * cos(1.9 * a),
+        });
+      }
+      for (let j = 0; j <= rows; j++) {
+        const z = j / rows;
+        const base = 342 - z * 364;
+        const swell = 0.5 + 0.5 * cos(11.6 * z - time);
+        const pulse = 0.5 + 0.5 * sin(23 * z + time * 2);
+        const fade = Math.min(1, z * 6, (1 - z) * 8);
+        const shine = 0.21 + 0.48 * swell + 0.29 * pulse ** 5;
+        const mist = 1 - 0.49 * z;
+        let path = [];
+        function flush() {
+          if (path.length < 2) { path = []; return; }
+          const x = path[path.length >> 1][0];
+          const side = 0.14 + 1.27 * bell((x - 64) / 497);
+          line(path, fade * shine * mist * side, 1 - z, 0.87);
+          path = [];
+        }
+        for (let i = 0; i <= N; i++) {
+          const f = fields[i];
+          const h =
+              f.near * bell((z - f.front + 0.042 * wind) / 0.119)
+            + f.left * bell((z - f.west + 0.049 * tide) / 0.138)
+            + f.right * bell((z - f.east - 0.057 * wind) / 0.161)
+            + f.back * bell((z - f.far) / 0.102);
+          const striation = 1 + 0.056 * sin(f.a * 4 + 21 * z + tide)
+            + 0.032 * cos(f.b * 5 - 18 * z + 0.8 * wind);
+          const y = base - f.edge * (h * striation * lift + 21 * sin(f.a + z * 10 - tide));
+          if (y > skyline[i]) {
+            if (path.length) flush();
+            continue;
+          }
+          skyline[i] = y;
+          path.push([f.x, y]);
+          if (path.length === 17) {
+            const end = path[16];
+            flush();
+            path.push(end);
+          }
+        }
+        if (path.length) flush();
+      }
+      // Sunward slopes catch a narrow edge. The further strokes lift
+      // into the air as the light moves across the pass.
+      for (let i = 1; i < N; i++) {
+        const a = fields[i - 1], b = fields[i];
+        const y0 = skyline[i - 1], y1 = skyline[i];
+        const light = bell((a.x - 203 - 90 * tide) / 188);
+        const facing = Math.max(0, Math.min(1, 0.26 + (y0 - y1) * 0.17));
+        const gain = (0.43 + 0.9 * light) * (0.23 + 0.77 * facing) * a.edge;
+        if (Math.abs(y1 - y0) > 24) continue;
+        for (let k = 0; k < 7; k++) {
+          const dy = (0.43 * k * k + k * 1.1) * (0.68 + 0.27 * sin(a.b + time));
+          line([[a.x, y0 - dy], [b.x, y1 - dy]], gain * exp(-0.62 * k), 0.1, 1.32);
+        }
+      }
+      // A loose band of points lifts off the highest surface, drawn in
+      // phase with the contours so it follows the crest as it changes.
+      for (let k = 0; k < 1640 * v.density; k++) {
+        const i = Math.floor((0.08 + seed(k) * 0.84) * N);
+        const f = fields[i];
+        const t = (seed(k + 980) * 2 * PI + time);
+        const y = skyline[i] - (5 + seed(k + 450) ** 3 * 106) * (1.1 + 0.37 * v.motion * cos(t));
+        const light = bell((f.x - 253) / 339);
+        dot(f.x + 10 * sin(t), y, 0.54 + seed(k + 22) ** 5 * 1.07,
+          (0.23 + 0.75 * light) * (0.63 + 0.37 * sin(t)), seed(k + 1));
+      }
+    },
+  });
+</script>
+</body>
+</html>

@@ -60,7 +60,7 @@ keeps showing the poster until then.
    `hue`/`hueB`/`saturation` from the piece's own `defaults` block. These
    three must come FIRST in the `defaults` block and in that exact order
    (`hue`, then `hueB`, then `saturation`) — the verifier's parser is a
-   regex locked to that order. `colorMode`/`colorA`/`colorB` (see "The 14
+   regex locked to that order. `colorMode`/`colorA`/`colorB` (see "The 16
    shared visual controls" below) may follow after; they are not read by the
    manifest.
 3. Add the slug to exactly one collection in `collections.json` — the
@@ -105,6 +105,7 @@ CI checks the following in order.
 | `npm run test-baked` | Each complete HTML file in `downloads/` renders over `file://`. |
 | `npm run test-source` | The Source button returns the original unbaked piece. |
 | `npm run test-gallery` | The published metadata agrees with the manifest. Collection links, saved pieces, previews, mobile exports and reduced motion work. |
+| `npm run test-position` | Each frozen drawing tracks a pointer in both axes. Check Orbit, keyboard, touch, saved position and export alignment. |
 | `npm run test-interactions` | The animation, Wake and orbit controls respond. |
 | `npm run audit-controls` | Each control changes the rendered pixels. This takes longest, so it runs last. |
 
@@ -131,12 +132,20 @@ npx serve .
 
 Then open `http://localhost:<port>/pieces/<piece-name>/`.
 
-## The 14 shared visual controls
+## The 16 shared visual controls
 
 Every piece gets these controls for free via `createControlPanel()`
-(`shared/controls.js`): `scale`, `speed`, `stroke`, `opacity`, `saturation`,
+(`shared/controls.js`): `scale`, `offsetX`, `offsetY`, `speed`, `stroke`, `opacity`,
+`saturation`,
 `colorMode`, `colorA`, `colorB`, `glow`, `angle`, `motion`, `phase`,
 `invert`, `density`.
+
+The editor handles pointer and keyboard positioning. `createLinework()`
+applies the offset for you. In a custom renderer call
+`frameOffset(values, width, height)` from `shared/framing.js` with the
+backing dimensions of your canvas. Add its `dx` and `dy` after projecting
+to screen space so rotation and scale leave the pointer aligned. Apply the
+same shift to every layer, cache and SVG mark. Keep it out of presets.
 
 `colorMode` (Solid/Gradient) and `colorA`/`colorB` (hex colour pickers,
 `colorB` only shown in Gradient mode) are the *authored* palette — a piece
@@ -179,7 +188,7 @@ piece's thumbnail and still must not change.
 Pass an `extraControls` array to `createControlPanel({ ... extraControls })`
 for controls unique to your piece (same spec shape as the shared controls —
 `name`, `label`, `type`, `min`/`max`/`step` or default, etc). These render
-below the 14 shared visual controls automatically. You can also add one after the
+below the 16 shared visual controls automatically. You can also add one after the
 panel exists with `panel.addControl({ ... })`.
 
 ## Defaults (`defaults`)
@@ -204,11 +213,10 @@ clears it.
 Pass a `presets` object to `createControlPanel({ ... presets })` to add a
 row of chip buttons above the controls. Keys are drawn from the shared
 five-name vocabulary — `whisper`, `ink`, `neon`, `drift`, `dense` — and each
-value is a **partial** map of control name to value; anything a preset
-omits falls back to the piece's own `defaults`. Clicking a chip and loading
-`?preset=<name>` share one apply path, so a preset can never strand a stale
-value from a previous selection; moving any slider clears the active chip
-so the panel stops claiming a configuration it no longer matches. See
+value is a **partial** map of control names to values. A preset starts from
+the piece's own `defaults` and preserves the user's position. Clicking a
+chip and loading `?preset=<name>` share one apply path. Editing a setting
+other than Position X or Y clears the active chip. See
 `pieces/flow-field/index.html` for a worked
 example.
 

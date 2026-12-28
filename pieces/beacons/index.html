@@ -69,6 +69,7 @@
 
 <script type="module">
   import { createControlPanel } from '../../shared/controls.js';
+  import { frameOffset } from '../../shared/framing.js';
   import { createLoop } from '../../shared/anim.js';
   import { hslToRgb, paletteHsl } from '../../shared/color.js';
   import { exportPng, exportSvg, bakeHtml, exportSource, describeForAI } from '../../shared/export.js';
@@ -374,7 +375,8 @@
     const fit = Math.max(W / PW, H / PH), z = fit * (0.5 + 0.5 * values.scale);
     const th = values.angle * Math.PI / 180;
     const m00 = z * Math.cos(th), m01 = -z * Math.sin(th), m10 = z * Math.sin(th), m11 = z * Math.cos(th);
-    const psx = W / 2 + fit * (PIVOT_X - PW / 2), psy = H / 2 + fit * (PIVOT_Y - PH / 2);
+    const placement = frameOffset(values, W, H);
+    const psx = placement.dx + W / 2 + fit * (PIVOT_X - PW / 2), psy = placement.dy + H / 2 + fit * (PIVOT_Y - PH / 2);
     const dens = values.density, q = dens * z * z;
     const ds = 0.55 + 0.45 * values.stroke; // mark side, px
     return {
@@ -392,7 +394,7 @@
       // Small fixed sets (embers, smoke): weighted down when zoomed out.
       dotK: Math.min(1, z * z) * (dens > 1 ? Math.sqrt(dens) : 1) / ds,
       cnt: Math.min(1, dens),
-      key: `${W}x${H},${values.scale},${values.angle},${dens},${values.stroke}`,
+      key: `${W}x${H},${values.scale},${values.angle},${dens},${values.stroke},${psx},${psy}`,
     };
   }
 

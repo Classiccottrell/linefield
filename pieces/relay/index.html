@@ -29,6 +29,7 @@
 
 <script type="module">
   import { createControlPanel } from '../../shared/controls.js';
+  import { frameOffset } from '../../shared/framing.js';
   import { createLoop } from '../../shared/anim.js';
   import { hslToRgb, paletteHsl } from '../../shared/color.js';
   import { exportPng, exportSvg, bakeHtml, exportSource, describeForAI } from '../../shared/export.js';
@@ -179,8 +180,9 @@
     const S = Math.min(W, H);
     const size = 0.4 + 0.6 * values.scale;
     const unit = S * 0.66 * size;           // px per unit of tree height
-    const rootX = W / 2 + 0.12 * S;
-    const rootY = H / 2 + 0.5 * unit;
+    const placement = frameOffset(values, W, H);
+    const rootX = placement.dx + W / 2 + 0.12 * S;
+    const rootY = placement.dy + H / 2 + 0.5 * unit;
     const t = elapsed * values.speed;
     const phaseOff = values.phase * Math.PI;
     const swayT = (t / SWAY_PERIOD) * Math.PI * 2;

@@ -64,6 +64,7 @@
 
 <script type="module">
   import { createControlPanel } from '../../shared/controls.js';
+  import { frameOffset, isReframing, presentFrame } from '../../shared/framing.js';
   import { createLoop } from '../../shared/anim.js';
   import { hslToRgb, paletteHsl } from '../../shared/color.js';
   import { exportPng, exportSvg, bakeHtml, exportSource, describeForAI } from '../../shared/export.js';
@@ -219,14 +220,15 @@
   }
 
   // ---------- scene build: once per framing ------------------------------
-  function buildScene(W, H, scaleV, angleDeg) {
+  function buildScene(W, H, scaleV, angleDeg, placement) {
     const o = OPT, r = rng(SEED);
     const g = G, GW = Math.ceil(W / g) + 2, GH = Math.ceil(H / g) + 2, N = GW * GH;
     const fit = Math.max(W / REF_W, H / REF_H);
     const s = fit * (0.4 + 0.6 * scaleV);   // screen px per design px for the cloud
     const s2 = fit * (0.7 + 0.3 * (0.4 + 0.6 * scaleV)); // the starfield's structure scales less
     const th = angleDeg * Math.PI / 180, ca = Math.cos(th), sa = Math.sin(th);
-    const px = W / 2 + (PIVOT[0] - REF_W / 2) * fit, py = H / 2 + (PIVOT[1] - REF_H / 2) * fit;
+    const px = W / 2 + placement.dx + (PIVOT[0] - REF_W / 2) * fit;
+    const py = H / 2 + placement.dy + (PIVOT[1] - REF_H / 2) * fit;
     const refX = (x, y, k) => PIVOT[0] + (ca * (x - px) + sa * (y - py)) / k;
     const refY = (x, y, k) => PIVOT[1] + (-sa * (x - px) + ca * (y - py)) / k;
     const scrX = (u, v) => px + s * (ca * (u - PIVOT[0]) - sa * (v - PIVOT[1]));
@@ -446,6 +448,7 @@
     inkA = hslToRgb(a.h, a.s, values.invert ? 0.12 : 0.9);
   }
 
+  let previewShift = null;
   let scene = null, sceneKey = '', sceneSize = '', pendingKey = '', pendingSince = 0, refreshTimer;
   let clock = 0;
 
@@ -509,9 +512,14 @@
 
   function drawFrame(dt, elapsed, values) {
     const W = canvas.width, H = canvas.height;
-    const key = [W, H, values.scale, values.angle].join();
+    if (scene && isReframing(canvas) && scene.W === W && scene.H === H) {
+      previewShift = presentFrame(ctx, scene.img, values, scene.placement);
+      drawWisps(scene, values, frameState(values), previewShift);
+      return;
+    }
+    const key = [W, H, values.scale, values.angle, values.offsetX, values.offsetY].join();
     const size = W + 'x' + H;
-    // A rebuild costs ~0.7 s, so a Scale or Angle drag keeps the current scene
+    // A rebuild costs ~0.7 s, so a Scale, Angle or position edit keeps the current scene
     // and rebuilds once the value has held for 150 ms. A new canvas size can't
     // wait: the buffers are sized to it.
     let rebuild = !scene || sceneSize !== size;
@@ -525,7 +533,12 @@
         refreshTimer = setTimeout(() => window.dispatchEvent(new Event('linefield:change')), 165);
       } else rebuild = now - pendingSince >= 150;
     }
-    if (rebuild) { scene = buildScene(W, H, values.scale, values.angle); sceneKey = key; sceneSize = size; }
+    if (rebuild) {
+      const placement = frameOffset(values, W, H);
+      scene = buildScene(W, H, values.scale, values.angle, placement);
+      scene.placement = placement;
+      sceneKey = key; sceneSize = size; pendingKey = '';
+    }
     const sc = scene;
     clock += dt * values.speed;
     buildLut(values);
@@ -557,8 +570,14 @@
       u32[i] = lut[h * LEVELS + ((v * (LEVELS - 1)) | 0)];
     }
     ctx.globalCompositeOperation = 'source-over';
-    ctx.putImageData(sc.img, 0, 0);
+    previewShift = presentFrame(ctx, sc.img, values, sc.placement);
+    drawWisps(sc, values, f, previewShift);
+  }
 
+  function drawWisps(sc, values, f, offset) {
+    const [ax, ay] = sc.anchor, op = values.opacity;
+    ctx.save();
+    ctx.translate(offset.dx, offset.dy);
     // Wisps, bucketed by alpha; additive on the dark ground.
     const [ir, ig, ib] = inkA;
     ctx.globalCompositeOperation = values.invert ? 'source-over' : 'lighter';
@@ -594,7 +613,7 @@
       ctx.fillStyle = grad;
       ctx.fillRect(ax - R, ay - R, 2 * R, 2 * R);
     }
-    ctx.globalCompositeOperation = 'source-over';
+    ctx.restore();
   }
 
   // SVG: the wisps as polylines, and an evenly thinned sample of the dots.
@@ -616,7 +635,7 @@
     }, stride);
     circles.push({ cx: sc.anchor[0], cy: sc.anchor[1], r: 1.6, fill: fillGas, opacity: Math.min(1, values.opacity) });
     const paths = sc.wisps.filter((w) => w.a * values.rim > 0.02).map((w) => w.pts);
-    exportSvg(paths, { width: canvas.width, height: canvas.height, circles });
+    exportSvg(paths, { width: canvas.width, height: canvas.height, circles, translate: previewShift });
   }
 
   const loop = createLoop({

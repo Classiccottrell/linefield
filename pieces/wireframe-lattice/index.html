@@ -29,6 +29,7 @@
 
 <script type="module">
   import { createControlPanel } from '../../shared/controls.js';
+  import { frameOffset } from '../../shared/framing.js';
   import { createLoop } from '../../shared/anim.js';
   import { hslToRgb, paletteHsl } from '../../shared/color.js';
     import { createCamera, rotatePoint } from '../../shared/project.js';
@@ -172,7 +173,8 @@
       yaw: (values.rotY * Math.PI) / 180 + 0.14 * Math.sin(fl),
       roll: (values.angle * Math.PI) / 180,
     };
-    camera.set({ ...view, fov, cx: W / 2 + 0.11 * S, cy: H / 2 });
+    const placement = frameOffset(values, W, H);
+    camera.set({ ...view, fov, cx: placement.dx + W / 2 + 0.11 * S, cy: placement.dy + H / 2 });
 
     // Height of the sheet at normalised (u, v) in [-1, 1]: one broad fold
     // travelling diagonally, plus a slower cross-bend, so the sheet flexes

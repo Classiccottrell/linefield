@@ -56,6 +56,7 @@
 
 <script type="module">
   import { createControlPanel } from '../../shared/controls.js';
+  import { frameOffset } from '../../shared/framing.js';
   import { createLoop } from '../../shared/anim.js';
   import { hslToRgb, paletteHsl } from '../../shared/color.js';
   import { exportPng, exportSvg, bakeHtml, exportSource, describeForAI } from '../../shared/export.js';
@@ -323,9 +324,10 @@
     const s = DS * Math.min(W / DW, H / DH), ca = Math.cos(P.tilt), sa = Math.sin(P.tilt);
     const k = 0.4 + 0.5 * values.scale + 0.1 * values.scale * values.scale;   // 0.4 contained .. 1 prototype .. 1.8 bleeding
     const an = values.angle * Math.PI / 180, cA = Math.cos(an) * k, sA = Math.sin(an) * k;
+    const placement = frameOffset(values, W, H);
     const dx0 = DCX * W - W / 2, dy0 = DCY * H - H / 2;
-    const ax = s * (cA * ca + sA * sa), bx = s * (sA * ca - cA * sa), ex = W / 2 + cA * dx0 - sA * dy0;
-    const ay = s * (sA * ca - cA * sa), by = -s * (sA * sa + cA * ca), ey = H / 2 + sA * dx0 + cA * dy0;
+    const ax = s * (cA * ca + sA * sa), bx = s * (sA * ca - cA * sa), ex = placement.dx + W / 2 + cA * dx0 - sA * dy0;
+    const ay = s * (sA * ca - cA * sa), by = -s * (sA * sa + cA * ca), ey = placement.dy + H / 2 + sA * dx0 + cA * dy0;
     const mapX = (x, y) => ax * x + bx * y + ex, mapY = (x, y) => ay * x + by * y + ey;
     // Soft canvas edges: the tail fades off the frame, the wind fades in.
     const vig = (Xp, Yp, l) => sstep(0, l, Xp) * (1 - sstep(W - 40, W, Xp)) * sstep(0, 40, Yp) * (1 - sstep(H - 40, H, Yp));

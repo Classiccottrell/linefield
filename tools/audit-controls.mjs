@@ -1,6 +1,6 @@
 // tools/audit-controls.mjs
 //
-// Empirically checks every control (14 shared + each piece's own) on every
+// Empirically checks every control (16 shared + each piece's own) on every
 // piece: drive it between its extremes, render a fixed number of
 // deterministic frames, and diff sampled canvas pixels. A dead control
 // (reads a value, changes nothing visible) shows ~zero diff; a live one

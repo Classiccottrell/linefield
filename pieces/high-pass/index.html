@@ -66,6 +66,7 @@
 
 <script type="module">
   import { createControlPanel } from '../../shared/controls.js';
+  import { frameOffset } from '../../shared/framing.js';
   import { createLoop } from '../../shared/anim.js';
   import { hslToRgb, paletteHsl } from '../../shared/color.js';
   import { exportPng, exportSvg, bakeHtml, exportSource, describeForAI } from '../../shared/export.js';
@@ -305,7 +306,8 @@
     const fit = Math.max(CW / W, CH / H), size = 0.45 + 0.55 * values.scale, k = fit * size;
     const th = values.angle * Math.PI / 180, a = k * Math.cos(th), b = k * Math.sin(th);
     // Scale about the foot: the crest lands at (cx, cy); Angle turns about it.
-    const fx = CW / 2 + (FOOT[0] - W / 2) * fit, fy = CH / 2 + (FOOT[1] - H / 2) * fit;
+    const placement = frameOffset(values, CW, CH);
+    const fx = placement.dx + CW / 2 + (FOOT[0] - W / 2) * fit, fy = placement.dy + CH / 2 + (FOOT[1] - H / 2) * fit;
     const cx = fx + k * (ANCHOR[0] - FOOT[0]), cy = fy + k * (ANCHOR[1] - FOOT[1]);
     return { k, a, b, ox: cx - a * ANCHOR[0] + b * ANCHOR[1], oy: cy - b * ANCHOR[0] - a * ANCHOR[1] };
   }
@@ -343,7 +345,7 @@
 
   let baseKey = '', splatted = [0, 0, 0];
   function splatBase(values, T) {
-    const key = [CW, CH, values.scale, values.angle, values.stroke, values.density].join();
+    const key = [CW, CH, T.ox, T.oy, values.scale, values.angle, values.stroke, values.density].join();
     const sa = strokeA(values.stroke), { a, b, ox, oy } = T;
     spread = strokeSpread(values.stroke);
     if (key !== baseKey) {

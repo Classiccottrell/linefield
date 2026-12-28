@@ -2,6 +2,7 @@
 // replayed for the viewport, high-resolution prints and editable vectors.
 import { createControlPanel } from './controls.js';
 import { createLoop } from './anim.js';
+import { frameOffset } from './framing.js';
 import { hslToRgb, paletteHsl } from './color.js';
 import { bakeHtml, describeForAI, exportPng, exportSource, exportSvg } from './export.js';
 
@@ -27,14 +28,16 @@ export function createLinework({ pieceId, defaults, presets, extraControls, draw
     ctx.fillStyle = v.invert ? '#f2f2f4' : '#0a0a0d';
     ctx.fillRect(0, 0, w, h);
     if (!v.opacity) return;
-    ctx.transform(c, s, -s, c, w / 2, h / 2);
+    const { dx, dy } = frameOffset(v, w, h);
+    const originX = w / 2 + dx, originY = h / 2 + dy;
+    ctx.transform(c, s, -s, c, originX, originY);
     ctx.lineJoin = ctx.lineCap = 'round';
     const palette = Array.from({ length: 32 }, (_, i) => {
       const { h, s } = paletteHsl(v, i / 31);
       return 'rgb(' + hslToRgb(h, s, v.invert ? 0.1 + s * 0.3 : 0.9 - s * 0.28).join(',') + ')';
     });
     const color = t => palette[Math.max(0, Math.min(31, Math.round(31 * t)))];
-    const project = ([x, y]) => [w / 2 + c * x - s * y, h / 2 + s * x + c * y];
+    const project = ([x, y]) => [originX + c * x - s * y, originY + s * x + c * y];
 
     function line(points, alpha, tone = 0, weight = 1) {
       if (alpha < 0.006 || points.length < 2) return;

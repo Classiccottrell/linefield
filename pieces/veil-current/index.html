@@ -1,0 +1,130 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>linefield — veil current</title>
+<style>
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #0a0a0d; }
+  canvas { display: block; width: 100vw; height: 100vh; }
+  .lf-export-row { position: fixed; top: 12px; right: 12px; display: flex; gap: 6px; z-index: 9999; }
+  .lf-export-row button { background: #222; color: #eee; border: 1px solid #444; border-radius: 4px;
+    padding: 4px 8px; font: 11px -apple-system, sans-serif; cursor: pointer; }
+</style>
+</head>
+<body>
+<canvas id="canvas" aria-label="A luminous fold hangs in the dark. A change in the wind sends a ripple through its filaments."></canvas>
+<div class="lf-export-row" data-lf-panel>
+  <button id="btn-baked">Baked HTML</button>
+  <button id="btn-source">Source</button>
+  <button id="btn-png-2x">PNG 2x</button>
+  <button id="btn-png-4x">PNG 4x</button>
+  <button id="btn-svg">SVG</button>
+  <button id="btn-prompt">Copy AI Prompt</button>
+</div>
+<script type="module">
+  import { createLinework } from '../../shared/linework.js';
+
+  // A luminous fold hangs in the dark. A change in the wind sends a ripple through its filaments.
+  // Text-safe zone: upper left. Anchor: the turn in the high ribbon of light.
+  const { cos, sin, exp, PI } = Math;
+  const bell = x => exp(-x * x);
+  const seed = i => {
+    const v = sin(i * 41.37 + 0.2) * 31417.9;
+    return v - Math.floor(v);
+  };
+
+  createLinework({
+    pieceId: 'veil-current', period: 26, span: 864,
+    defaults: { hue: 157, hueB: 235, saturation: 0, colorMode: 'gradient', colorA: '#72ffca', colorB: '#3647ff' },
+    extraControls: [
+      { name: 'pleats', label: 'Fold depth', type: 'range', min: 0, max: 1, step: 0.01, default: 0.64 },
+      { name: 'fall', label: 'Light fall', type: 'range', min: 0, max: 1, step: 0.01, default: 0.57 },
+    ],
+    presets: {
+      whisper: { opacity: 0.74, scale: 0.8, density: 0.6, speed: 0.62, fall: 0.23, pleats: 0.8 },
+      ink: { angle: 11, scale: 1.18, stroke: 1.38, density: 0.82, pleats: 0.4, fall: 0.86 },
+      neon: { saturation: 0.92, colorA: '#4fffc1', colorB: '#6857ff', glow: 1.34, pleats: 0.74, fall: 0.68 },
+      drift: { scale: 0.92, speed: 0.52, angle: 342, motion: 1.6, pleats: 0.85, phase: 1.35 },
+      dense: { scale: 1.28, stroke: 0.82, density: 1.74, angle: 5, fall: 0.43, pleats: 0.62 },
+    },
+    draw({ v, time, line, dot }) {
+      const wind = v.motion * sin(time);
+      const lift = v.motion * cos(time);
+      const depth = 84 + 214 * v.pleats;
+      const height = 124 + 405 * v.fall;
+      const count = Math.round(620 * v.density);
+      const edges = [];
+      // A travelling fold in the lower edge of a light curtain. Each
+      // filament starts on the same edge, but has its own life and reach.
+      for (let i = 0; i <= count; i++) {
+        const t = i / count * 2 - 1;
+        const angle = 8.1 * t - 0.2 + 0.51 * wind;
+        const a = 14.8 * t + 0.61 * lift;
+        const x = 896 * t + 67 - depth * sin(angle) + 34 * sin(a - 1.03);
+        const y = 39 - 214 * t - 111 * cos(angle + 0.55) - 27 * sin(a)
+          + 47 * lift * cos(6 * t) + 19 * wind * sin(10 * t);
+        const end = Math.max(0, 1 - t ** 2);
+        const z = 0.5 - 0.5 * cos(angle);
+        const live = 0.5 + 0.5 * cos(7 * t - 2 * time + 0.89 * sin(a));
+        const bright = 0.39 + 0.59 * z + 0.47 * live;
+        const flow = seed(17 * i);
+        const high = 0.55 + 0.32 * sin(t * 8 - time) + 0.13 * cos(a * 2.41 + lift);
+        const h = height * (high + flow * 0.4) * (0.7 + 0.4 * end);
+        const bend = (-5 + 130 * sin(t * 4 + 0.62 * lift)) * (0.46 + v.fall);
+        const flutter = 4.5 * sin(t * 47 + 1.1 * wind) + 6 * cos(a * 2.47 + lift);
+        const low = y + flutter * (0.4 + 1.15 * z);
+        const power = end * bright * (0.22 + 0.53 * seed(i * 5 + 0.04) + 1.1 * flow ** 10);
+        // Taper both intensity and colour up the strand. Splitting it
+        // into sections keeps the same falloff in the vector version.
+        const point = u => [
+          x + h * u * 0.08 + bend * u * u + flutter * u,
+          low - h * u,
+        ];
+        const first = point(0);
+        let last = first;
+        for (let k = 1; k <= 6; k++) {
+          const u = k * k / 36;
+          const next = point(u);
+          line([last, next], power * exp(-3.3 * u), 0.17 * z + 0.82 * u ** 0.54, 0.91);
+          last = next;
+        }
+        edges.push([first, z, h, bend]);
+        // A second, much shorter train of light below the fold.
+        if (flow > 0.66) {
+          line([first, point(-0.046 - flow ** 10 * 0.17)], power * 0.21, 0.74, 0.8);
+          const f = 0.5 + 0.5 * sin(time + seed(i + 7) * 2 * PI);
+          const [px, py] = point(-f * 0.53);
+          dot(px, py, 0.34 + 0.81 * flow ** 5, power * (1 - f) * 1.8, 0.89);
+        }
+      }
+      // The air below is dusted with fine seeds of light. An echo
+      // of each gathering of strands comes and goes among the dots.
+      for (let i = 0; i < 1370 * v.density; i++) {
+        const t = seed(i + 2);
+        const [[x, y], z] = edges[Math.floor(count * t)];
+        const life = sin(time + 2 * PI * seed(11 * i));
+        const u = seed(i * 6.9);
+        const d = (0.5 - seed(i * 1.88)) * (41 + 400 * u);
+        dot(x + d + wind * u * 17, y + (220 + 23 * lift) * u ** 1.8, 0.36 + 0.82 * u ** 3,
+          (0.28 + 0.21 * life) * (1 - u) * (1 - (t * 2 - 1) ** 2), 0.41 + 0.44 * z);
+      }
+      // Fine horizontal runs bind the light to the moving edge.
+      for (let k = 0; k < 17; k++) {
+        let points = [];
+        for (let i = 0; i <= count; i += 3) {
+          const [[x, y], z, h, bend] = edges[i];
+          const u = (k - 5) * (0.005 + 0.01 * z) + 0.011 * sin(i / count * 53 - time + k * 0.14);
+          points.push([x + bend * u * u, y - u * (h * 0.05 + height * 0.63)]);
+          if (points.length >= 16 || i + 3 > count) {
+            const fade = 1 - (2 * i / count - 1) ** 2;
+            line(points, fade * (0.105 + 0.41 * bell((k - 5) / 2.1)), 0.12 + 0.47 * z, 0.83);
+            points = [points.at(-1)];
+          }
+        }
+      }
+    },
+  });
+</script>
+</body>
+</html>

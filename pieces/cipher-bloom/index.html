@@ -38,6 +38,7 @@
 
 <script type="module">
   import { createControlPanel } from '../../shared/controls.js';
+  import { frameOffset } from '../../shared/framing.js';
   import { createLoop } from '../../shared/anim.js';
   import { hslToRgb, paletteHsl } from '../../shared/color.js';
   import { exportPng, exportSvg, bakeHtml, exportSource, describeForAI } from '../../shared/export.js';
@@ -104,7 +105,8 @@
     const rows = Math.max(8, Math.round(30 * Math.sqrt(values.density) * (1 + hi * 0.45)));
     const theta = values.angle * Math.PI / 180;
     const c = Math.cos(theta), s = Math.sin(theta);
-    const cx = W * 0.5, cy = H * 0.5;
+    const placement = frameOffset(values, W, H);
+    const cx = placement.dx + W * 0.5, cy = placement.dy + H * 0.5;
     // One object: up to Scale 1 the band's length is a fraction of the
     // frame's shorter side, so it sits inside the central square.
     const L = Math.min(W, H) * (0.34 + 0.28 * values.scale) + hi * W * 0.7;

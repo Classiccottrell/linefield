@@ -80,6 +80,7 @@
 
 <script type="module">
   import { createControlPanel } from '../../shared/controls.js';
+  import { frameOffset, isReframing, presentFrame } from '../../shared/framing.js';
   import { createLoop } from '../../shared/anim.js';
   import { hslToRgb, paletteHsl } from '../../shared/color.js';
   import { exportPng, exportSvg, bakeHtml, exportSource, describeForAI } from '../../shared/export.js';
@@ -306,6 +307,8 @@
     cx = W / 2 + (cx - W / 2) * k; cy = H / 2 + (cy - H / 2) * k;
     const sgn = v.side === "left" ? -1 : 1;
     if (sgn < 0) cx = W - cx;
+    const placement = frameOffset(v, W, H);
+    cx += placement.dx; cy += placement.dy;
     const th = LEAN + (v.angle * Math.PI) / 180, ca = Math.cos(th), sa = Math.sin(th);
     const sT = Math.sin(TILT), cT = Math.cos(TILT);
     const rot = (a) => [sgn * (a[0] * ca - a[1] * sa), a[0] * sa + a[1] * ca, a[2]];
@@ -1241,6 +1244,7 @@
   const STILL_T = 200; // reduced motion: seconds into the growth the single frame is taken at
 
   let world = null; // the land texture: independent of the canvas size, built once per page
+  let previewShift = null;
   let scene = null, renderer = null, img = null, liveKey = ''; // what is on the canvas
   let build = null; // the scene being built, in slices: { key, gen }
   let hold = { key: '', since: 0 };
@@ -1260,7 +1264,7 @@
   resizer.evaluate();
 
   // What forces a new scene: the canvas size and the build-time values.
-  const keyOf = (v) => [want.W, want.H, v.scale, v.angle, v.density, v.side, v.land, v.nebula, v.body].join();
+  const keyOf = (v) => [want.W, want.H, v.scale, v.angle, v.offsetX, v.offsetY, v.density, v.side, v.land, v.nebula, v.body].join();
 
   // The clocks a frame is drawn at. Reduced motion pins them, so there is one still frame, grown in; the turn is put
   // back by what ROTATION_PACE takes off, so the still shows the face a full-pace turn would have reached by then.
@@ -1276,6 +1280,7 @@
   function* buildAll(key, W, H, snap) {
     const w = world || (yield* buildWorld());
     const sc = yield* buildScene(w, W, H, snap);
+    sc.placement = frameOffset(snap, W, H);
     yield;
     const image = new ImageData(W, H);
     const rd = createRenderer(sc, new Uint32Array(image.data.buffer), currentValues);
@@ -1288,7 +1293,7 @@
   // no blank frame shows. Until then the old scene keeps drawing, stretched by the CSS.
   function adopt(p) {
     canvas.width = p.W; canvas.height = p.H;
-    ctx.putImageData(p.img, 0, 0);
+    previewShift = presentFrame(ctx, p.img, currentValues, p.scene.placement);
     world = p.world; scene = p.scene; renderer = p.renderer; img = p.img; liveKey = p.key;
     sinceDraw = 0; dirty = true;
     if (canvas.hasAttribute('data-pending')) {
@@ -1336,13 +1341,17 @@
 
   function drawNow() {
     renderer.frame(...clocksFor(scene));
-    ctx.putImageData(img, 0, 0);
+    previewShift = presentFrame(ctx, img, currentValues, scene.placement);
     sinceDraw = 0; dirty = false;
   }
 
   function onFrame(dt, elapsed, frozen) {
     resizer.evaluate();
     const v = currentValues;
+    if (scene && isReframing(canvas)) {
+      previewShift = presentFrame(ctx, img, v, scene.placement);
+      return;
+    }
     if (want.W >= 2) steer(v, frozen);
     if (build) pump();
     if (!scene) return;
@@ -1377,7 +1386,7 @@
 
   document.getElementById('btn-png-2x')?.addEventListener('click', () => exportPng(canvas, { multiplier: 2 }));
   document.getElementById('btn-png-4x')?.addEventListener('click', () => exportPng(canvas, { multiplier: 4 }));
-  document.getElementById('btn-svg')?.addEventListener('click', () => exportSvg([], { width: canvas.width, height: canvas.height, circles: svgCircles() }));
+  document.getElementById('btn-svg')?.addEventListener('click', () => exportSvg([], { width: canvas.width, height: canvas.height, circles: svgCircles(), translate: previewShift }));
   document.getElementById('btn-baked')?.addEventListener('click', () => {
     bakeHtml({ sourceHtml: document.documentElement.outerHTML, values: panel.values }).catch((err) => console.error('bakeHtml failed', err));
   });
