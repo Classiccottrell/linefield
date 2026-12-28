@@ -34,6 +34,10 @@
     return a - Math.floor(a);
   };
 
+  // Keep the phase and size of each glint stable across edits. The
+  // horizon and the illuminated chords determine its position per frame.
+  const glints = [];
+
   createLinework({
     pieceId: 'salt-meridian', period: 28, span: 704,
     defaults: { hue: 44, hueB: 2, saturation: 0, colorMode: 'gradient', colorA: '#ffcd43', colorB: '#ff493f' },
@@ -89,23 +93,26 @@
       }
       const ripples = Math.round(1950 * v.density);
       for (let i = 0; i < ripples; i++) {
-        const u = seed(i + 23);
+        const { u, across, phase, flash, width } = glints[i] ??= {
+          u: seed(i + 23), across: seed(i * 8.37),
+          phase: seed(i) * 5, flash: seed(5 * i) * 6,
+          width: 0.13 + 0.87 * seed(i * 0.21) ** 4,
+        };
         const z = u * u;
         const distance = 389 * z;
         const y = horizon + distance;
         const wave = time * 3 + z * 32 + 0.33 * sin(z * 44 - time);
-        const windage = 0.32 * sin(wave + seed(i) * 5) + 0.68 * sin(wave * 2 - time * 4);
+        const windage = 0.32 * sin(wave + phase) + 0.68 * sin(wave * 2 - time * 4);
         const [left, cut, right] = section(horizon - distance * 0.87);
-        const across = seed(i * 8.37);
         const reflected = i % 3 !== 0;
         const pos = reflected ? left + (cut - left) * across : cx + (across - 0.5) * 2100;
         const stretch = v.shiver * (8 + 280 * z) * (1 + 0.44 * v.motion);
         const x = pos + windage * stretch;
-        const glint = 0.5 + 0.5 * sin(0.056 * pos + wave + seed(5 * i) * 6);
+        const glint = 0.5 + 0.5 * sin(0.056 * pos + wave + flash);
         const a = reflected ? (0.24 + 0.76 * glint ** 3) * Math.min(1, (right - left) / 170) :
           (0.09 + 0.41 * glint ** 5) * bell(distance / 132);
         const tail = 1 - z;
-        const l = (0.13 + 0.87 * seed(i * 0.21) ** 4) * (33 + 83 * z) * (1 - 0.38 * v.shiver);
+        const l = width * (33 + 83 * z) * (1 - 0.38 * v.shiver);
         line([[x - l, y], [x + l, y]], a * tail, 0.43 + 0.57 * u, 0.64 + z * 0.74);
       }
       // A thin luminous fault separates the two parts of the image.

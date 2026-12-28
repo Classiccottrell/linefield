@@ -1,0 +1,235 @@
+{
+  "renderer": "Chromium 151.0.7922.34, Linux, software Canvas 2D, device scale 1",
+  "before": "e164a6d0984e8be99949f688dfad12aceaae4cd8",
+  "dimensions": "CSS pixels",
+  "timing": "Animation frames per second over 2.95 seconds after a 1.15 second warm-up. Two passes, measuring the first version first and then second. Other browser checks ran on the same machine. The 390 px width is an emulation.",
+  "defaultDensity": 1,
+  "maximumDensity": 2,
+  "measurements": [
+    {
+      "slug": "folded-distance",
+      "width": 640,
+      "height": 400,
+      "default": {
+        "before": [
+          39.1,
+          39.8
+        ],
+        "after": [
+          47.5,
+          51.2
+        ]
+      },
+      "maximum": {
+        "before": [
+          21.8,
+          22.8
+        ],
+        "after": [
+          33.5,
+          36.9
+        ]
+      }
+    },
+    {
+      "slug": "folded-distance",
+      "width": 1280,
+      "height": 800,
+      "default": {
+        "before": [
+          22.2,
+          21.9
+        ],
+        "after": [
+          27.8,
+          27
+        ]
+      },
+      "maximum": {
+        "before": [
+          16.3,
+          13.7
+        ],
+        "after": [
+          23.2,
+          21.2
+        ]
+      }
+    },
+    {
+      "slug": "folded-distance",
+      "width": 390,
+      "height": 844,
+      "default": {
+        "before": [
+          41.1,
+          38.4
+        ],
+        "after": [
+          52.3,
+          50.2
+        ]
+      },
+      "maximum": {
+        "before": [
+          22.7,
+          23.5
+        ],
+        "after": [
+          40.8,
+          39.1
+        ]
+      }
+    },
+    {
+      "slug": "veil-current",
+      "width": 640,
+      "height": 400,
+      "default": {
+        "before": [
+          49.9,
+          48.2
+        ],
+        "after": [
+          51.2,
+          51.2
+        ]
+      },
+      "maximum": {
+        "before": [
+          29,
+          27.8
+        ],
+        "after": [
+          30.7,
+          32.2
+        ]
+      }
+    },
+    {
+      "slug": "veil-current",
+      "width": 1280,
+      "height": 800,
+      "default": {
+        "before": [
+          23.5,
+          28.7
+        ],
+        "after": [
+          23.8,
+          28.7
+        ]
+      },
+      "maximum": {
+        "before": [
+          21.8,
+          19.6
+        ],
+        "after": [
+          22.5,
+          16.9
+        ]
+      }
+    },
+    {
+      "slug": "veil-current",
+      "width": 390,
+      "height": 844,
+      "default": {
+        "before": [
+          51.6,
+          51
+        ],
+        "after": [
+          57,
+          56.6
+        ]
+      },
+      "maximum": {
+        "before": [
+          36.7,
+          35.1
+        ],
+        "after": [
+          41.1,
+          42.1
+        ]
+      }
+    },
+    {
+      "slug": "salt-meridian",
+      "width": 640,
+      "height": 400,
+      "default": {
+        "before": [
+          57,
+          58
+        ],
+        "after": [
+          59,
+          56.9
+        ]
+      },
+      "maximum": {
+        "before": [
+          43.5,
+          47.2
+        ],
+        "after": [
+          47.9,
+          46.5
+        ]
+      }
+    },
+    {
+      "slug": "salt-meridian",
+      "width": 1280,
+      "height": 800,
+      "default": {
+        "before": [
+          30.5,
+          38.2
+        ],
+        "after": [
+          34.4,
+          31
+        ]
+      },
+      "maximum": {
+        "before": [
+          24,
+          30.3
+        ],
+        "after": [
+          25.2,
+          28
+        ]
+      }
+    },
+    {
+      "slug": "salt-meridian",
+      "width": 390,
+      "height": 844,
+      "default": {
+        "before": [
+          56,
+          56.3
+        ],
+        "after": [
+          59.3,
+          59.7
+        ]
+      },
+      "maximum": {
+        "before": [
+          37.9,
+          45.6
+        ],
+        "after": [
+          45.2,
+          40.9
+        ]
+      }
+    }
+  ]
+}

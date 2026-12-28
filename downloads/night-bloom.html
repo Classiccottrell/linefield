@@ -1685,18 +1685,40 @@ function createLinework({ pieceId, defaults, presets, extraControls, draw, perio
     const originX = w / 2 + dx, originY = h / 2 + dy;
     ctx.transform(c, s, -s, c, originX, originY);
     ctx.lineJoin = ctx.lineCap = 'round';
-    const palette = Array.from({ length: 32 }, (_, i) => {
+    // Every stroke and point in a monochrome or solid drawing uses
+    // the same ink. Set it once instead of parsing the same CSS colour.
+    const gradient = v.saturation > 0 && v.colorMode === 'gradient';
+    const palette = Array.from({ length: gradient ? 32 : 1 }, (_, i) => {
       const { h, s } = paletteHsl(v, i / 31);
       return 'rgb(' + hslToRgb(h, s, v.invert ? 0.1 + s * 0.3 : 0.9 - s * 0.28).join(',') + ')';
     });
     const color = t => palette[Math.max(0, Math.min(31, Math.round(31 * t)))];
+    if (!gradient) ctx.strokeStyle = ctx.fillStyle = palette[0];
     const project = ([x, y]) => [originX + c * x - s * y, originY + s * x + c * y];
+
+    // Work in the drawing's local coordinates. The inverse transform of
+    // the canvas gives generous limits even after a turn. During a pan,
+    // avoid sending whole runs of offscreen strokes to the canvas. SVG
+    // keeps all the paths so the crop remains editable.
+    const q = 1 / (zoom * zoom);
+    const mx = -(c * dx + s * dy) * q, my = (s * dx - c * dy) * q;
+    const rx = (Math.abs(c) * w + Math.abs(s) * h) * q / 2;
+    const ry = (Math.abs(s) * w + Math.abs(c) * h) * q / 2;
+    const left = mx - rx, right = mx + rx, top = my - ry, bottom = my + ry;
+    function outside(points, pad) {
+      const x = points[0][0], y = points[0][1];
+      return (x < left - pad && points.every(p => p[0] < left - pad))
+        || (x > right + pad && points.every(p => p[0] > right + pad))
+        || (y < top - pad && points.every(p => p[1] < top - pad))
+        || (y > bottom + pad && points.every(p => p[1] > bottom + pad));
+    }
 
     function line(points, alpha, tone = 0, weight = 1) {
       if (alpha < 0.006 || points.length < 2) return;
       const opacity = Math.min(1, alpha * v.opacity);
       const width = ink * weight;
-      ctx.strokeStyle = color(tone);
+      if (!vectors && outside(points, (width / 2 + 1.75 * v.glow + 1) / zoom)) return;
+      if (gradient) ctx.strokeStyle = color(tone);
       ctx.beginPath();
       ctx.moveTo(points[0][0], points[0][1]);
       for (let i = 1; i < points.length; i++) ctx.lineTo(points[i][0], points[i][1]);
@@ -1721,7 +1743,9 @@ function createLinework({ pieceId, defaults, presets, extraControls, draw, perio
     function dot(x, y, radius, alpha, tone = 0) {
       if (alpha < 0.006 || radius <= 0) return;
       const r = radius * ink;
-      ctx.fillStyle = color(tone);
+      const pad = (r + 1) / zoom;
+      if (!vectors && (x < left - pad || x > right + pad || y < top - pad || y > bottom + pad)) return;
+      if (gradient) ctx.fillStyle = color(tone);
       ctx.globalAlpha = Math.min(1, alpha * v.opacity);
       ctx.beginPath();
       ctx.arc(x, y, r / zoom, 0, 2 * Math.PI);

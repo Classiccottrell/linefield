@@ -1685,18 +1685,40 @@ function createLinework({ pieceId, defaults, presets, extraControls, draw, perio
     const originX = w / 2 + dx, originY = h / 2 + dy;
     ctx.transform(c, s, -s, c, originX, originY);
     ctx.lineJoin = ctx.lineCap = 'round';
-    const palette = Array.from({ length: 32 }, (_, i) => {
+    // Every stroke and point in a monochrome or solid drawing uses
+    // the same ink. Set it once instead of parsing the same CSS colour.
+    const gradient = v.saturation > 0 && v.colorMode === 'gradient';
+    const palette = Array.from({ length: gradient ? 32 : 1 }, (_, i) => {
       const { h, s } = paletteHsl(v, i / 31);
       return 'rgb(' + hslToRgb(h, s, v.invert ? 0.1 + s * 0.3 : 0.9 - s * 0.28).join(',') + ')';
     });
     const color = t => palette[Math.max(0, Math.min(31, Math.round(31 * t)))];
+    if (!gradient) ctx.strokeStyle = ctx.fillStyle = palette[0];
     const project = ([x, y]) => [originX + c * x - s * y, originY + s * x + c * y];
+
+    // Work in the drawing's local coordinates. The inverse transform of
+    // the canvas gives generous limits even after a turn. During a pan,
+    // avoid sending whole runs of offscreen strokes to the canvas. SVG
+    // keeps all the paths so the crop remains editable.
+    const q = 1 / (zoom * zoom);
+    const mx = -(c * dx + s * dy) * q, my = (s * dx - c * dy) * q;
+    const rx = (Math.abs(c) * w + Math.abs(s) * h) * q / 2;
+    const ry = (Math.abs(s) * w + Math.abs(c) * h) * q / 2;
+    const left = mx - rx, right = mx + rx, top = my - ry, bottom = my + ry;
+    function outside(points, pad) {
+      const x = points[0][0], y = points[0][1];
+      return (x < left - pad && points.every(p => p[0] < left - pad))
+        || (x > right + pad && points.every(p => p[0] > right + pad))
+        || (y < top - pad && points.every(p => p[1] < top - pad))
+        || (y > bottom + pad && points.every(p => p[1] > bottom + pad));
+    }
 
     function line(points, alpha, tone = 0, weight = 1) {
       if (alpha < 0.006 || points.length < 2) return;
       const opacity = Math.min(1, alpha * v.opacity);
       const width = ink * weight;
-      ctx.strokeStyle = color(tone);
+      if (!vectors && outside(points, (width / 2 + 1.75 * v.glow + 1) / zoom)) return;
+      if (gradient) ctx.strokeStyle = color(tone);
       ctx.beginPath();
       ctx.moveTo(points[0][0], points[0][1]);
       for (let i = 1; i < points.length; i++) ctx.lineTo(points[i][0], points[i][1]);
@@ -1721,7 +1743,9 @@ function createLinework({ pieceId, defaults, presets, extraControls, draw, perio
     function dot(x, y, radius, alpha, tone = 0) {
       if (alpha < 0.006 || radius <= 0) return;
       const r = radius * ink;
-      ctx.fillStyle = color(tone);
+      const pad = (r + 1) / zoom;
+      if (!vectors && (x < left - pad || x > right + pad || y < top - pad || y > bottom + pad)) return;
+      if (gradient) ctx.fillStyle = color(tone);
       ctx.globalAlpha = Math.min(1, alpha * v.opacity);
       ctx.beginPath();
       ctx.arc(x, y, r / zoom, 0, 2 * Math.PI);
@@ -1783,6 +1807,10 @@ function createLinework({ pieceId, defaults, presets, extraControls, draw, perio
     return a - Math.floor(a);
   };
 
+  // Keep the phase and size of each glint stable across edits. The
+  // horizon and the illuminated chords determine its position per frame.
+  const glints = [];
+
   createLinework({
     pieceId: 'salt-meridian', period: 28, span: 704,
     defaults: { hue: 44, hueB: 2, saturation: 0, colorMode: 'gradient', colorA: '#ffcd43', colorB: '#ff493f' },
@@ -1838,23 +1866,26 @@ function createLinework({ pieceId, defaults, presets, extraControls, draw, perio
       }
       const ripples = Math.round(1950 * v.density);
       for (let i = 0; i < ripples; i++) {
-        const u = seed(i + 23);
+        const { u, across, phase, flash, width } = glints[i] ??= {
+          u: seed(i + 23), across: seed(i * 8.37),
+          phase: seed(i) * 5, flash: seed(5 * i) * 6,
+          width: 0.13 + 0.87 * seed(i * 0.21) ** 4,
+        };
         const z = u * u;
         const distance = 389 * z;
         const y = horizon + distance;
         const wave = time * 3 + z * 32 + 0.33 * sin(z * 44 - time);
-        const windage = 0.32 * sin(wave + seed(i) * 5) + 0.68 * sin(wave * 2 - time * 4);
+        const windage = 0.32 * sin(wave + phase) + 0.68 * sin(wave * 2 - time * 4);
         const [left, cut, right] = section(horizon - distance * 0.87);
-        const across = seed(i * 8.37);
         const reflected = i % 3 !== 0;
         const pos = reflected ? left + (cut - left) * across : cx + (across - 0.5) * 2100;
         const stretch = v.shiver * (8 + 280 * z) * (1 + 0.44 * v.motion);
         const x = pos + windage * stretch;
-        const glint = 0.5 + 0.5 * sin(0.056 * pos + wave + seed(5 * i) * 6);
+        const glint = 0.5 + 0.5 * sin(0.056 * pos + wave + flash);
         const a = reflected ? (0.24 + 0.76 * glint ** 3) * Math.min(1, (right - left) / 170) :
           (0.09 + 0.41 * glint ** 5) * bell(distance / 132);
         const tail = 1 - z;
-        const l = (0.13 + 0.87 * seed(i * 0.21) ** 4) * (33 + 83 * z) * (1 - 0.38 * v.shiver);
+        const l = width * (33 + 83 * z) * (1 - 0.38 * v.shiver);
         line([[x - l, y], [x + l, y]], a * tail, 0.43 + 0.57 * u, 0.64 + z * 0.74);
       }
       // A thin luminous fault separates the two parts of the image.

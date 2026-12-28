@@ -3,7 +3,7 @@
     "slug": "folded-distance",
     "title": "Folded Distance",
     "blurb": "Layers of fine contours lift out of a dark valley. As one crest rises, the lines behind it disappear.",
-    "tags": ["scenery", "abstract", "terrain", "hills", "landscape", "topography", "ridge"],
+    "tags": ["scenery", "abstract", "terrain", "hills", "landscape", "topography", "ridge", "mountains"],
     "hue": 191, "hueB": 273, "saturation": 0,
     "safeZone": "upper left",
     "anchor": "the crest above the right slope"
@@ -12,7 +12,7 @@
     "slug": "veil-current",
     "title": "Veil Current",
     "blurb": "A luminous fold hangs in the dark. A change in the wind sends a ripple through its filaments.",
-    "tags": ["scenery", "abstract", "aurora", "sky", "light", "atmosphere", "curtain"],
+    "tags": ["scenery", "abstract", "aurora", "sky", "light", "atmosphere", "curtain", "ribbon", "northern lights", "landscape"],
     "hue": 157, "hueB": 235, "saturation": 0,
     "safeZone": "upper left",
     "anchor": "the turn in the high ribbon of light"
@@ -21,7 +21,7 @@
     "slug": "salt-meridian",
     "title": "Salt Meridian",
     "blurb": "A circle emerges from a horizon of broken strokes. The current pulls its lower half into a long reflection.",
-    "tags": ["scenery", "abstract", "water", "sea", "horizon", "reflection", "sunset", "landscape"],
+    "tags": ["scenery", "abstract", "water", "sea", "horizon", "reflection", "sunset", "landscape", "eclipse", "ocean"],
     "hue": 44, "hueB": 2, "saturation": 0,
     "safeZone": "upper left",
     "anchor": "the seam where the circle meets the horizon"

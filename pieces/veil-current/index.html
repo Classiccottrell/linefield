@@ -34,6 +34,22 @@
     return v - Math.floor(v);
   };
 
+  // The taper is shared by every strand, and each speck keeps its own
+  // initial position as the curtain moves or the density changes.
+  const taper = Array.from({ length: 6 }, (_, i) => {
+    const u = (i + 1) ** 2 / 36;
+    return { u, fade: exp(-3.3 * u), hue: 0.82 * u ** 0.54 };
+  });
+  const dust = [];
+  function speck(i) {
+    const u = seed(i * 6.9);
+    return {
+      t: seed(i + 2), u, phase: 2 * PI * seed(11 * i),
+      dx: (0.5 - seed(i * 1.88)) * (41 + 400 * u),
+      dy: u ** 1.8, radius: 0.36 + 0.82 * u ** 3,
+    };
+  }
+
   createLinework({
     pieceId: 'veil-current', period: 26, span: 864,
     defaults: { hue: 157, hueB: 235, saturation: 0, colorMode: 'gradient', colorA: '#72ffca', colorB: '#3647ff' },
@@ -83,10 +99,9 @@
         ];
         const first = point(0);
         let last = first;
-        for (let k = 1; k <= 6; k++) {
-          const u = k * k / 36;
+        for (const { u, fade, hue } of taper) {
           const next = point(u);
-          line([last, next], power * exp(-3.3 * u), 0.17 * z + 0.82 * u ** 0.54, 0.91);
+          line([last, next], power * fade, 0.17 * z + hue, 0.91);
           last = next;
         }
         edges.push([first, z, h, bend]);
@@ -101,12 +116,11 @@
       // The air below is dusted with fine seeds of light. An echo
       // of each gathering of strands comes and goes among the dots.
       for (let i = 0; i < 1370 * v.density; i++) {
-        const t = seed(i + 2);
+        const p = dust[i] ??= speck(i);
+        const { t, u } = p;
         const [[x, y], z] = edges[Math.floor(count * t)];
-        const life = sin(time + 2 * PI * seed(11 * i));
-        const u = seed(i * 6.9);
-        const d = (0.5 - seed(i * 1.88)) * (41 + 400 * u);
-        dot(x + d + wind * u * 17, y + (220 + 23 * lift) * u ** 1.8, 0.36 + 0.82 * u ** 3,
+        const life = sin(time + p.phase);
+        dot(x + p.dx + wind * u * 17, y + (220 + 23 * lift) * p.dy, p.radius,
           (0.28 + 0.21 * life) * (1 - u) * (1 - (t * 2 - 1) ** 2), 0.41 + 0.44 * z);
       }
       // Fine horizontal runs bind the light to the moving edge.

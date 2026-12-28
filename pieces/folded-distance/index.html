@@ -34,6 +34,27 @@
     return a - Math.floor(a);
   };
 
+  // A Gaussian sampled in equal depth steps has a changing ratio
+  // between heights, and a constant ratio between successive ratios.
+  // Set up each ridge once per column and walk it with the scanlines.
+  function ridge(center, width, height, rows) {
+    const x = center / width, step = 1 / (width * rows);
+    return {
+      height: height * bell(x),
+      ratio: exp(step * (2 * x - step)),
+      decay: exp(-2 * step * step),
+    };
+  }
+  function sample(r) {
+    const h = r.height;
+    r.height *= r.ratio;
+    r.ratio *= r.decay;
+    return h;
+  }
+
+  const N = 384;
+  const particles = [];
+
   createLinework({
     pieceId: 'folded-distance', period: 32, span: 670,
     defaults: { hue: 191, hueB: 273, saturation: 0, colorMode: 'gradient', colorA: '#3edcff', colorB: '#ac67ff' },
@@ -51,7 +72,6 @@
     draw({ v, line, dot, time, aspect }) {
       // Orthographic cross sections, near edge first. Store the upper
       // silhouette in each column so the next fold can disappear behind it.
-      const N = 384;
       const rows = Math.round(73 * v.density);
       const skyline = new Float32Array(N + 1).fill(Infinity);
       const lift = 0.36 + v.relief;
@@ -69,16 +89,21 @@
         const u = x + drift;
         const warp = 0.037 * sin(b + 0.34 * tide) + 0.018 * sin(1.93 * b - 0.22 * wind);
         const edge = 1 / (1 + (x / 825) ** 8);
+        const front = 0.188 + x * 0.00014 + warp * 0.6 - 0.042 * wind;
+        const west = 0.35 - x * 0.00023 + warp * 0.82 - 0.049 * tide;
+        const east = 0.58 + x * 0.00018 - warp + 0.057 * wind;
+        const far = 0.83 + 0.067 * cos(a + 0.21 * wind);
+        const near = 155 * bell((u - 455) / 395) + 78 * bell((u + 537) / 285);
+        const left = 210 * bell((u + 365 + spread) / 270) + 96 * bell((u + 560) / 132);
+        const right = 283 * bell((u - 235 - spread) / 246) + 90 * bell((u - 495) / 193);
+        const back = 34 + 93 * bell((u + 79) / 304) + 52 * cos(1.9 * a);
         fields.push({
-          x: x * (1 - 0.36 * portrait) - 32 * portrait, a, b, edge, warp,
-          front: 0.188 + x * 0.00014 + warp * 0.6,
-          west: 0.35 - x * 0.00023 + warp * 0.82,
-          east: 0.58 + x * 0.00018 - warp,
-          far: 0.83 + 0.067 * cos(a + 0.21 * wind),
-          left: (210 * bell((u + 365 + spread) / 270) + 96 * bell((u + 560) / 132)),
-          right: (283 * bell((u - 235 - spread) / 246) + 90 * bell((u - 495) / 193)),
-          near: 155 * bell((u - 455) / 395) + 78 * bell((u + 537) / 285),
-          back: 34 + 93 * bell((u + 79) / 304) + 52 * cos(1.9 * a),
+          sa: sin(a), ca: cos(a), sx: sin(4 * a), cx: cos(4 * a), sy: sin(5 * b), cy: cos(5 * b),
+          x: x * (1 - 0.36 * portrait) - 32 * portrait, b, edge,
+          front: ridge(front, 0.119, near, rows),
+          west: ridge(west, 0.138, left, rows),
+          east: ridge(east, 0.161, right, rows),
+          far: ridge(far, 0.102, back, rows),
         });
       }
       for (let j = 0; j <= rows; j++) {
@@ -89,6 +114,12 @@
         const fade = Math.min(1, z * 6, (1 - z) * 8);
         const shine = 0.21 + 0.48 * swell + 0.29 * pulse ** 5;
         const mist = 1 - 0.49 * z;
+        // Split each wave into row and column terms with the angle
+        // addition formulas. All columns in this section share the tide.
+        const small = 21 * z + tide, fine = 0.8 * wind - 18 * z, broad = 10 * z - tide;
+        const u0 = 0.056 * cos(small), u1 = 0.056 * sin(small);
+        const v0 = 0.032 * cos(fine), v1 = 0.032 * sin(fine);
+        const w0 = 21 * cos(broad), w1 = 21 * sin(broad);
         let path = [];
         function flush() {
           if (path.length < 2) { path = []; return; }
@@ -99,14 +130,9 @@
         }
         for (let i = 0; i <= N; i++) {
           const f = fields[i];
-          const h =
-              f.near * bell((z - f.front + 0.042 * wind) / 0.119)
-            + f.left * bell((z - f.west + 0.049 * tide) / 0.138)
-            + f.right * bell((z - f.east - 0.057 * wind) / 0.161)
-            + f.back * bell((z - f.far) / 0.102);
-          const striation = 1 + 0.056 * sin(f.a * 4 + 21 * z + tide)
-            + 0.032 * cos(f.b * 5 - 18 * z + 0.8 * wind);
-          const y = base - f.edge * (h * striation * lift + 21 * sin(f.a + z * 10 - tide));
+          const h = sample(f.front) + sample(f.west) + sample(f.east) + sample(f.far);
+          const striation = 1 + f.sx * u0 + f.cx * u1 + f.cy * v0 - f.sy * v1;
+          const y = base - f.edge * (h * striation * lift + f.sa * w0 + f.ca * w1);
           if (y > skyline[i]) {
             if (path.length) flush();
             continue;
@@ -137,14 +163,21 @@
       }
       // A loose band of points lifts off the highest surface, drawn in
       // phase with the contours so it follows the crest as it changes.
-      for (let k = 0; k < 1640 * v.density; k++) {
-        const i = Math.floor((0.08 + seed(k) * 0.84) * N);
-        const f = fields[i];
-        const t = (seed(k + 980) * 2 * PI + time);
-        const y = skyline[i] - (5 + seed(k + 450) ** 3 * 106) * (1.1 + 0.37 * v.motion * cos(t));
+      const count = Math.ceil(1640 * v.density);
+      for (let k = 0; k < count; k++) {
+        const p = particles[k] ??= {
+          i: Math.floor((0.08 + seed(k) * 0.84) * N),
+          phase: seed(k + 980) * 2 * PI,
+          lift: 5 + seed(k + 450) ** 3 * 106,
+          radius: 0.54 + seed(k + 22) ** 5 * 1.07,
+          tone: seed(k + 1),
+        };
+        const f = fields[p.i];
+        const t = p.phase + time, sway = sin(t);
+        const y = skyline[p.i] - p.lift * (1.1 + 0.37 * v.motion * cos(t));
         const light = bell((f.x - 253) / 339);
-        dot(f.x + 10 * sin(t), y, 0.54 + seed(k + 22) ** 5 * 1.07,
-          (0.23 + 0.75 * light) * (0.63 + 0.37 * sin(t)), seed(k + 1));
+        dot(f.x + 10 * sway, y, p.radius,
+          (0.23 + 0.75 * light) * (0.63 + 0.37 * sway), p.tone);
       }
     },
   });

@@ -37,6 +37,13 @@ Wireframe Lattice start in Orbit and offer a separate Move mode. The two
 buffered skies show the previous frame during a drag and calculate newly
 exposed detail on release.
 
+**Drawing speed.** Folded Distance reuses ridge heights and wave terms.
+Veil Current shares the taper of its filaments. Salt Meridian keeps the
+size and phase of each glint. The renderer skips marks outside the canvas
+while retaining them for SVG. [Measurements](docs/reviews/2026-12-28-moving-scenery/README.md#drawing-speed)
+and [the six controls side by side](docs/reviews/2026-12-28-moving-scenery/sweep.png)
+show the effects at different densities and settings.
+
 **Check the result.** `npm run test-position` compares the overlapping
 pixels of each paused drawing before and during a drag. It exercises the
 featured drawing, gallery isolation, Orbit, keyboard access, touch and
