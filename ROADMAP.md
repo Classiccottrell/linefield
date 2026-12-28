@@ -12,6 +12,37 @@ work it describes. Work goes one named chunk at a time (see
 
 ---
 
+## Axis spin · 2026-12-28
+
+[Watch Manta Crossing turn](docs/reviews/2026-12-28-spin-axis/spin-manta-crossing.webp)
+and [compare the views](docs/reviews/2026-12-28-spin-axis/README.md).
+
+**Gesture.** Start in Spin. A sideways drag turns the featured drawing
+or the editor canvas about the artwork's pivot. The angle wraps through
+a full circle. Front recovers the starting angle. Move and Center handle
+placement separately. On a touch screen, tap Spin or Move on the feature
+to begin and Done to return to scrolling.
+
+| Drawings | Motion | Check |
+| --- | --- | --- |
+| 23 with two axes | Spin horizontally and tilt vertically | Look behind the ridges in Folded Distance, or turn the tunnel in Docking Approach broadside. |
+| Signal Sphere | Turn the planet around its pole | Pause playback and turn the lights under a stationary sky. |
+| 21 flat compositions | Turn the drawing in its plane | Rotate Flow Field and Swell without changing the direction of the marks. |
+
+**Keep existing work.** All 45 compositions and 225 presets remain in
+the gallery. A previously saved angle becomes the starting view. The
+gallery carries an explicit turn into Open editor or Download HTML.
+The original poster and the card download keep their published views.
+
+**Verification.** `npm run test-position` turns each paused drawing,
+checks the pixels while held, restores the original frame, then checks
+a separate move. It exercises continuous turns, touch input, keyboard
+controls, preset changes, migration, reload and offline exports.
+`npm run test-gallery` compares each featured camera with its baked file.
+The review includes the front, a quarter turn, the rear and tilted views.
+
+---
+
 ## Moving scenery · 2026-12-28
 
 **[Review the artwork and placement examples](docs/reviews/2026-12-28-moving-scenery/README.md).**
@@ -25,17 +56,10 @@ occlusion. The six earlier studies remain available in their collections.
 | Veil Current | Increase Fold depth until the ribbon doubles back on itself. | 26 s |
 | Salt Meridian | Lower the disc and stretch its reflection with Surface drift. | 28 s |
 
-**Frame the drawing.** Drag the featured artwork, or choose Move on a
-touchscreen. The gallery position is temporary. Open editor carries it
-into the piece. Download HTML includes the position. Switching the feature
-leaves previous editor settings alone.
-
-Every editor supports dragging, precise Position X and Y controls and
-arrow keys. Center restores the original position while keeping the rest
-of the composition. Presets preserve placement. Globe, Funnel and
-Wireframe Lattice start in Orbit and offer a separate Move mode. The two
-buffered skies show the previous frame during a drag and calculate newly
-exposed detail on release.
+**Frame the drawing.** Choose Move to position the featured drawing
+or an editor canvas. Open editor and Download HTML keep the gallery
+view. Switching the feature leaves previous editor settings alone.
+Position X and Y, arrow keys and Center work independently of Spin.
 
 **Drawing speed.** Folded Distance reuses ridge heights and wave terms.
 Veil Current shares the taper of its filaments. Salt Meridian keeps the
@@ -46,7 +70,7 @@ show the effects at different densities and settings.
 
 **Check the result.** `npm run test-position` compares the overlapping
 pixels of each paused drawing before and during a drag. It exercises the
-featured drawing, gallery isolation, Orbit, keyboard access, touch and
+featured drawing, gallery isolation, Spin, keyboard access, touch and
 saved settings. A placed Salt Meridian is checked against its SVG, 2× PNG
 and offline HTML. Review the [full collection](docs/reviews/2026-12-28-moving-scenery/catalogue.png)
 at card size and check the [three new loops](docs/reviews/2026-12-28-moving-scenery/cycles.png)

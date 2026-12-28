@@ -3,6 +3,7 @@
 import { createControlPanel } from './controls.js';
 import { createLoop } from './anim.js';
 import { frameOffset } from './framing.js';
+import { turnView } from './turn.js';
 import { hslToRgb, paletteHsl } from './color.js';
 import { bakeHtml, describeForAI, exportPng, exportSource, exportSvg } from './export.js';
 
@@ -11,7 +12,7 @@ export function createLinework({ pieceId, defaults, presets, extraControls, draw
   const baked = window.__LF_BAKED_VALUES__;
   let clock = 0;
   const panel = baked ? null : createControlPanel({
-    pieceId, defaults, presets, extraControls,
+    pieceId, defaults, presets, extraControls, turnable: true,
     onChange() {},
   });
   const v = baked || panel.values;
@@ -102,7 +103,7 @@ export function createLinework({ pieceId, defaults, presets, extraControls, draw
         vectors.circles.push({ cx, cy, r, opacity: ctx.globalAlpha });
       }
     }
-    draw({ v, line, dot, curve, time: 2 * Math.PI * (clock / period + v.phase * 0.37), aspect: w / h });
+    draw({ v, line, dot, curve, view: turnView(v), time: 2 * Math.PI * (clock / period + v.phase * 0.37), aspect: w / h });
   }
 
   const loop = createLoop({

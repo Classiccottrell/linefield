@@ -66,8 +66,10 @@ export function exportSvg(paths, { width = 800, height = 600, texts = [], polygo
     return `<circle cx="${cx.toFixed(2)}" cy="${cy.toFixed(2)}" r="${r.toFixed(2)}" fill="${safeFill}" opacity="${alpha.toFixed(4)}" />`;
   }).join('\n');
   const marks = [polylines, textEls, polygonEls, circleEls].filter(Boolean).join('\n');
-  const body = translate?.dx || translate?.dy
-    ? `<g transform="translate(${Number(translate.dx)} ${Number(translate.dy)})">\n${marks}\n</g>` : marks;
+  const transforms = [];
+  if (translate?.dx || translate?.dy) transforms.push(`translate(${Number(translate.dx)} ${Number(translate.dy)})`);
+  if (translate?.degrees) transforms.push(`rotate(${Number(translate.degrees)} ${Number(translate.px)} ${Number(translate.py)})`);
+  const body = transforms.length ? `<g transform="${transforms.join(' ')}">\n${marks}\n</g>` : marks;
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}">\n${body}\n</svg>`;
   const blob = new Blob([svg], { type: 'image/svg+xml' });
   download('linefield.svg', blob);
@@ -177,6 +179,7 @@ export async function bakeHtml({ sourceHtml, values }) {
   canvas?.removeAttribute('tabindex');
   canvas?.removeAttribute('aria-description');
   canvas?.removeAttribute('data-lf-moving');
+  canvas?.removeAttribute('data-lf-turning');
 
   const pieceScript = doc.querySelector('script[type="module"]');
   const pieceScriptSrc = pieceScript ? pieceScript.textContent : '';

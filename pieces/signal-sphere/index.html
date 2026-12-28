@@ -89,6 +89,9 @@
 
   const PIECE_ID = 'signal-sphere';
   const canvas = document.getElementById('canvas');
+  // A bake taken after the editor finished drawing has lost this flag.
+  // Every copy builds its own first frame before announcing readiness.
+  canvas.setAttribute('data-pending', '');
   const ctx = canvas.getContext('2d');
 
   // <core>
@@ -1152,7 +1155,7 @@
     };
 
     // ec: the clock the turn, growth and packets ride (seconds x Speed); tm: the clock of the secondary motion
-    // (seconds x Motion). `turn` adds radians to the turn: only the reduced-motion still uses it.
+    // (seconds x Motion). The last argument includes the hand-set longitude.
     function* steps(ec, tm, chunks, turn) {
       ensureLut();
       const D = START_TURN + ec * sc.om + v.phase * TAU + turn;
@@ -1213,7 +1216,7 @@
   let dirty = true; // a value moved: redraw (the reduced-motion still only draws when this is set)
   const baked = window.__LF_BAKED_VALUES__;
   const panel = baked ? null : createControlPanel({
-    pieceId: PIECE_ID,
+    pieceId: PIECE_ID, turnable: 'axis',
     presets: PRESETS,
     onChange: () => { dirty = true; },
     extraControls: [
@@ -1270,9 +1273,12 @@
   // back by what ROTATION_PACE takes off, so the still shows the face a full-pace turn would have reached by then.
   function clocksFor(sc) {
     const v = currentValues;
-    if (!reduced) return [ec, tm, 0];
+    // Use the same spherical coordinates and occlusion as live playback.
+    // Spinning a paused globe must leave the clock and starfield alone.
+    const turn = (v.rotY || 0) * Math.PI / 180 * (v.side === 'left' ? -1 : 1);
+    if (!reduced) return [ec, tm, turn];
     const e = STILL_T * v.speed;
-    return [e, STILL_T * v.motion, e * sc.om * (1 / ROTATION_PACE - 1)];
+    return [e, STILL_T * v.motion, e * sc.om * (1 / ROTATION_PACE - 1) + turn];
   }
 
   // Everything a new scene needs, in slices: the texture (once), the scene, the renderer and a first frame (itself drawn

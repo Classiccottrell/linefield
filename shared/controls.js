@@ -190,7 +190,7 @@ const PANEL_CSS = `
   color: #c8c8d1; font: 500 12px/1.2 system-ui, sans-serif;
   pointer-events: none; user-select: none;
 }
-.lf-framing :is(button, .lf-move-hint) {
+.lf-framing button {
   display: flex; align-items: center; gap: 7px; padding: 0 10px;
   border: none; border-radius: 7px; background: transparent;
   font: inherit; color: inherit; min-height: 34px; white-space: nowrap;
@@ -201,9 +201,8 @@ const PANEL_CSS = `
 .lf-framing button[aria-pressed=true] { color: #b7f0cf; background: #20362d; }
 .lf-framing svg { width: 16px; height: 16px; fill: none; stroke: currentColor;
   stroke-width: 1.65; stroke-linecap: round; stroke-linejoin: round; }
-.lf-framing .lf-move-hint svg { color: #a7dfbe; }
-.lf-framing .lf-center { color: #b7f0cf; }
-.lf-framing .lf-center:disabled { display: none; }
+.lf-framing :is(.lf-front, .lf-center) { color: #b7f0cf; }
+.lf-framing button:disabled { display: none; }
 .lf-framing .lf-coordinates { font: 11px/1.2 ui-monospace, monospace; color: #a7dfbe;
   white-space: pre; padding-inline: 8px; }
 .lf-framing [hidden] { display: none; }
@@ -215,10 +214,15 @@ const PANEL_CSS = `
 .lf-guides::after { top: -100vh; width: 1px; height: 200vh; }
 @media (max-width: 640px) {
   .lf-framing { bottom: auto; top: calc(max(12px, env(safe-area-inset-top)) + 52px); left: 12px; }
-  .lf-framing button { min-height: 38px; }
+  .lf-framing button { min-height: 40px; gap: 4px; padding-inline: 7px; }
 }
-@media (max-width: 840px) {
-  .lf-framing:has(.lf-orbit) .lf-coordinates { display: none; }
+/* Leave room for both resets beside the desktop panel at its
+   narrowest breakpoint, and on the smallest phones. */
+@media (max-width: 350px), (min-width: 641px) and (max-width: 720px) {
+  .lf-framing :is(.lf-front, .lf-center) svg { display: none; }
+}
+@media (max-width: 900px) {
+  .lf-framing .lf-coordinates { display: none; }
 }
 /* Keep the artwork full-bleed. A compact menu replaces the export strip
    on narrow displays, keeping every original export action reachable. */
@@ -335,7 +339,7 @@ function injectCss() {
   document.head.appendChild(style);
 }
 
-export function createControlPanel({ pieceId, onChange, extraControls = [], defaults: defaultOverrides = {}, presets = {} }) {
+export function createControlPanel({ pieceId, onChange, extraControls = [], turnable = false, defaults: defaultOverrides = {}, presets = {} }) {
   injectCss();
 
   // Gallery preview iframes load pieces with ?preview=1: same-origin means
@@ -346,7 +350,17 @@ export function createControlPanel({ pieceId, onChange, extraControls = [], defa
   const isPreview = new URLSearchParams(location.search).get('preview') === '1';
 
   const storageKey = `linefield:${pieceId}`;
-  const allSpecs = [...SHARED_CONTROLS, ...extraControls];
+  // A fixed-pole globe needs longitude alone. On a flat print whose
+  // Angle already steers its marks, give the frame a separate spin.
+  const viewControls = [];
+  if (turnable) {
+    viewControls.push({ name: turnable === 'roll' ? 'rotZ' : 'rotY', label: 'Spin', type: 'range',
+      min: -180, max: 180, step: 1, default: 0, framing: 'rotation' });
+    if (turnable === true) {
+      viewControls.push({ name: 'rotX', label: 'Tilt', type: 'range', min: -90, max: 90, step: 1, default: 0, framing: 'rotation' });
+    }
+  }
+  const allSpecs = [...viewControls, ...SHARED_CONTROLS, ...extraControls];
   const specByName = {};
   // kind is the discriminant every gate must branch on, never `type`: a gate
   // that switches on the type-name string would silently fall a new type
@@ -597,8 +611,8 @@ export function createControlPanel({ pieceId, onChange, extraControls = [], defa
     }
     controllers[name]?.render(v);
     if (name === 'colorMode') controllers.colorB?.setRowVisible?.(v === 'gradient');
-    if (spec?.framing) framing?.update();
-    else setActiveChip(null);
+    if (spec?.framing || ['angle', 'rotX', 'rotY'].includes(name)) framing?.update();
+    if (!spec?.framing) setActiveChip(null);
     onChange(name, v, values);
     window.dispatchEvent(new Event('linefield:change'));
     if (shouldPersist) persist();
@@ -608,6 +622,7 @@ export function createControlPanel({ pieceId, onChange, extraControls = [], defa
   // never shows more precision than the control itself actually holds.
   function formatNumber(spec, v) {
     const decimals = (String(spec.step).split('.')[1] || '').length;
+    if (spec.framing === 'rotation') return v + '°';
     if (spec.framing) return Number(v).toFixed(2) + '%';
     return decimals ? Number(v).toFixed(decimals) : String(v);
   }
@@ -767,6 +782,7 @@ export function createControlPanel({ pieceId, onChange, extraControls = [], defa
   // piece's own default rather than keeping the previous preset's value.
   function applyValues(map) {
     const next = { ...defaults, ...map };
+    framing?.setHome(next);
     // Preserve exact numeric defaults, but a preset that supplies only
     // a swatch must drive the renderer as well as the colour picker.
     for (const { name, linkedHue } of allSpecs) {
@@ -838,24 +854,43 @@ export function createControlPanel({ pieceId, onChange, extraControls = [], defa
   panel.appendChild(resetBtn);
 
   const canvas = document.getElementById('canvas');
-  if (!isPreview && canvas) {
-    framing = mountFraming({ canvas, values, setValue, persist, canOrbit: hasInteraction });
-    // An explicit move on the featured artwork is a one-time handoff.
-    // Remove the fragment so a reload keeps later edits in the editor.
-    const position = location.hash.match(/^#position=(-?\d+(?:\.\d+)?),(-?\d+(?:\.\d+)?)$/);
-    if (position) {
-      setValue('offsetX', Number(position[1]), { persist: false });
-      setValue('offsetY', Number(position[2]));
-      history.replaceState(history.state, '', location.pathname + location.search);
+  const viewKeys = ['offsetX', 'offsetY', 'rotX', 'rotY', 'rotZ', 'angle'];
+  function applyView(patch) {
+    for (const key of viewKeys) {
+      if (specByName[key] && Number.isFinite(patch[key]) && patch[key] !== values[key]) {
+        setValue(key, patch[key], { persist: false });
+      }
     }
+  }
+  let incomingView;
+  if (!isPreview && canvas) {
+    // Existing editors predate Front. Keep the user's previous angle,
+    // even if it originally came from a preset they have since edited.
+    const front = { ...defaults };
+    const reference = saved.front || saved.values;
+    for (const key of ['angle', 'rotX', 'rotY', 'rotZ']) {
+      if (specByName[key] && Number.isFinite(reference?.[key])) {
+        front[key] = clampValue(specByName[key], reference[key]);
+      }
+    }
+    framing = mountFraming({ canvas, values, defaults: front, setValue, persist });
+    // The gallery hands off a pose only once. Reloads keep subsequent edits.
+    const params = new URLSearchParams(location.hash.slice(1));
+    const patch = {};
+    for (const [key, fields] of [['position', ['offsetX', 'offsetY']], ['spin', ['rotY', 'rotX']], ['roll', ['rotZ']], ['angle', ['angle']]]) {
+      if (!params.has(key)) continue;
+      const parts = params.get(key).split(',');
+      if (key === 'spin' && parts.length === 1 && !specByName.rotX) fields.pop();
+      if (parts.length !== fields.length || !parts.every(x => /^-?\d+(?:\.\d+)?$/.test(x))) continue;
+      fields.forEach((name, i) => { patch[name] = Number(parts[i]); });
+    }
+    if (Object.keys(patch).length) incomingView = patch;
   } else if (canvas) {
-    // Only a same-origin gallery can address a preview directly. Do not
-    // touch storage or install drag listeners inside the thumbnail iframe.
     window.addEventListener('linefield:position', ({ detail }) => {
-      const { offsetX, offsetY, moving } = detail;
-      canvas.toggleAttribute('data-lf-moving', moving);
-      setValue('offsetX', offsetX, { persist: false });
-      setValue('offsetY', offsetY, { persist: false });
+      canvas.toggleAttribute('data-lf-moving', detail.moving);
+      canvas.toggleAttribute('data-lf-turning', detail.turning);
+      applyView(detail);
+      window.dispatchEvent(new Event('linefield:change'));
     });
   }
   mountEditor(pieceId, panel, status, framing?.dock);
@@ -888,7 +923,7 @@ export function createControlPanel({ pieceId, onChange, extraControls = [], defa
   function persist() {
     if (isPreview) return;
     try {
-      localStorage.setItem(storageKey, JSON.stringify({ collapsed, values, sections: sectionOpen, position: panelPosition }));
+      localStorage.setItem(storageKey, JSON.stringify({ collapsed, values, sections: sectionOpen, position: panelPosition, front: framing?.home }));
     } catch { /* Storage disabled. Controls and exports still work for this session. */ }
   }
 
@@ -914,6 +949,11 @@ export function createControlPanel({ pieceId, onChange, extraControls = [], defa
   if (requested && Object.hasOwn(presets, requested)) {
     applyValues(presets[requested]);
     setActiveChip(requested);
+  }
+  if (incomingView) {
+    applyView(incomingView);
+    persist();
+    history.replaceState(history.state, '', location.pathname + location.search);
   }
 
   return {

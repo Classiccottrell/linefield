@@ -71,7 +71,7 @@
       drift: { speed: 0.44, motion: 1.25, angle: 358, bank: -0.68, flex: 0.84 },
       dense: { density: 1.75, stroke: 0.86, scale: 1.07, bank: 0.5, angle: 351 },
     },
-    draw({ v, time, line, dot, curve, aspect }) {
+    draw({ v, view, time, line, dot, curve, aspect }) {
       const stroke = 3 * time - 2.08;
       const turn = (aspect < 0.93 ? -1.01 : -0.45) + 0.12 * v.motion * sin(time);
       const roll = v.bank * 0.66 + 0.13 * v.motion * sin(2 * time + 0.8);
@@ -84,6 +84,13 @@
         const u = x * cr - z * sr;
         const d = x * sr + z * cr;
         const w = y * cp - d * sp;
+        if (view.active) {
+          // Bank and flap in the ray's own frame. Turn the whole animal
+          // about its spine before projecting the wings, tail and spots.
+          const [a, b, zc] = view.space(ct * u - st * w, st * u + ct * w, y * sp + d * cp);
+          const k = 2350 / (2350 - zc);
+          return [x0 + a * k, y0 + b * k];
+        }
         const k = 2350 / (2350 - y * sp - d * cp);
         return [x0 + k * (ct * u - st * w), y0 + k * (st * u + ct * w)];
       }

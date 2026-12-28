@@ -418,7 +418,7 @@
       hz.set([x, y, a], hg * 3); hg++;
     }
 
-    return { W, H, GW, GH, s, rho, veilA, veilB, stip, wisps, stars, haze: hz.subarray(0, hg * 3), anchor,
+    return { W, H, GW, GH, s, px, py, angleDeg, rho, veilA, veilB, stip, wisps, stars, haze: hz.subarray(0, hg * 3), anchor,
       tauF: new Float32Array(N), accC: new Float32Array(W * H), accS: new Float32Array(W * H), img: null, u32: null };
   }
 
@@ -510,11 +510,43 @@
     }
   }
 
+  // The cloud is a field of millions of individual dots. Turn the last
+  // sample and its vector wisps together about the authored star while
+  // dragging, then resample the newly exposed field at full resolution.
+  let scratch;
+  function showSky(sc, values, f) {
+    const degrees = values.angle - sc.angleDeg;
+    if (!degrees) {
+      previewShift = presentFrame(ctx, sc.img, values, sc.placement);
+    } else {
+      scratch ??= document.createElement('canvas');
+      if (scratch.width !== sc.W) scratch.width = sc.W;
+      if (scratch.height !== sc.H) scratch.height = sc.H;
+      scratch.getContext('2d').putImageData(sc.img, 0, 0);
+      const { dx, dy } = frameOffset(values, sc.W, sc.H);
+      previewShift = { dx: dx - sc.placement.dx, dy: dy - sc.placement.dy, degrees, px: sc.px, py: sc.py };
+      ctx.save();
+      ctx.fillStyle = values.invert ? '#f2f2f4' : '#0a0a0d';
+      ctx.fillRect(0, 0, sc.W, sc.H);
+      transformSky(previewShift);
+      ctx.drawImage(scratch, 0, 0);
+      ctx.restore();
+    }
+    drawWisps(sc, values, f, previewShift);
+  }
+  function transformSky({ dx, dy, degrees, px, py }) {
+    ctx.translate(dx, dy);
+    if (!degrees) return;
+    ctx.translate(px, py);
+    ctx.rotate(degrees * Math.PI / 180);
+    ctx.translate(-px, -py);
+  }
+
   function drawFrame(dt, elapsed, values) {
     const W = canvas.width, H = canvas.height;
-    if (scene && isReframing(canvas) && scene.W === W && scene.H === H) {
-      previewShift = presentFrame(ctx, scene.img, values, scene.placement);
-      drawWisps(scene, values, frameState(values), previewShift);
+    const dragging = isReframing(canvas) || canvas.hasAttribute('data-lf-turning');
+    if (scene && dragging && scene.W === W && scene.H === H) {
+      showSky(scene, values, frameState(values));
       return;
     }
     const key = [W, H, values.scale, values.angle, values.offsetX, values.offsetY].join();
@@ -570,14 +602,13 @@
       u32[i] = lut[h * LEVELS + ((v * (LEVELS - 1)) | 0)];
     }
     ctx.globalCompositeOperation = 'source-over';
-    previewShift = presentFrame(ctx, sc.img, values, sc.placement);
-    drawWisps(sc, values, f, previewShift);
+    showSky(sc, values, f);
   }
 
   function drawWisps(sc, values, f, offset) {
     const [ax, ay] = sc.anchor, op = values.opacity;
     ctx.save();
-    ctx.translate(offset.dx, offset.dy);
+    transformSky(offset);
     // Wisps, bucketed by alpha; additive on the dark ground.
     const [ir, ig, ib] = inkA;
     ctx.globalCompositeOperation = values.invert ? 'source-over' : 'lighter';

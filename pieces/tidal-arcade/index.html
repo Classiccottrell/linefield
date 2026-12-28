@@ -44,7 +44,7 @@
       drift: { speed: 0.53, motion: 1.7, depth: 0.77, tide: 0.88, scale: 0.95 },
       dense: { density: 1.7, depth: 0.24, scale: 1.27, stroke: 0.83, tide: 0.71 },
     },
-    draw({ v, time, line, curve, dot }) {
+    draw({ v, view, time, line, curve, dot }) {
       const vanishing = 656 + 80 * v.depth;
       const horizon = 33 + 11 * v.motion * cos(time);
       const distance = 1177 + 44 * sin(time) * v.motion;
@@ -53,16 +53,20 @@
       const inset = 55;
       const spring = -115;
       const k = bay => 1 / (1 + slope * bay);
-      const project = (bay, y, back = 0) => [
-        vanishing - (distance + back) * k(bay), horizon + y * k(bay),
-      ];
+      // The piers recede along a quay. Give the vault their full depth,
+      // including the darker inside face that opens up in a side view.
+      function project(bay, y, back = 0) {
+        const scale = k(bay);
+        const walk = 1 - scale;
+        const z = 420 - 1020 * walk + 305 * sin(2 * PI * walk) - 2.2 * back * scale;
+        return view.point(vanishing - (distance + back) * scale, horizon + y * scale, z, 0, horizon);
+      }
       const arch = (bay, t, ring = 0, back = 0) => project(bay + 0.5 - (0.397 + 0.00145 * ring) * cos(PI * t),
         spring - (226 + ring) * sin(PI * t), back);
       const joints = Math.max(8, Math.round(23 * v.density));
 
-      // The apparent moon and the wake below it stay near the centre of
-      // the first opening, partially in shadow on the water.
-      const moonX = project(0.425, 0)[0] + 19 * sin(time + 0.6);
+      // The distant moon stays in the sky as the arcade turns.
+      const moonX = vanishing - distance * k(0.425) + 19 * sin(time + 0.6);
       const moonY = horizon - 92 - 33 * v.motion * sin(time - 1.3);
       const radius = 57;
       const bands = Math.ceil(36 * v.density);
@@ -100,6 +104,13 @@
         const A = (t, r = 0, back = 0) => arch(b, t, r, back);
         const rule = (points, alpha, weight = 1, tone = 0.25) =>
           line(points, light * alpha, tone, weight * (0.62 + 0.38 * size));
+        // Project the curve of the quay as well as its endpoints.
+        function course(left, right, y, power, weight, back = 0) {
+          if (!view.active) return rule([P(left, y), P(right, y)], power, weight);
+          const path = [];
+          for (let j = 0; j <= detail; j++) path.push(P(left + (right - left) * j / detail, y, back));
+          rule(path, power, weight);
+        }
         for (let m = 0; m < detail; m++) {
           const t = (m + 0.5) / detail;
           rule([A(t), A(t, 0, inset * sin(PI * t * 0.5))], 0.6 - 0.29 * t, 0.83, 0.57);
@@ -120,7 +131,20 @@
         // Balustrade, coping and narrow bevels on the top cornice.
         const start = b === 0 ? -0.091 : 0;
         for (const y of [-457, -453, -449, -413, -407, -395, -390, -386]) {
-          rule([P(start, y), P(1, y)], y === -457 || y === -395 ? 1 : 0.72, y === -457 ? 1.94 : 1);
+          course(start, 1, y, y === -457 || y === -395 ? 1 : 0.72, y === -457 ? 1.94 : 1);
+        }
+        const edge = Math.max(Math.abs(view.s), Math.abs(view.sp));
+        if (edge) {
+          course(start, 1, -457, edge * 0.7, 1.45, inset);
+          course(start, 1, -395, edge * 0.45, 1.15, inset);
+          for (let j = 0; j <= detail; j++) {
+            const x = start + (1 - start) * j / detail;
+            rule([P(x, -457), P(x, -457, inset)], 0.5 * edge, 0.8);
+          }
+          for (const sign of [-1, 1]) {
+            rule([P(sign * 0.091, -82, inset), P(sign * 0.091, water, inset),
+              P(sign * 0.091, water)], edge * 0.69, 1.13);
+          }
         }
         for (let i = 0; i < detail; i++) {
           const x = start + (1 - start) * i / detail;
@@ -132,8 +156,8 @@
           const f = 2 * j / detail;
           const y = spring - 269 * f;
           const stop = 0.5 - 0.47 * sqrt(1 - f * f);
-          rule([P(start, y), P(stop, y)], 0.31, 0.81);
-          rule([P(1 - stop, y), P(1, y)], 0.36, 0.8);
+          course(start, stop, y, 0.31, 0.81);
+          course(1 - stop, 1, y, 0.36, 0.8);
         }
         const foot = water - 0.8 * sin(time * 6 + b);
         const capital = (y, w) => [P(-w, y), P(w, y)];

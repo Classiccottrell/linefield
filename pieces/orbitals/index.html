@@ -29,6 +29,7 @@
 
 <script type="module">
   import { createControlPanel } from '../../shared/controls.js';
+  import { turnView } from '../../shared/turn.js';
   import { frameOffset } from '../../shared/framing.js';
   import { createLoop } from '../../shared/anim.js';
   import { hslToRgb, paletteHsl } from '../../shared/color.js';
@@ -91,7 +92,7 @@
 
   const baked = window.__LF_BAKED_VALUES__;
   const panel = baked ? null : createControlPanel({
-    pieceId: PIECE_ID,
+    pieceId: PIECE_ID, turnable: true,
     presets: PRESETS,
     onChange: () => {},
     extraControls: [
@@ -151,6 +152,14 @@
     const ux = Math.cos(crest), uy = Math.sin(crest);
     const roll = (values.angle * Math.PI) / 180;
     const cr = Math.cos(roll), sr = Math.sin(roll);
+    // Restore the missing dimension of the foreshortened orbital plane.
+    // An arc can pass in front of its neighbour as the bearing changes.
+    const view = turnView(values);
+    const incline = Math.sqrt(1 - ASPECT ** 2) / ASPECT;
+    function project(x, y, dz = 0) {
+      const [px, py] = view.point(x, y, y * incline + dz);
+      return [cx + px * cr - py * sr, cy + px * sr + py * cr];
+    }
     const sweep = Math.PI * 2 * values.sweep;
 
     for (let i = 0; i < arcs; i++) {
@@ -180,7 +189,7 @@
         const rr = r + drift * (k - 0.5) * 2;
         const px = Math.cos(a) * rr;
         const py = Math.sin(a) * rr * ASPECT;
-        pts.push([cx + px * cr - py * sr, cy + px * sr + py * cr]);
+        pts.push(project(px, py, R * (u - 0.5) * (0.24 + 0.21 * Math.sin(2 * a + 0.4))));
         // Brighter toward the crest, and each arc fades out at both ends.
         const toward = (1 + Math.cos(a - crest)) / 2;
         const taper = Math.pow(Math.sin(Math.PI * k), 0.7);
@@ -217,7 +226,7 @@
     // The anchor is the crest's middle, halfway across the band.
     const ar = R * (R_IN + (1 - R_IN) * 0.5);
     const ax = ux * ar, ay = uy * ar * ASPECT;
-    const anchor = [cx + ax * cr - ay * sr, cy + ax * sr + ay * cr];
+    const anchor = project(ax, ay);
 
     // Glow is a fallback for the anchor, off by default: the crescent is
     // already the brightest place from the crowded arcs alone.

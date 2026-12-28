@@ -53,6 +53,7 @@
 
 <script type="module">
   import { createControlPanel } from '../../shared/controls.js';
+  import { turnView } from '../../shared/turn.js';
   import { frameOffset } from '../../shared/framing.js';
   import { createLoop } from '../../shared/anim.js';
   import { hslToRgb, paletteHsl } from '../../shared/color.js';
@@ -99,7 +100,7 @@
 
   const baked = window.__LF_BAKED_VALUES__;
   const panel = baked ? null : createControlPanel({
-    pieceId: PIECE_ID,
+    pieceId: PIECE_ID, turnable: true,
     presets: PRESETS,
     onChange: () => {},
     defaults: { hue: 45, hueB: 0, saturation: 0, colorMode: 'gradient', colorA: '#d9c08c', colorB: '#d98c8c', opacity: 0.9 },
@@ -189,7 +190,11 @@
       cDH = tabDH[i] + (tabDH[i + 1] - tabDH[i]) * f;
     }
 
-    const TILT = 24 * Math.PI / 180;
+    const view = turnView(values);
+    // Keep the camera above the sand. Approach a low raking view at
+    // one extreme and an overhead view at the other.
+    const tilt = values.rotX || 0;
+    const TILT = (24 + tilt * (tilt < 0 ? 20 : 64) / 90) * Math.PI / 180;
     const cosT = Math.cos(TILT), sinT = Math.sin(TILT);
     const k = gh * 0.085; // grain px per world unit
     // Screen X is mirrored (the ridge rises to the upper LEFT), so its
@@ -197,7 +202,8 @@
     const placement = frameOffset(values, canvas.width, canvas.height);
     const ox = gw * 0.55 + placement.dx / GRAIN;
     const oy = gh * 0.66 + placement.dy / GRAIN;
-    const toX = (X) => ox - X * k;
+    const toX = (X, Z) => ox - (view.c * X + view.s * Z) * k;
+    const away = (X, Z) => view.c * Z - view.s * X;
     const toY = (Y, Z) => oy - (Y * cosT + Z * sinT) * k;
 
     // Profile across the crest: p(s) in [0, 1]; s = crest X - X, so s < 0
@@ -239,16 +245,21 @@
       + 0.9 * LAMBDA * Math.sin(Z * 0.31 - s * 0.6 + 1.3);
 
     lum.fill(0);
-    const zStep = 0.7 / (k * sinT);
+    const zStep = Math.min(view.active ? 0.055 : Infinity, 0.7 / (k * sinT));
     for (let col = 0; col < gw; col++) {
       const X = (ox - col) / k;
       let yMax = gh;
-      for (let Z = ZA; Z < ZB && yMax > 0; Z += zStep) {
+      // Trace front to back in camera space and query the actual
+      // dune profile at the corresponding point on the ground.
+      const limit = view.active ? 16 : ZB;
+      for (let d = view.active ? -limit : ZA; d < limit && yMax > 0; d += zStep) {
+        const Z = view.s * X + view.c * d;
+        if (Z < ZA || Z >= ZB) continue;
         crest(Z);
-        const s = cX - X;
+        const s = cX - (view.c * X - view.s * d);
         if (s < -LW || s > LL || cH < 0.02 * HMAX) continue;
         let L = shade(s);
-        const y = toY(cH * p, Z);
+        const y = toY(cH * p, d);
         if (y >= yMax) continue;
         if (s < 0) {
           // Grain gathers on each ripple's lit side and thins between them.
@@ -328,7 +339,7 @@
         const fade = Math.min(1, (s + LW) / (0.3 * LW));
         const w = L * fade * Math.min(1, cH / (0.3 * HMAX));
         if (w > 0.01) any = true;
-        pts.push([toX(cX - s) * GRAIN, toY(cH * p, Z) * GRAIN]);
+        pts.push([toX(cX - s, Z) * GRAIN, toY(cH * p, away(cX - s, Z)) * GRAIN]);
         wts.push(w);
       }
       if (!any) continue;
@@ -344,7 +355,7 @@
       crest(Z);
       if (cH < 0.03 * HMAX) continue;
       const L = shade(-0.01);
-      crestPts.push([toX(cX) * GRAIN, toY(cH, Z) * GRAIN]);
+      crestPts.push([toX(cX, Z) * GRAIN, toY(cH, away(cX, Z)) * GRAIN]);
       crestW.push(Math.pow(cH / HMAX, 2) * Math.min(1, 0.25 + L));
     }
     strokeRun(crestPts, crestW, 0.4 + values.stroke * 0.5, values.opacity * 0.9);

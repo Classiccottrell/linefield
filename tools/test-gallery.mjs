@@ -36,8 +36,14 @@ async function gallery() {
   assert.equal(await page.locator('.chip').count(), collections.length + 1);
   const index = await page.evaluate(() => ({ pieces: PIECES, groups: COLLECTIONS }));
   assert.deepEqual(index.groups, collections, 'Rebuild the gallery after changing collections');
-  for (const [i, { presets, collection, ...metadata }] of index.pieces.entries()) {
+  for (const [i, { presets, collection, view, ...metadata }] of index.pieces.entries()) {
     const slug = metadata.slug;
+    // The gallery must start at the same authored angle as the download,
+    // including a nonzero camera on an existing piece such as the lattice.
+    const source = await readFile(join(root, 'downloads', slug + '.html'), 'utf8');
+    const values = JSON.parse(source.match(/window\.__LF_BAKED_VALUES__ = (.*);/)[1]);
+    const axes = ['angle', 'rotX', 'rotY', 'rotZ'].filter(k => Number.isFinite(values[k]));
+    assert.deepEqual(view, Object.fromEntries(axes.map(key => [key, values[key]])), slug + ' has the wrong front view');
     assert.deepEqual(metadata, pieces[i], slug + ' has stale gallery metadata. Run npm run build.');
     assert.equal(collection, collections.find(c => c.slugs.includes(slug))?.id, slug + ' has the wrong collection');
     assert.deepEqual([...presets].sort(), ['dense', 'drift', 'ink', 'neon', 'whisper'], slug + ' lost its preset metadata');

@@ -29,6 +29,7 @@
 
 <script type="module">
   import { createControlPanel } from '../../shared/controls.js';
+  import { turnView } from '../../shared/turn.js';
   import { frameOffset } from '../../shared/framing.js';
   import { createLoop } from '../../shared/anim.js';
   import { hslToRgb, paletteHsl } from '../../shared/color.js';
@@ -89,7 +90,7 @@
 
   const baked = window.__LF_BAKED_VALUES__;
   const panel = baked ? null : createControlPanel({
-    pieceId: PIECE_ID,
+    pieceId: PIECE_ID, turnable: true,
     presets: PRESETS,
     onChange: () => {},
     extraControls: [
@@ -121,7 +122,11 @@
     const cth = Math.cos(th), sth = Math.sin(th);
     // Points are rotated explicitly, not via a canvas transform, so the
     // exported SVG (which records these same points) carries Angle too.
-    const rot = (x, y) => [cx + (x - cx) * cth - (y - cy) * sth, cy + (x - cx) * sth + (y - cy) * cth];
+    const view = turnView(values);
+    function rot(x, y, altitude = 0) {
+      [x, y] = view.point(x, y, altitude, cx, cy);
+      return [cx + (x - cx) * cth - (y - cy) * sth, cy + (x - cx) * sth + (y - cy) * cth];
+    }
 
     // Speed drives a slow migration that exists even at Motion 0: every ring
     // is born at the summit and grows outward to the coast over PERIOD
@@ -160,12 +165,14 @@
       // paths bunch on one flank and fan out on the other.
       const shoulder = radius * (0.28 + 0.16 * values.relief);
 
+      // Follow the same height down from the summit around a whole ring.
+      const altitude = -R * s * (0.31 + 0.24 * values.relief);
       const pts = [];
       for (let i = 0; i <= RING_POINTS; i++) {
         const { theta, x, y, relief } = profile[i];
         const wobble = 1 + Math.sin(theta * 3 + wobbleT + s * 2) * 0.05 * values.motion;
         const rad = radius * (1 + relief * (0.35 + 0.65 * s)) * wobble;
-        pts.push(rot(cx + x * rad - shoulder, cy + y * rad + shoulder * 0.46));
+        pts.push(rot(cx + x * rad - shoulder, cy + y * rad + shoulder * 0.46, altitude));
       }
 
       const { h, s: sat } = paletteHsl(values, s);
