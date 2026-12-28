@@ -8,6 +8,15 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Added
 
+- **Scenery** adds Folded Distance, Veil Current and Salt Meridian.
+  Shape the ridges, folds of light and reflections with two controls per
+  piece and five presets.
+- Drag the featured drawing or any editor canvas with a mouse, pen or finger. Use the
+  arrow keys or Position X and Y for small adjustments. Center restores
+  the original framing. Globe, Funnel and Wireframe Lattice offer Move
+  alongside Orbit. Exports preserve placement.
+- `npm run test-position` checks drag alignment in every drawing plus
+  keyboard controls, touch, preset changes, saved positions and export.
 - **Field studies** adds six compositions in three new collections. Deep Sea
   pairs Lantern Bell and Manta Crossing. Architecture pairs Tidal Arcade and
   Spiral Court. Botanicals pairs Seed Clock and Night Bloom. Each includes

@@ -53,6 +53,7 @@
 
 <script type="module">
   import { createControlPanel } from '../../shared/controls.js';
+  import { frameOffset } from '../../shared/framing.js';
   import { createLoop } from '../../shared/anim.js';
   import { hslToRgb, paletteHsl } from '../../shared/color.js';
   import { exportPng, exportSvg, bakeHtml, exportSource, describeForAI } from '../../shared/export.js';
@@ -193,8 +194,9 @@
     const k = gh * 0.085; // grain px per world unit
     // Screen X is mirrored (the ridge rises to the upper LEFT), so its
     // gesture doesn't repeat swell's rise to the upper right.
-    const ox = gw * 0.55;
-    const oy = gh * 0.66;
+    const placement = frameOffset(values, canvas.width, canvas.height);
+    const ox = gw * 0.55 + placement.dx / GRAIN;
+    const oy = gh * 0.66 + placement.dy / GRAIN;
     const toX = (X) => ox - X * k;
     const toY = (Y, Z) => oy - (Y * cosT + Z * sinT) * k;
 
@@ -264,13 +266,15 @@
     // --- grain ---------------------------------------------------------
     const ground = buildPalette(values);
     const frame = Math.floor(clock * 24);
+    // Lock the halftone to the dune when moving a frozen frame.
+    const col0 = Math.round(placement.dx / GRAIN), row0 = Math.round(placement.dy / GRAIN);
     const gain = 0.35 + values.density * 0.65;
     const amount = values.opacity;
     for (let y = 0, i = 0; y < gh; y++) {
       for (let x = 0; x < gw; x++, i++) {
         const L = lum[i];
         if (L <= 0) { pixels[i] = ground; continue; }
-        const h = hash(x, y, frame);
+        const h = hash(x - col0, y - row0, frame);
         // Capped below 1 so even the brightest face keeps its grain.
         if ((h & 0xffff) / 65536 >= L * gain * 0.8) { pixels[i] = ground; continue; }
         const v = amount * (0.6 + 0.4 * L) * (0.8 + 0.2 * ((h >>> 16) & 255) / 255);

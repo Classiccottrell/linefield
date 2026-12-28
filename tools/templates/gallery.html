@@ -72,9 +72,28 @@
   .frame picture, .frame img, .frame canvas, .frame iframe { position: absolute; width: 100%; height: 100%; inset: 0; display: block; object-fit: cover; pointer-events: none; border: none }
   .frame iframe, .frame canvas { inset: 50% auto auto 50%; transform: translate(-50%, -50%); transform-origin: center }
   .art img { object-fit: contain }
+  #screen.can-move { cursor: grab; user-select: none; -webkit-user-select: none }
+  #screen[data-lf-moving] { cursor: grabbing }
+  #screen.touch-move { touch-action: none }
+  .framing { position: absolute; left: 3px; bottom: 23px; display: flex; align-items: center; gap: 5px; pointer-events: none }
+  .framing button, .framing span { display: flex; align-items: center; gap: 7px; min-height: 38px;
+    font-size: 12px; font-weight: 500; border-radius: 20px; padding-inline: 13px; color: var(--tint); background: #101014eb }
+  .framing button { border: 1px solid #36363c; pointer-events: auto }
+  .framing button[aria-pressed=true] { border-color: #81b89e; background: #20362d }
+  .framing svg { width: 16px; height: 16px; fill: none }
+  .framing span { opacity: 0; transition: opacity .18s }
+  .art:hover .framing span { opacity: 1 }
+  #move-feature { display: none }
+  @media (any-pointer:coarse) {
+    .framing { top: 9px; left: 10px; bottom: auto }
+    .framing span { display: none }
+    #move-feature { display: flex }
+  }
   .frame iframe { opacity: 0; transition: opacity .22s ease }
   .frame iframe.loaded { opacity: 1 }
-  .art .frame:focus-visible { outline-offset: -4px }
+  .art .frame:focus-visible { outline: none }
+  .art .frame:focus-visible::after { content: ''; position: absolute; inset: 2px;
+    border: 1px solid #a7dfbe80; border-radius: 8px; pointer-events: none }
   .controls { position: absolute; z-index: 2; right: 2px; bottom: 23px; gap: 5px; background: #0a0a0dbb; border-radius: 24px }
   .position { font-variant-numeric: tabular-nums; margin: 0 12px; font-size: 12px; color: var(--text); letter-spacing: .04em }
   .position span { color: var(--faint) }
@@ -231,6 +250,7 @@
 </head>
 <body>
 <svg class="visually-hidden" aria-hidden="true">
+  <symbol id="move" viewBox="0 0 24 24"><path d="M12 2v20M2 12h20M9 5l3-3 3 3M5 9l-3 3 3 3M19 9l3 3-3 3M9 19l3 3 3-3"/></symbol>
   <symbol id="arrow" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></symbol>
   <symbol id="download" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"/></symbol>
   <symbol id="embed" viewBox="0 0 24 24"><path d="m7.5 6-6 6 6 6M16.5 6l6 6-6 6M14 4l-4 16"/></symbol>
@@ -274,9 +294,14 @@
       </div>
     </div>
     <div class="art">
-      <a class="frame" id="screen" href="pieces/<!--LEAD-->/" tabindex="-1" aria-hidden="true">
+      <a class="frame" id="screen" href="pieces/<!--LEAD-->/" tabindex="-1" aria-label="Open featured drawing in the editor">
         <picture><source type="image/webp" srcset="thumbs/<!--LEAD-->.webp"/><img src="thumbs/<!--LEAD-->.png" width="640" height="400" alt="" fetchpriority="high" /></picture>
       </a>
+      <div class="framing" hidden>
+        <button type="button" id="move-feature" aria-pressed="false"><svg aria-hidden="true"><use href="#move"/></svg>Move</button>
+        <span aria-hidden="true"><svg><use href="#move"/></svg>Drag to move</span>
+        <button type="button" id="center-feature" hidden><svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="7"/><path d="M12 2v6m0 8v6M2 12h6m8 0h6"/></svg>Center</button>
+      </div>
     </div>
     <div class="controls" role="group" aria-label="Featured artwork controls" hidden>
       <div class="position" aria-hidden="true"></div>
@@ -308,7 +333,7 @@
       <p></p><button class="btn" type="button" id="reset">Show all compositions</button>
     </div>
     <div class="help">
-      <p>Each HTML download runs offline with the original settings. To keep your changes, choose Baked HTML in the editor.</p>
+      <p>Each HTML download runs offline. The featured download keeps your placement. For other changes, choose Baked HTML in the editor.</p>
       <a class="text-link" href="docs/">How to embed <svg><use href="#arrow"/></svg></a>
     </div>
   </section>
@@ -373,6 +398,70 @@ let previewTimer;
 let deck = STUDIES;
 let index = 0;
 
+// The feature is a temporary working view. The grid, saved settings and
+// gallery files stay untouched. A preview and its export share a position.
+const placement = { offsetX: 0, offsetY: 0 };
+const shifted = () => !!(placement.offsetX || placement.offsetY);
+const moveFeature = $('#move-feature');
+const centerFeature = $('#center-feature');
+let featureDrag;
+
+function sendPlacement() {
+  if (live?.holder !== screenLink) return;
+  const moving = screenLink.hasAttribute('data-lf-moving');
+  live.frame.contentWindow.dispatchEvent(new CustomEvent('linefield:position', {
+    detail: { ...placement, moving },
+  }));
+}
+
+function placeFeature(x, y) {
+  const bounded = n => Number(Math.max(-50, Math.min(50, n)).toFixed(2));
+  placement.offsetX = bounded(x);
+  placement.offsetY = bounded(y);
+  if (!live || live.holder !== screenLink) syncPreview();
+  sendPlacement();
+  centerFeature.hidden = !shifted();
+  $('.framing span').hidden = shifted();
+  const hash = shifted() ? '#position=' + placement.offsetX + ',' + placement.offsetY : '';
+  screenLink.href = $('#open').href = 'pieces/' + deck[index] + '/' + hash;
+}
+
+function enableTouch(on) {
+  screenLink.classList.toggle('touch-move', on);
+  moveFeature.setAttribute('aria-pressed', String(on));
+  moveFeature.lastChild.nodeValue = on ? 'Done' : 'Move';
+}
+moveFeature.onclick = () => enableTouch(!screenLink.classList.contains('touch-move'));
+centerFeature.onclick = () => placeFeature(0, 0);
+screenLink.addEventListener('click', e => {
+  if (screenLink.classList.contains('touch-move')) e.preventDefault();
+});
+$('#download-html').addEventListener('click', async e => {
+  if (!shifted()) return;
+  e.preventDefault();
+  // Scrolling to the download button can unload the featured iframe.
+  // Take a snapshot of the position and use the same file as the grid.
+  const { href } = e.currentTarget;
+  const { offsetX, offsetY } = placement;
+  try {
+    const response = await fetch(href);
+    if (!response.ok) throw new Error('Download failed');
+    const html = await response.text();
+    const settings = html.match(/window\.__LF_BAKED_VALUES__ = (\{.*\});/);
+    if (!settings) throw new Error('Missing baked settings');
+    const values = { ...JSON.parse(settings[1]), offsetX, offsetY };
+    const json = JSON.stringify(values).replace(/</g, '\\u003c');
+    const placed = html.replace(settings[1], () => json);
+    const link = document.createElement('a');
+    link.href = URL.createObjectURL(new Blob([placed], { type: 'text/html' }));
+    link.download = href.split('/').pop();
+    link.click();
+    setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+  } catch {
+    notify('Could not download the drawing. Try Baked HTML in the editor.');
+  }
+});
+
 function closePreview() {
   if (!live) return;
   const { holder, frame, observer } = live;
@@ -402,7 +491,7 @@ function sizePreview(el, holder) {
 }
 function syncPreview() {
   // Keep an explicitly paused hero mounted to resume at the same pose.
-  const retain = paused && inView && live?.holder === screenLink;
+  const retain = paused && inView && (live?.holder === screenLink || shifted());
   const holder = document.hidden || (paused && !retain) ? null : hovered || (inView ? screenLink : null);
   if (holder === live?.holder) return;
   closePreview();
@@ -421,8 +510,10 @@ function syncPreview() {
     const canvas = doc?.querySelector('#canvas');
     if (!canvas) return;
     const style = doc.createElement('style');
+    style.setAttribute('data-lf-panel', '');
     style.textContent = '[data-lf-panel]{visibility:hidden!important}';
     doc.head.appendChild(style);
+    if (holder === screenLink && shifted()) sendPlacement();
     // An explicit Play also works when the OS prefers a still.
     if (paused || reduce.matches) {
       frame.contentWindow.dispatchEvent(new Event(paused ? 'linefield:pause' : 'linefield:play'));
@@ -488,6 +579,11 @@ function setPaused(state) {
 reduce.addEventListener('change', () => setPaused(reduce.matches));
 $('#playback').addEventListener('click', () => setPaused(!paused));
 function showPiece(i) {
+  featureDrag?.cancel();
+  enableTouch(false);
+  placement.offsetX = placement.offsetY = 0;
+  centerFeature.hidden = true;
+  $('.framing span').hidden = false;
   cancelCard();
   closePreview();
   index = (i + deck.length) % deck.length;
@@ -653,6 +749,24 @@ for (const btn of document.querySelectorAll('[data-embed]')) {
 }
 $('[data-copy]').onclick = () => copy($('#skill-install').textContent.replace(/\\\n\s*/g, ' ').trim(), 'Install command copied');
 restore();
+</script>
+<script type="module">
+import { bindDrag } from './shared/framing.js';
+
+screenLink.draggable = false;
+screenLink.classList.add('can-move');
+$('.framing').hidden = false;
+featureDrag = bindDrag(screenLink, {
+  enabled: e => e.pointerType !== 'touch' || screenLink.classList.contains('touch-move'),
+  values: placement,
+  // The 1280 × 800 preview is fitted into the frame with letterboxing.
+  bounds() {
+    const scale = Math.min(screenLink.clientWidth / 1280, screenLink.clientHeight / 800);
+    return { width: 1280 * scale, height: 800 * scale };
+  },
+  place: placeFeature,
+  settle: sendPlacement,
+});
 </script>
 </body>
 </html>

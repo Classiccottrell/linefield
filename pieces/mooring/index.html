@@ -29,6 +29,7 @@
 
 <script type="module">
   import { createControlPanel } from '../../shared/controls.js';
+  import { frameOffset } from '../../shared/framing.js';
   import { createLoop } from '../../shared/anim.js';
   import { hslToRgb, paletteHsl } from '../../shared/color.js';
   import { exportPng, exportSvg, bakeHtml, exportSource, describeForAI } from '../../shared/export.js';
@@ -166,8 +167,9 @@
 
     // Control points: tight/loose blend, a slow breath (Motion), scaled
     // about the crossing (Scale), then placed in the frame.
-    const ox = W / 2 + 0.07 * S;
-    const oy = H / 2 + 0.12 * S;
+    const placement = frameOffset(values, W, H);
+    const ox = placement.dx + W / 2 + 0.07 * S;
+    const oy = placement.dy + H / 2 + 0.12 * S;
     const ctrl = TIGHT.map((p, i) => {
       const q = LOOSE[i];
       const bx = p[0] + (q[0] - p[0]) * loose + swayAmp * Math.sin(swayT + i * 1.3 + phaseOff);

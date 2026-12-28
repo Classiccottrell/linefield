@@ -24,6 +24,7 @@
 </div>
 <script type="module">
   import { createControlPanel } from '../../shared/controls.js';
+  import { frameOffset } from '../../shared/framing.js';
   import { createLoop } from '../../shared/anim.js';
   import { hslToRgb, paletteHsl } from '../../shared/color.js';
   import { exportPng, exportSvg, bakeHtml, exportSource, describeForAI } from '../../shared/export.js';
@@ -60,8 +61,9 @@
     const scale = Math.min(w, h * 1.42) * (0.23 + 0.12 * v.scale);
     const spin = v.angle * Math.PI / 180;
     const cos = Math.cos(spin), sin = Math.sin(spin);
-    const project = (x, y) => [w * (w < h ? 0.51 : 0.57) + (x*cos-y*sin)*scale,
-      h * 0.51 + (x*sin+y*cos)*scale];
+    const placement = frameOffset(v, w, h);
+    const project = (x, y) => [placement.dx + w * (w < h ? 0.51 : 0.57) + (x*cos-y*sin)*scale,
+      placement.dy + h * 0.51 + (x*sin+y*cos)*scale];
     const palette = Array.from({length: 16}, (_, i) => {
       const {h, s} = paletteHsl(v, i / 15);
       const [r,g,b] = hslToRgb(h,s,v.invert ? 0.11 : 0.85 - 0.23 * v.saturation);

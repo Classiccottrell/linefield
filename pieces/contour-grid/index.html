@@ -29,6 +29,7 @@
 
 <script type="module">
   import { createControlPanel } from '../../shared/controls.js';
+  import { frameOffset } from '../../shared/framing.js';
   import { createLoop } from '../../shared/anim.js';
   import { hslToRgb, paletteHsl } from '../../shared/color.js';
   import { simplex2 } from '../../shared/noise.js';
@@ -109,7 +110,8 @@
 
     paths = [];
     const rings = Math.max(6, Math.round(BASE_RINGS * values.density));
-    const cx = W * SUMMIT.x, cy = H * SUMMIT.y;
+    const placement = frameOffset(values, W, H);
+    const cx = placement.dx + W * SUMMIT.x, cy = placement.dy + H * SUMMIT.y;
     const R = S * R_FRAC * (0.5 + 0.5 * values.scale);
     // Relief sets how steeply rings bunch toward the summit (the gamma on
     // the radius curve), not the overall size — Scale already owns that.

@@ -1,5 +1,10 @@
 [
   {
+    "id": "scenery",
+    "title": "Scenery",
+    "slugs": ["folded-distance", "veil-current", "salt-meridian"]
+  },
+  {
     "id": "deep-sea",
     "title": "Deep Sea",
     "slugs": ["lantern-bell", "manta-crossing"]

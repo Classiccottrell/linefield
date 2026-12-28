@@ -90,25 +90,26 @@ export function createOrbit({
   onOrbit = () => {},
   onSettle = () => {},
 } = {}) {
-  let dragging = false;
+  let activePointer = null;
   let lastX = 0, lastY = 0;
 
   function onDown(e) {
-    if (e.button !== 0) return;
-    dragging = true;
+    if (e.defaultPrevented || e.button !== 0 || !e.isPrimary || activePointer !== null) return;
+    activePointer = e.pointerId;
     lastX = e.clientX; lastY = e.clientY;
     canvas.setPointerCapture?.(e.pointerId);
   }
   function onMove(e) {
-    if (!dragging) return;
+    if (activePointer !== e.pointerId) return;
     const dYaw = (e.clientX - lastX) * sensitivity;
     const dPitch = (e.clientY - lastY) * sensitivity;
     lastX = e.clientX; lastY = e.clientY;
     onOrbit(dPitch, dYaw);
   }
   function onUp(e) {
-    dragging = false;
-    canvas.releasePointerCapture?.(e.pointerId);
+    if (activePointer !== e.pointerId) return;
+    activePointer = null;
+    if (canvas.hasPointerCapture?.(e.pointerId)) canvas.releasePointerCapture(e.pointerId);
     onSettle();
   }
 
@@ -117,6 +118,7 @@ export function createOrbit({
     canvas.addEventListener('pointermove', onMove);
     canvas.addEventListener('pointerup', onUp);
     canvas.addEventListener('pointercancel', onUp);
+    canvas.addEventListener('lostpointercapture', onUp);
   }
 
   return {
@@ -125,6 +127,7 @@ export function createOrbit({
       canvas.removeEventListener('pointermove', onMove);
       canvas.removeEventListener('pointerup', onUp);
       canvas.removeEventListener('pointercancel', onUp);
+      canvas.removeEventListener('lostpointercapture', onUp);
     },
   };
 }

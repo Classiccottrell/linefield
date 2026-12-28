@@ -211,7 +211,7 @@ async function artworkExports() {
     await file.delete();
     return content;
   };
-  const drawings = collections.filter(c => ['deep-sea', 'architecture', 'botanicals'].includes(c.id));
+  const drawings = collections.filter(c => ['scenery', 'deep-sea', 'architecture', 'botanicals'].includes(c.id));
   for (const slug of drawings.flatMap(c => c.slugs)) {
     await page.goto(base + '/pieces/' + slug + '/?preset=neon');
     for (const factor of [2, 4]) {

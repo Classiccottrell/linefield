@@ -38,6 +38,7 @@
 
 <script type="module">
   import { createControlPanel } from '../../shared/controls.js';
+  import { frameOffset } from '../../shared/framing.js';
   import { createLoop } from '../../shared/anim.js';
   import { hslToRgb, paletteHsl } from '../../shared/color.js';
   import { exportPng, exportSvg, bakeHtml, exportSource, describeForAI } from '../../shared/export.js';
@@ -105,7 +106,8 @@
     const carrierShift = clock * (Math.PI * 2 / 14);
     const theta = TILT + (values.angle * Math.PI) / 180;
     const ux = Math.cos(theta), uy = Math.sin(theta);
-    const ox = W * 0.5, oy = H * 0.56;
+    const placement = frameOffset(values, W, H);
+    const ox = placement.dx + W * 0.5, oy = placement.dy + H * 0.56;
     // The anchor node sits right of centre; Phase slides the nodes along.
     const sAnchor = W * 0.1;
     const sNode = sAnchor + values.phase * nodeGap * 0.5;

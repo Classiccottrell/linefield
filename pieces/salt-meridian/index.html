@@ -1,0 +1,137 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>linefield — salt meridian</title>
+<style>
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #0a0a0d; }
+  canvas { display: block; width: 100vw; height: 100vh; }
+  .lf-export-row { position: fixed; top: 12px; right: 12px; display: flex; gap: 6px; z-index: 9999; }
+  .lf-export-row button { background: #222; color: #eee; border: 1px solid #444; border-radius: 4px;
+    padding: 4px 8px; font: 11px -apple-system, sans-serif; cursor: pointer; }
+</style>
+</head>
+<body>
+<canvas id="canvas" aria-label="A circle emerges from a horizon of broken strokes. The current pulls its lower half into a long reflection."></canvas>
+<div class="lf-export-row" data-lf-panel>
+  <button id="btn-baked">Baked HTML</button>
+  <button id="btn-source">Source</button>
+  <button id="btn-png-2x">PNG 2x</button>
+  <button id="btn-png-4x">PNG 4x</button>
+  <button id="btn-svg">SVG</button>
+  <button id="btn-prompt">Copy AI Prompt</button>
+</div>
+<script type="module">
+  import { createLinework } from '../../shared/linework.js';
+
+  // A circle emerges from a horizon of broken strokes. The current pulls its lower half into a long reflection.
+  // Text-safe zone: upper left. Anchor: the seam where the circle meets the horizon.
+  const { sin, cos, sqrt, exp } = Math;
+  const bell = x => exp(-x * x);
+  const seed = i => {
+    const a = sin(i * 83.15 + 6) * 8303.45;
+    return a - Math.floor(a);
+  };
+
+  // Keep the phase and size of each glint stable across edits. The
+  // horizon and the illuminated chords determine its position per frame.
+  const glints = [];
+
+  createLinework({
+    pieceId: 'salt-meridian', period: 28, span: 704,
+    defaults: { hue: 44, hueB: 2, saturation: 0, colorMode: 'gradient', colorA: '#ffcd43', colorB: '#ff493f' },
+    extraControls: [
+      { name: 'elevation', label: 'Elevation', type: 'range', min: 0, max: 1, step: 0.01, default: 0.56 },
+      { name: 'shiver', label: 'Surface drift', type: 'range', min: 0, max: 1, step: 0.01, default: 0.54 },
+    ],
+    presets: {
+      whisper: { scale: 0.8, stroke: 0.88, density: 0.58, elevation: 0.3, shiver: 0.22, speed: 0.68 },
+      ink: { scale: 1.34, stroke: 1.45, density: 0.79, elevation: 0.22, shiver: 0.72 },
+      neon: { saturation: 0.93, glow: 1.48, elevation: 0.64, shiver: 0.43, phase: 0.7 },
+      drift: { scale: 0.92, speed: 0.39, motion: 1.65, elevation: 0.7, shiver: 0.85, angle: 351 },
+      dense: { density: 1.82, scale: 1.42, stroke: 0.82, elevation: 0.43, shiver: 0.29, phase: 1.28 },
+    },
+    draw({ v, line, dot, curve, time, aspect }) {
+      const wind = sin(time) * v.motion;
+      const swell = cos(time) * v.motion;
+      const cx = Math.min(127, 65 * aspect) + wind * 16;
+      const horizon = 61 + swell * 19;
+      const cy = horizon + 83 - 302 * v.elevation + 34 * wind;
+      const r = 260;
+      // The advancing edge of the shadow cuts each horizontal chord.
+      // Use that same cut in the water, where the pieces shear apart.
+      const shadowX = cx + 141 + 62 * cos(time - 0.4) * v.motion;
+      const shadowY = cy - 93 - wind * 66;
+      function section(y) {
+        const half = sqrt(Math.max(0, r * r - (y - cy) ** 2));
+        const shade = sqrt(Math.max(0, (r * 0.93) ** 2 - (y - shadowY) ** 2));
+        return [cx - half, Math.max(cx - half, Math.min(cx + half, shadowX - shade)), cx + half];
+      }
+      const count = Math.round(164 * v.density);
+      for (let i = 0; i < count; i++) {
+        const t = (i + 0.5) / count;
+        const y = cy + (t * 2 - 1) * r;
+        if (y >= horizon) break;
+        const [left, cut, right] = section(y);
+        const a = 0.18 + 0.75 * t + 0.15 * cos(t * 12 - time);
+        const l = cut - left;
+        line([[left, y], [cut, y]], a, t, 0.84);
+        line([[left, y], [left + l * (0.06 + 0.06 * seed(i)), y]], 0.82, t, 1.12);
+        line([[cut, y], [right, y]], 0.038, t, 0.66);
+        const w = 0.24 + 0.65 * seed(i + 0.48);
+        line([[cut, y], [cut + (right - cut) * 0.1 * w ** 3, y]], 0.58 * w, t, 0.84);
+      }
+      const limit = Math.acos(Math.max(-1, Math.min(1, (cy - horizon) / r)));
+      for (let j = 0; j < 11; j++) {
+        const radius = r + 1.1 * j ** 1.86;
+        const start = limit * (0.76 + 0.2 * sin(time + j * 0.34));
+        curve(190, u => {
+          const a = (u - 0.5) * 2 * (j ? start : limit);
+          return [cx + radius * sin(a), cy - radius * cos(a)];
+        }, j ? 0.24 * exp(-j * 0.24) : 0.94, 0.13, j ? 0.64 : 1.2);
+      }
+      const ripples = Math.round(1950 * v.density);
+      for (let i = 0; i < ripples; i++) {
+        const { u, across, phase, flash, width } = glints[i] ??= {
+          u: seed(i + 23), across: seed(i * 8.37),
+          phase: seed(i) * 5, flash: seed(5 * i) * 6,
+          width: 0.13 + 0.87 * seed(i * 0.21) ** 4,
+        };
+        const z = u * u;
+        const distance = 389 * z;
+        const y = horizon + distance;
+        const wave = time * 3 + z * 32 + 0.33 * sin(z * 44 - time);
+        const windage = 0.32 * sin(wave + phase) + 0.68 * sin(wave * 2 - time * 4);
+        const [left, cut, right] = section(horizon - distance * 0.87);
+        const reflected = i % 3 !== 0;
+        const pos = reflected ? left + (cut - left) * across : cx + (across - 0.5) * 2100;
+        const stretch = v.shiver * (8 + 280 * z) * (1 + 0.44 * v.motion);
+        const x = pos + windage * stretch;
+        const glint = 0.5 + 0.5 * sin(0.056 * pos + wave + flash);
+        const a = reflected ? (0.24 + 0.76 * glint ** 3) * Math.min(1, (right - left) / 170) :
+          (0.09 + 0.41 * glint ** 5) * bell(distance / 132);
+        const tail = 1 - z;
+        const l = width * (33 + 83 * z) * (1 - 0.38 * v.shiver);
+        line([[x - l, y], [x + l, y]], a * tail, 0.43 + 0.57 * u, 0.64 + z * 0.74);
+      }
+      // A thin luminous fault separates the two parts of the image.
+      for (let i = 0; i < 370 * v.density; i++) {
+        const t = (seed(3 * i) - 0.5) * 2;
+        const x = cx + 903 * t;
+        const y = horizon - 6 * seed(i) ** 3;
+        const k = 0.46 + 0.54 * sin(time - t * 10);
+        const l = 0.8 + 22 * seed(i + 0.2) ** 4;
+        line([[x, y], [x + l, y]], (0.35 + 0.37 * k) * bell(t / 0.75), 0.39, 0.78);
+      }
+      for (let i = 0; i < 640 * v.density; i++) {
+        const x = cx + (seed(i * 5) - 0.5) * 1350 + wind * 17;
+        const y = horizon - seed(i + 63) ** 3 * 470;
+        if (Math.hypot(x - cx, y - cy) < r) continue;
+        dot(x, y, 0.44 + 0.68 * seed(i) ** 6, 0.12 + 0.44 * seed(i * 84), 0.1);
+      }
+    },
+  });
+</script>
+</body>
+</html>

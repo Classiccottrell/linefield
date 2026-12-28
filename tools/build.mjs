@@ -503,14 +503,14 @@ export function buildGallery(manifest) {
   const bySlug = new Map();
   for (const c of collections) for (const slug of c.slugs) bySlug.set(slug, c);
   const pieceById = new Map(manifest.map((p) => [p.slug, p]));
-  // The six field studies open the exhibition. Show each new subject once
-  // in the first row, with the lead artwork further down to avoid a repeat.
-  const studies = ['lantern-bell', 'manta-crossing', 'tidal-arcade', 'spiral-court', 'seed-clock', 'night-bloom']
+  // Open with the landscape, then feature the rest of its collection in
+  // the grid before alternating the earlier studies. Show the lead once.
+  const scenery = collections.find(c => c.id === 'scenery')?.slugs || [];
+  const studies = [...scenery, 'lantern-bell', 'manta-crossing', 'tidal-arcade', 'spiral-court', 'seed-clock', 'night-bloom']
     .filter(slug => bySlug.has(slug));
   if (!studies.length) studies.push(manifest[0].slug);
-  const order = [];
-  // Round-robin through the featured collections, saving the hero for last.
-  const queues = collections.map(c => c.slugs.filter(id => id !== studies[0] && studies.includes(id)));
+  const order = scenery.slice(1);
+  const queues = collections.filter(c => c.id !== 'scenery').map(c => c.slugs.filter(id => id !== studies[0] && studies.includes(id)));
   while (queues.some(group => group.length)) {
     for (const group of queues) if (group.length) order.push(group.shift());
   }

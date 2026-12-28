@@ -2,6 +2,7 @@
 
 import { hexToHue } from './color.js';
 import { mountEditor } from './editor.js';
+import { mountFraming } from './framing.js';
 
 // `category` routes a control to one of the panel's tiers — 'interaction',
 // 'color', or the default 'visual' — and is presentation-only: it changes
@@ -9,6 +10,8 @@ import { mountEditor } from './editor.js';
 // order, which every gate that isn't the panel itself still reads flat.
 const SHARED_CONTROLS = [
   { name: 'scale', label: 'Scale', type: 'range', min: 0, max: 2, step: 0.01, default: 1 },
+  { name: 'offsetX', label: 'Position X', type: 'range', min: -50, max: 50, step: 0.01, default: 0, framing: true },
+  { name: 'offsetY', label: 'Position Y', type: 'range', min: -50, max: 50, step: 0.01, default: 0, framing: true },
   { name: 'speed', label: 'Speed', type: 'range', min: 0, max: 2, step: 0.01, default: 1 },
   { name: 'stroke', label: 'Stroke', type: 'range', min: 0, max: 2, step: 0.01, default: 1 },
   { name: 'opacity', label: 'Opacity', type: 'range', min: 0, max: 1, step: 0.01, default: 1, category: 'color' },
@@ -176,6 +179,47 @@ const PANEL_CSS = `
   .lf-panel.mobile-collapsed .lf-body,
   .lf-panel.mobile-collapsed .lf-reset { display: none; }
 }
+/* Framing stays on the canvas, clear of the panel and export menu. */
+#canvas[tabindex] { touch-action: none; cursor: grab; user-select: none; }
+#canvas[tabindex]:active { cursor: grabbing; }
+#canvas:focus-visible { outline: 1px solid #a7dfbe80; outline-offset: -2px; }
+.lf-framing {
+  position: fixed; left: 20px; bottom: 18px; z-index: 9998;
+  display: flex; align-items: center; gap: 3px; padding: 3px;
+  background: #101014eb; border: 1px solid #303039; border-radius: 10px;
+  color: #c8c8d1; font: 500 12px/1.2 system-ui, sans-serif;
+  pointer-events: none; user-select: none;
+}
+.lf-framing :is(button, .lf-move-hint) {
+  display: flex; align-items: center; gap: 7px; padding: 0 10px;
+  border: none; border-radius: 7px; background: transparent;
+  font: inherit; color: inherit; min-height: 34px; white-space: nowrap;
+}
+.lf-framing button { cursor: pointer; pointer-events: auto; }
+.lf-framing button:focus-visible { outline: 2px solid #a7dfbe; outline-offset: -2px; }
+.lf-framing button:enabled:hover { background: #22232a; color: #fff; }
+.lf-framing button[aria-pressed=true] { color: #b7f0cf; background: #20362d; }
+.lf-framing svg { width: 16px; height: 16px; fill: none; stroke: currentColor;
+  stroke-width: 1.65; stroke-linecap: round; stroke-linejoin: round; }
+.lf-framing .lf-move-hint svg { color: #a7dfbe; }
+.lf-framing .lf-center { color: #b7f0cf; }
+.lf-framing .lf-center:disabled { display: none; }
+.lf-framing .lf-coordinates { font: 11px/1.2 ui-monospace, monospace; color: #a7dfbe;
+  white-space: pre; padding-inline: 8px; }
+.lf-framing [hidden] { display: none; }
+.lf-guides { position: fixed; z-index: 9997; pointer-events: none; width: 0; height: 0; }
+.lf-guides::before, .lf-guides::after {
+  position: absolute; content: ''; opacity: .55; background-color: #a7dfbe;
+}
+.lf-guides::before { left: -100vw; width: 200vw; height: 1px; }
+.lf-guides::after { top: -100vh; width: 1px; height: 200vh; }
+@media (max-width: 640px) {
+  .lf-framing { bottom: auto; top: calc(max(12px, env(safe-area-inset-top)) + 52px); left: 12px; }
+  .lf-framing button { min-height: 38px; }
+}
+@media (max-width: 840px) {
+  .lf-framing:has(.lf-orbit) .lf-coordinates { display: none; }
+}
 /* Keep the artwork full-bleed. A compact menu replaces the export strip
    on narrow displays, keeping every original export action reachable. */
 [data-lf-panel][hidden] { display: none !important; }
@@ -332,6 +376,10 @@ export function createControlPanel({ pieceId, onChange, extraControls = [], defa
   // An option removed or renamed since the save falls back to the control's
   // resolved default, keeping the rendered select and values in sync.
   for (const spec of allSpecs) {
+    if (spec.framing) {
+      const raw = values[spec.name];
+      values[spec.name] = Number.isFinite(raw) ? clampValue(spec, raw) : 0;
+    }
     if (spec.kind === 'enum' && !spec.options.includes(values[spec.name])) {
       values[spec.name] = defaults[spec.name];
     }
@@ -501,6 +549,7 @@ export function createControlPanel({ pieceId, onChange, extraControls = [], defa
   // register its own render(v) instead, so setValue below stays agnostic to
   // what is actually on screen.
   const controllers = {};
+  let framing;
 
   // Clamp to the spec's declared range where numeric, then snap to its step
   // the same way <input type=range> snaps on a programmatic .value set. That
@@ -548,7 +597,8 @@ export function createControlPanel({ pieceId, onChange, extraControls = [], defa
     }
     controllers[name]?.render(v);
     if (name === 'colorMode') controllers.colorB?.setRowVisible?.(v === 'gradient');
-    setActiveChip(null);
+    if (spec?.framing) framing?.update();
+    else setActiveChip(null);
     onChange(name, v, values);
     window.dispatchEvent(new Event('linefield:change'));
     if (shouldPersist) persist();
@@ -558,6 +608,7 @@ export function createControlPanel({ pieceId, onChange, extraControls = [], defa
   // never shows more precision than the control itself actually holds.
   function formatNumber(spec, v) {
     const decimals = (String(spec.step).split('.')[1] || '').length;
+    if (spec.framing) return Number(v).toFixed(2) + '%';
     return decimals ? Number(v).toFixed(decimals) : String(v);
   }
 
@@ -723,7 +774,11 @@ export function createControlPanel({ pieceId, onChange, extraControls = [], defa
         next[linkedHue] = hexToHue(map[name]) ?? defaults[linkedHue];
       }
     }
-    for (const spec of allSpecs) setValue(spec.name, next[spec.name], { persist: false });
+    for (const spec of allSpecs) {
+      // Trying a new look keeps the user's framing. Only Reset recentres.
+      if (spec.framing && map !== defaults) continue;
+      setValue(spec.name, next[spec.name], { persist: false });
+    }
     for (const spec of allSpecs) {
       if (spec.kind === 'hidden') values[spec.name] = next[spec.name];
     }
@@ -782,7 +837,28 @@ export function createControlPanel({ pieceId, onChange, extraControls = [], defa
   });
   panel.appendChild(resetBtn);
 
-  mountEditor(pieceId, panel, status);
+  const canvas = document.getElementById('canvas');
+  if (!isPreview && canvas) {
+    framing = mountFraming({ canvas, values, setValue, persist, canOrbit: hasInteraction });
+    // An explicit move on the featured artwork is a one-time handoff.
+    // Remove the fragment so a reload keeps later edits in the editor.
+    const position = location.hash.match(/^#position=(-?\d+(?:\.\d+)?),(-?\d+(?:\.\d+)?)$/);
+    if (position) {
+      setValue('offsetX', Number(position[1]), { persist: false });
+      setValue('offsetY', Number(position[2]));
+      history.replaceState(history.state, '', location.pathname + location.search);
+    }
+  } else if (canvas) {
+    // Only a same-origin gallery can address a preview directly. Do not
+    // touch storage or install drag listeners inside the thumbnail iframe.
+    window.addEventListener('linefield:position', ({ detail }) => {
+      const { offsetX, offsetY, moving } = detail;
+      canvas.toggleAttribute('data-lf-moving', moving);
+      setValue('offsetX', offsetX, { persist: false });
+      setValue('offsetY', offsetY, { persist: false });
+    });
+  }
+  mountEditor(pieceId, panel, status, framing?.dock);
   document.body.appendChild(panel);
 
   function placePanel(left, top) {

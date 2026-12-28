@@ -29,7 +29,7 @@ export function exportPng(canvas, { multiplier = 1 } = {}) {
 // SVG native <text> elements instead of polylines, since a glyph has no
 // meaningful line-segment geometry to export. Stroke-path pieces never pass
 // it, so their output is byte-identical to before this option existed.
-export function exportSvg(paths, { width = 800, height = 600, texts = [], polygons = [], circles = [], strokes = [] } = {}) {
+export function exportSvg(paths, { width = 800, height = 600, texts = [], polygons = [], circles = [], strokes = [], translate = null } = {}) {
   const polylines = paths
     .map((pts, i) => {
       const pointsAttr = pts.map(([x, y]) => `${x.toFixed(2)},${y.toFixed(2)}`).join(' ');
@@ -66,7 +66,9 @@ export function exportSvg(paths, { width = 800, height = 600, texts = [], polygo
     return `<circle cx="${cx.toFixed(2)}" cy="${cy.toFixed(2)}" r="${r.toFixed(2)}" fill="${safeFill}" opacity="${alpha.toFixed(4)}" />`;
   }).join('\n');
   const marks = [polylines, textEls, polygonEls, circleEls].filter(Boolean).join('\n');
-  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}">\n${marks}\n</svg>`;
+  const body = translate?.dx || translate?.dy
+    ? `<g transform="translate(${Number(translate.dx)} ${Number(translate.dy)})">\n${marks}\n</g>` : marks;
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}">\n${body}\n</svg>`;
   const blob = new Blob([svg], { type: 'image/svg+xml' });
   download('linefield.svg', blob);
 }
@@ -169,6 +171,12 @@ async function inlineSharedModules(pieceScriptSrc) {
 export async function bakeHtml({ sourceHtml, values }) {
   const doc = new DOMParser().parseFromString(sourceHtml, 'text/html');
   doc.querySelectorAll('[data-lf-panel], #lf-panel-css').forEach((el) => el.remove());
+
+  // Leave the canvas description in place, but remove editor shortcuts.
+  const canvas = doc.getElementById('canvas');
+  canvas?.removeAttribute('tabindex');
+  canvas?.removeAttribute('aria-description');
+  canvas?.removeAttribute('data-lf-moving');
 
   const pieceScript = doc.querySelector('script[type="module"]');
   const pieceScriptSrc = pieceScript ? pieceScript.textContent : '';

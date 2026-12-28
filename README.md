@@ -1,12 +1,15 @@
 # linefield
 
 A collection of generative line drawings for the web. Browse
-[42 compositions](https://classiccottrell.github.io/linefield/), tune the
+[45 compositions](https://classiccottrell.github.io/linefield/), tune the
 movement and export one self-contained HTML file to host on your site.
 
-The newest collections are [Deep Sea](https://classiccottrell.github.io/linefield/?collection=deep-sea),
-[Architecture](https://classiccottrell.github.io/linefield/?collection=architecture)
-and [Botanicals](https://classiccottrell.github.io/linefield/?collection=botanicals).
+[Scenery](https://classiccottrell.github.io/linefield/?collection=scenery)
+turns shifting contours, ribbons of light and broken reflections into
+abstract landscapes. Drag the featured drawing to try a position. On
+touch screens, tap **Move** first. **Open editor** keeps that placement.
+**Download HTML** takes the placed drawing with you. Browsing other
+compositions leaves saved edits alone.
 
 ## Usage
 
@@ -22,16 +25,21 @@ npx serve .
 Then open `http://localhost:<port>/pieces/flow-field/` (swap in any piece
 name).
 
-Try [Lantern Bell in Neon](https://classiccottrell.github.io/linefield/pieces/lantern-bell/?preset=neon).
-Adjust Contraction and Undertow to change the pulse of the bell and the way
-its tentacles trail behind it.
+Try [Folded Distance](https://classiccottrell.github.io/linefield/pieces/folded-distance/).
+Drag the drawing to place the crest, then adjust the relief or try a preset.
+**Center** returns to the original framing and keeps your other edits.
+The arrow keys move a focused canvas in small steps. Hold **Shift** for
+larger steps, press **Home** to recenter or **Esc** to cancel a drag.
+On Globe, Funnel and Wireframe Lattice, select **Move** to position the
+drawing and **Orbit** to rotate it.
+
 Use **Space** on the canvas to pause, **H** to hide the controls and **Esc**
 to bring them back. On a phone, open the sheet from its handle and use the
 **Export** menu in the top bar.
 
 - **Baked HTML** gives you the animation with your settings in one file.
 - **PNG 2x** and **PNG 4x** capture the current frame on its background.
-  The six Deep Sea, Architecture and Botanicals pieces redraw the geometry
+  The nine Scenery, Deep Sea, Architecture and Botanicals pieces redraw the geometry
   at the requested resolution. Earlier pieces upscale the canvas.
 - **SVG** gives you editable geometry. Use PNG to preserve colour, glow and grain.
 - **Source** is the original piece HTML. Keep the relative path to `shared/`
@@ -104,7 +112,7 @@ already declared there.
 ```html
 <script>
   window.__LF_BAKED_VALUES__ = {
-    scale: 1, speed: 0.6, stroke: 1, opacity: 1,
+    scale: 1, offsetX: 12, offsetY: -5, speed: 0.6, stroke: 1, opacity: 1,
     saturation: 0.5, colorMode: 'gradient', hue: 210, hueB: 260,
     colorA: '#3399ff', colorB: '#aa00ff',
     glow: 0, angle: 0, motion: 1, phase: 0,
@@ -133,18 +141,15 @@ of its control panel: whisper, ink, neon, drift, dense. The names mean the same
 intent on every piece; the values are tuned per piece, because a saturation
 that flatters `grain-field` is wrong for `flow-field`.
 
-A preset is a partial set of controls composed over that piece's own defaults,
-not a full snapshot. Anything a preset does not name falls back to the piece's
-default, so switching between two presets never leaves a control stranded at
-the previous one's value. This is deliberately the opposite of
-`window.__LF_BAKED_VALUES__`, which is used exactly as given.
+Presets build on the piece's defaults. An omitted style or movement
+setting returns to its default. **Position X and Y stay put.** You can
+drag the composition or change either position slider without losing the
+active preset. Editing other settings clears the active chip.
 
-Open a piece at a preset directly with `?preset=<name>`, for example
-`pieces/longwave/?preset=ink`. An unknown name is ignored and the piece opens
-normally, so a stale link still works. Moving any slider clears the active
-chip, since the configuration is no longer that preset. Picking a preset
-persists like any manual tuning, and "Reset to defaults" still returns to the
-piece's own defaults.
+Open a preset directly with `?preset=<name>`, for example
+`pieces/longwave/?preset=ink`. The editor ignores unknown names. Presets
+and manual changes are saved per piece. **Reset to defaults** restores
+the original settings and position.
 
 ## Gallery
 
@@ -156,14 +161,18 @@ Saved filter, so returning from an editor can restore the same view.
 
 Hover or focus a card to preview it. Only one preview runs at a time.
 Reduced motion starts with stills. Use Play to start the feature or an
-individual editor. **Download HTML** and **Copy embed** use the default
-settings. Open the editor and choose **Baked HTML** for a tuned copy.
+individual editor. Grid downloads and **Copy embed** use the defaults.
+The featured **Download HTML** also includes any move you just made.
+For other changes, choose **Baked HTML** in the editor.
 
 The build reads `pieces.json` and `collections.json` to generate the gallery.
 See [Gallery build tooling](#gallery-build-tooling) for details.
 
 ## Pieces
 
+- `folded-distance` — Layers of fine contours lift out of a dark valley. As one crest rises, the lines behind it disappear.
+- `veil-current` — A luminous fold hangs in the dark. A change in the wind sends a ripple through its filaments.
+- `salt-meridian` — A circle emerges from a horizon of broken strokes. The current pulls its lower half into a long reflection.
 - `lantern-bell` — A jellyfish contracts its glassy bell. A wave travels down four folded arms and a fringe of fine tentacles.
 - `manta-crossing` — A manta banks in open water. Each wingbeat travels from the spotted shoulders to the tips.
 - `tidal-arcade` — Moonlight passes through a stone arcade and breaks into short strokes on the rising tide.
@@ -207,16 +216,20 @@ See [Gallery build tooling](#gallery-build-tooling) for details.
 - `docking-approach` — Open trusses pass overhead as rows of lights guide a ship towards the pressure door.
 - `rift-survey` — A moving scan descends a fractured canyon wall, crosses a narrow floor and climbs the far rim.
 
-Every piece shares 14 visual controls (scale, speed, stroke, opacity,
+Every piece shares 16 visual controls (scale, Position X and Y, speed, stroke, opacity,
 saturation, color mode, color A, color B, glow, angle, motion, phase,
 invert, density) plus controls specific to the piece. Color
 mode switches between a single hue (Solid) and a two-stop blend (Gradient,
 the default — every piece's own look); Color A/B are hex pickers, B shown
 only in Gradient mode. `density` multiplies the piece's base element count.
+The two position sliders in **Visual** measure a shift from the original
+drawing in percent of the viewport (−50 to +50). Positive values move
+right or down. Position is independent of Scale, Angle and presets. The
+editor saves it per piece. PNG, SVG and baked HTML keep your framing.
+The grid and its downloads always use the original position.
+
 `wireframe-lattice`, `funnel`, and `globe` also provide Pitch and Yaw
-controls; Angle is roll, and
-dragging the canvas orbits the camera on direct piece pages. Gallery
-previews disable drag-to-orbit.
+controls. Angle is roll. Orbit is their default drag mode.
 
 The first panel section shows the composition's own controls or its
 interactions. Color and Visual start closed. The editor remembers the
@@ -289,6 +302,7 @@ npm run test-bake-fresh -- --check-committed  # fresh exports render offline and
 npm run test-baked       # every downloads/*.html renders standalone, no shared/ present
 npm run test-source      # Source buttons download exact unbaked piece files
 npm run test-gallery     # gallery, editor, filters, navigation and paused rendering
+npm run test-position    # mouse, touch, placement, keyboard and export alignment
 npm run test-interactions # Wake, orbit, animation, and baked-artifact browser QA
 npm run audit-controls   # empirically check every shared+piece control moves pixels — LAST, deliberately
 
@@ -380,7 +394,7 @@ canvas pixels. Try lowering Density first if playback feels slow.
 
 ## Browser support
 
-The [Field studies review](docs/reviews/2026-12-23-field-studies/README.md)
+The [Moving scenery review](docs/reviews/2026-12-28-moving-scenery/README.md)
 used headless Playwright engines on Linux with a local HTTP server.
 Each check sampled two frames of each piece, checked for visible marks and
 motion, and exercised the gallery and mobile editor. These are engine
@@ -388,9 +402,9 @@ results. Physical phones and sustained performance need separate tests.
 
 | Engine | Version | Animated pieces | Gallery |
 | --- | --- | --- | --- |
-| Chromium | 151.0.7922.34 | 42/42 | 42 cards, 11 filters |
-| Firefox | 153.0 | 42/42 | 42 cards, 11 filters |
-| WebKit | 26.5 | 42/42 | 42 cards, 11 filters |
+| Chromium | 151.0.7922.34 | 45/45 | 45 cards, 12 filters |
+| Firefox | 153.0 | 45/45 | 45 cards, 12 filters |
+| WebKit | 26.5 | 45/45 | 45 cards, 12 filters |
 
 For local checks, `node tools/browser-matrix.mjs` samples the gallery and
 all pieces in installed engines. `npm run test-gallery` exercises the

@@ -37,6 +37,7 @@
 
 <script type="module">
   import { createControlPanel } from '../../shared/controls.js';
+  import { frameOffset } from '../../shared/framing.js';
   import { createLoop } from '../../shared/anim.js';
   import { hslToRgb, paletteHsl } from '../../shared/color.js';
   import { exportPng, exportSvg, bakeHtml, exportSource, describeForAI } from '../../shared/export.js';
@@ -109,7 +110,8 @@
 
     paths = [];
     const W = canvas.width, H = canvas.height;
-    const cx = W * 0.57, cy = H * 0.5;
+    const placement = frameOffset(values, W, H);
+    const cx = placement.dx + W * 0.57, cy = placement.dy + H * 0.5;
     const rMax = Math.min(W, H) * 0.34 * (0.45 + 0.55 * values.scale);
     const count = Math.max(10, Math.round(BASE_LINES * values.density));
     // Pitch angle: 60deg (almost radial) at Spin 0 down to 15deg at Spin 2.

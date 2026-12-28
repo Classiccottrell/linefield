@@ -29,6 +29,7 @@
 
 <script type="module">
   import { createControlPanel } from '../../shared/controls.js';
+  import { frameOffset } from '../../shared/framing.js';
   import { createLoop } from '../../shared/anim.js';
   import { hslToRgb, paletteHsl } from '../../shared/color.js';
   import { simplex2 } from '../../shared/noise.js';
@@ -122,6 +123,7 @@
       count: mix(f.count, Math.min(2.4, Math.max(1, ring * 0.9))),
     };
   }
+  let placement = { dx: 0, dy: 0 };
   let liveFrame = null; // the frame last drawn, for the published field
   let liveElapsed = 0;
 
@@ -227,6 +229,8 @@
   // take, full strength in the ring and a slower drift outside it.
   const CURSOR_PULL = 150; // px/s at the cursor's full strength
   function publishedFlow(x, y, out) {
+    x -= placement.dx;
+    y -= placement.dy;
     const a = fieldAngle(x, y, liveElapsed, currentValues);
     const m = 0.35 + 0.65 * maskValue(x, y, canvas.width, canvas.height, liveFrame);
     out[0] = Math.cos(a) * m;
@@ -276,8 +280,14 @@
     // 90px/s already clears displacement-over-stroke-width by a wide margin.
     const lineWidth = 0.4 + values.stroke * 0.5;
     const baseAlpha = values.opacity * (values.invert ? 0.42 : 0.32);
+    // Keep particles and their histories in field space. The companion
+    // and cursor arrive in canvas space, so account for the same offset.
+    placement = frameOffset(values, W, H);
+    ctx.save();
+    ctx.translate(placement.dx, placement.dy);
     const body = companion.step();
-    const f = frameAround(frameOf(values.scale), body, W, H);
+    const target = body && { ...body, x: body.x - placement.dx, y: body.y - placement.dy };
+    const f = frameAround(frameOf(values.scale), target, W, H);
     liveFrame = f; liveElapsed = elapsed;
     companion.field(publishedFlow);
     companion.palette([r, g, b], [rB, gB, bB], !values.invert);
@@ -301,7 +311,7 @@
         const speed = 90 * values.speed * (dt || 0.016);
         // The cursor's pull, in the modes the object's own particles obey
         // (zero unless an object shares the page).
-        const pull = companion.cursor(p.x, p.y);
+        const pull = companion.cursor(p.x + placement.dx, p.y + placement.dy);
         const nx = p.x + Math.cos(angle) * speed + pull[0] * CURSOR_PULL * (dt || 0.016);
         const ny = p.y + Math.sin(angle) * speed + pull[1] * CURSOR_PULL * (dt || 0.016);
 
@@ -374,6 +384,7 @@
       }
     }
 
+    ctx.restore();
     ctx.globalCompositeOperation = 'source-over';
   }
 
@@ -387,7 +398,7 @@
 
   document.getElementById('btn-png-2x')?.addEventListener('click', () => exportPng(canvas, { multiplier: 2 }));
   document.getElementById('btn-png-4x')?.addEventListener('click', () => exportPng(canvas, { multiplier: 4 }));
-  document.getElementById('btn-svg')?.addEventListener('click', () => exportSvg(paths, { width: canvas.width, height: canvas.height }));
+  document.getElementById('btn-svg')?.addEventListener('click', () => exportSvg(paths, { width: canvas.width, height: canvas.height, translate: placement }));
   document.getElementById('btn-baked')?.addEventListener('click', () => {
     bakeHtml({ sourceHtml: document.documentElement.outerHTML, values: panel.values }).catch((err) => console.error('bakeHtml failed', err));
   });

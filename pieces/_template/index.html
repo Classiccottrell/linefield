@@ -66,6 +66,7 @@
 
 <script type="module">
   import { createControlPanel } from '../../shared/controls.js';
+  import { frameOffset } from '../../shared/framing.js';
   import { createLoop } from '../../shared/anim.js';
   import { hslToRgb, paletteHsl } from '../../shared/color.js';
   import { exportPng, exportSvg, bakeHtml, exportSource, describeForAI } from '../../shared/export.js';
@@ -129,8 +130,9 @@
     ctx.fillRect(0, 0, canvas.width, canvas.height);
 
     paths = [];
-    const cx = canvas.width / 2;
-    const cy = canvas.height / 2;
+    const placement = frameOffset(values, canvas.width, canvas.height);
+    const cx = placement.dx + canvas.width / 2;
+    const cy = placement.dy + canvas.height / 2;
     const radius = 100 * values.scale;
 
     // Effective element count = base * density. Pieces holding a persistent

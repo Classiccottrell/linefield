@@ -29,6 +29,7 @@
 
 <script type="module">
   import { createControlPanel } from '../../shared/controls.js';
+  import { frameOffset } from '../../shared/framing.js';
   import { createLoop } from '../../shared/anim.js';
   import { hslToRgb, paletteHsl } from '../../shared/color.js';
   import { exportPng, exportSvg, bakeHtml, exportSource, describeForAI } from '../../shared/export.js';
@@ -77,8 +78,9 @@
     const theta = values.angle * Math.PI / 180;
     // Angle steers the empty eye through the frame. Rotating the arc geometry
     // around a fixed centre left the composition unchanged at every setting.
-    const cx = W * (0.48 + 0.22 * Math.cos(theta));
-    const cy = H * (0.5 + 0.2 * Math.sin(theta));
+    const placement = frameOffset(values, W, H);
+    const cx = placement.dx + W * (0.48 + 0.22 * Math.cos(theta));
+    const cy = placement.dy + H * (0.5 + 0.2 * Math.sin(theta));
     const fronts = Math.max(4, Math.round(BASE_FRONTS * values.density));
     const light = values.invert ? 0.22 : 0.88 - values.saturation * 0.24;
     const baseWidth = 0.5 + values.stroke * 0.75;

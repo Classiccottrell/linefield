@@ -37,6 +37,7 @@
 
 <script type="module">
   import { createControlPanel } from '../../shared/controls.js';
+  import { frameOffset } from '../../shared/framing.js';
   import { createLoop } from '../../shared/anim.js';
   import { hslToRgb, paletteHsl } from '../../shared/color.js';
   import { exportPng, exportSvg, bakeHtml, exportSource, describeForAI } from '../../shared/export.js';
@@ -157,7 +158,8 @@
     // Angle turns the whole composition and the SVG export matches the canvas.
     const phi = ((CRACK_TILT + values.angle) * Math.PI) / 180;
     const ux = Math.cos(phi), uy = Math.sin(phi);
-    const ox = W / 2, oy = H / 2;
+    const placement = frameOffset(values, W, H);
+    const ox = placement.dx + W / 2, oy = placement.dy + H / 2;
     const toScreen = (u, v) => [ox + u * ux - v * uy, oy + u * uy + v * ux];
     const hr = (HATCH_REL * Math.PI) / 180;
     const hu = Math.cos(hr), hv = Math.sin(hr);  // along the hatch
@@ -182,7 +184,11 @@
     });
     let visLo = Infinity, visHi = -Infinity;
     for (const c of corners) { visLo = Math.min(visLo, c[0]); visHi = Math.max(visHi, c[0]); }
-    const uLo = visLo - 60, uHi = visHi + 60;
+    // Clip to the visible strip, but keep the sample lattice, splinters
+    // and gradient anchored to the crack when the framing changes.
+    const halfSpan = (W * Math.abs(ux) + H * Math.abs(uy)) * 0.5;
+    const uLo = -halfSpan - 60 + Math.floor((visLo + halfSpan) / DU) * DU;
+    const uHi = visHi + 60;
     const N = Math.ceil((uHi - uLo) / DU) + 1;
 
     // Breathing: one shared slow open-and-close. Plates part across the
@@ -247,7 +253,7 @@
     const spl = [];
     for (let k = 0; k < nSpl; k++) {
       const p = SPLINTERS[k];
-      const uc = p.u * (visHi - visLo) * 0.5 + (visHi + visLo) * 0.5;
+      const uc = p.u * halfSpan;
       const len = p.len * unit;
       const u0 = uc - len / 2, u1 = uc + len / 2;
       if (spl.some((s) => s.side === p.side && u0 < s.u1 + 6 && u1 > s.u0 - 6)) continue;
@@ -285,7 +291,7 @@
     const anchorGain = gain(gapAt(uAnc + sig * 0.1));
 
     // Colour runs along the crack in gradient mode.
-    const bandOf = (u) => Math.max(0, Math.min(BANDS - 1, Math.floor(((u - visLo) / (visHi - visLo)) * BANDS)));
+    const bandOf = (u) => Math.max(0, Math.min(BANDS - 1, Math.floor(((u + halfSpan) / (2 * halfSpan)) * BANDS)));
 
     // buckets[band * LEVELS + level] collects screen segments at that alpha
     // and colour, so each costs one stroke however many feed it. Alpha past

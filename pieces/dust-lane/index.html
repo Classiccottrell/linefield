@@ -77,6 +77,7 @@
 
 <script type="module">
   import { createControlPanel } from '../../shared/controls.js';
+  import { frameOffset } from '../../shared/framing.js';
   import { createLoop } from '../../shared/anim.js';
   import { hslToRgb, paletteHsl } from '../../shared/color.js';
   import { exportPng, exportSvg, bakeHtml, exportSource, describeForAI } from '../../shared/export.js';
@@ -655,8 +656,9 @@
     const d = values.density;
     const pa = M.pa + (values.angle * Math.PI) / 180;
     const rk = rockOf(values.rock);
+    const placement = frameOffset(values, W, H);
     Object.assign(view, {
-      W, H, acc, k, CX: M.cx * W, CY: M.cy * H, ca: Math.cos(pa), sa: Math.sin(pa),
+      W, H, acc, k, CX: placement.dx + M.cx * W, CY: placement.dy + M.cy * H, ca: Math.cos(pa), sa: Math.sin(pa),
       // Stroke under 1 sharpens each dot toward one pixel; over 1 is a blur after.
       sharp: values.stroke >= 1 ? 1 : 1 / Math.max(0.05, values.stroke),
       nS: starPrefix(Math.round(NBASE * d * cm)),
@@ -817,4 +819,3 @@
 </script>
 </body>
 </html>
-

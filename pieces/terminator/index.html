@@ -64,6 +64,7 @@
 
 <script type="module">
   import { createControlPanel } from '../../shared/controls.js';
+  import { frameOffset } from '../../shared/framing.js';
   import { createLoop } from '../../shared/anim.js';
   import { hslToRgb, paletteHsl } from '../../shared/color.js';
   import { exportPng, exportSvg, bakeHtml, exportSource, describeForAI } from '../../shared/export.js';
@@ -434,9 +435,10 @@
     const th = values.angle * Math.PI / 180;
     const m00 = z * Math.cos(th), m01 = -z * Math.sin(th), m10 = z * Math.sin(th), m11 = z * Math.cos(th);
     const ds = 0.55 + 0.45 * values.stroke; // dot side, px
+    const placement = frameOffset(values, W, H);
     const view = {
       m00, m01, m10, m11,
-      ox: W / 2 - (m00 * PW / 2 + m01 * PH / 2), oy: H / 2 - (m10 * PW / 2 + m11 * PH / 2),
+      ox: placement.dx + W / 2 - (m00 * PW / 2 + m01 * PH / 2), oy: placement.dy + H / 2 - (m10 * PW / 2 + m11 * PH / 2),
       // Dots per screen pixel follow density / zoom^2; past what was
       // generated, the weight per dot makes up the rest. A dot's light grows
       // with its side, not its area, so fine dots don't vanish.

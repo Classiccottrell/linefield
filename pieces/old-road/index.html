@@ -68,6 +68,7 @@
 
 <script type="module">
   import { createControlPanel } from '../../shared/controls.js';
+  import { frameOffset } from '../../shared/framing.js';
   import { createLoop } from '../../shared/anim.js';
   import { hslToRgb, paletteHsl } from '../../shared/color.js';
   import { exportPng, exportSvg, bakeHtml, exportSource, describeForAI } from '../../shared/export.js';
@@ -531,7 +532,8 @@
     const cover = Math.max(W / PW, H / PH), zs = 0.5 + 0.5 * values.scale, z = zs * cover;
     const th = values.angle * Math.PI / 180;
     m00 = z * Math.cos(th); m01 = -z * Math.sin(th); m10 = z * Math.sin(th); m11 = z * Math.cos(th);
-    fOX = W / 2 - (m00 * PW / 2 + m01 * PH / 2); fOY = H / 2 - (m10 * PW / 2 + m11 * PH / 2);
+    const placement = frameOffset(values, W, H);
+    fOX = placement.dx + W / 2 - (m00 * PW / 2 + m01 * PH / 2); fOY = placement.dy + H / 2 - (m10 * PW / 2 + m11 * PH / 2);
     fDS = 0.55 + 0.45 * values.stroke; // dot side, px
     // Dots per px follow Density * zoom^2 up to what was generated; past it
     // the weight per dot makes up the rest. A dot's light grows with its

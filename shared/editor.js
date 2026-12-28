@@ -1,6 +1,6 @@
 // Editor chrome is marked for removal by bakeHtml. Keep the existing export
 // buttons (and each piece's own handlers) intact when moving them into the bar.
-export function mountEditor(pieceId, panel, status) {
+export function mountEditor(pieceId, panel, status, framing) {
   const exports = document.querySelector('.lf-export-row');
   if (!exports) return;
   const narrow = matchMedia('(max-width: 980px)');
@@ -95,6 +95,7 @@ export function mountEditor(pieceId, panel, status) {
   function setFocusMode(on) {
     setExportOpen(false);
     panel.hidden = bar.hidden = on;
+    if (framing) framing.hidden = on;
     reveal.hidden = !on;
     (on ? reveal : focus).focus({ preventScroll: true });
   }

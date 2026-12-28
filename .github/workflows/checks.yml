@@ -64,6 +64,9 @@ jobs:
       - name: Test the gallery and editor
         run: npm run test-gallery
 
+      - name: Test drag positioning and export
+        run: npm run test-position
+
       - name: Test interactions
         run: npm run test-interactions
 

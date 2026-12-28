@@ -258,6 +258,7 @@
     <li><code>npm run test-baked</code><span>every committed <code>downloads/*.html</code> renders standalone over <code>file://</code></span></li>
     <li><code>npm run test-source</code><span>Source buttons download exact unbaked piece files</span></li>
     <li><code>npm run test-gallery</code><span>gallery metadata, navigation, saved pieces, mobile exports and reduced motion</span></li>
+    <li><code>npm run test-position</code><span>drag every canvas, check touch and keyboard positioning, compare exports</span></li>
     <li><code>npm run test-interactions</code><span>Wake, orbit, animation, and baked-artifact browser QA</span></li>
     <li><code>npm run audit-controls</code><span>every control changes the image. This check runs last so faster checks can report sooner.</span></li>
   </ol>
@@ -289,15 +290,19 @@
 </section>
 
 <section class="doc-section" id="shared-controls">
-  <h2>The 14 shared visual controls</h2>
+  <h2>The 16 shared visual controls</h2>
   <p>Every piece gets these controls for free via
     <code>createControlPanel()</code> (<code>shared/controls.js</code>):</p>
   <ul class="control-list">
-    <li>scale</li><li>speed</li><li>stroke</li><li>opacity</li>
+    <li>scale</li><li>offsetX</li><li>offsetY</li><li>speed</li><li>stroke</li><li>opacity</li>
     <li>saturation</li><li>colorMode</li><li>colorA</li><li>colorB</li>
     <li>glow</li><li>angle</li><li>motion</li><li>phase</li>
     <li>invert</li><li>density</li>
   </ul>
+  <p><code>createLinework()</code> handles positioning. In custom renderers use
+    <code>frameOffset(values, width, height)</code> from <code>shared/framing.js</code>
+    with the canvas backing dimensions. Shift all projected layers and SVG marks
+    by <code>dx</code> and <code>dy</code>. Keep position independent of presets.</p>
   <p><code>colorMode</code> (Solid/Gradient) and <code>colorA</code>/<code>colorB</code>
     (hex colour pickers, <code>colorB</code> only shown in Gradient mode)
     are the <em>authored</em> palette &mdash; a piece never reads them
@@ -325,7 +330,7 @@
     unique to your piece (same spec shape as the shared controls:
     <code>name</code>, <code>label</code>, <code>type</code>,
     <code>min</code>/<code>max</code>/<code>step</code> or default, etc).
-    These render below the fourteen shared controls automatically. You can
+    These render below the sixteen shared controls automatically. You can
     also add one after the panel exists with
     <code>panel.addControl({ ... })</code>.</p>
 </section>
@@ -355,10 +360,11 @@
     buttons above the controls. Keys are drawn from the shared five-name
     vocabulary &mdash; <code>whisper</code>, <code>ink</code>,
     <code>neon</code>, <code>drift</code>, <code>dense</code> &mdash; and
-    each value is a <strong>partial</strong> map of control name to value;
-    anything a preset omits falls back to the piece's own defaults.
+    each value is a <strong>partial</strong> map of control names to values.
+    Each preset starts from the piece's defaults and keeps the current position.
     Clicking a chip and loading <code>?preset=&lt;name&gt;</code> share
-    one apply path, and moving any slider clears the active chip. See
+    one apply path. Editing a setting other than Position X or Y clears
+    the active chip. See
     <code>pieces/flow-field/index.html</code> for a worked example.</p>
   <p>A preset value that exceeds its control's declared
     <code>min</code>/<code>max</code> still renders.

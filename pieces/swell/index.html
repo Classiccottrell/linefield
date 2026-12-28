@@ -50,6 +50,7 @@
 
 <script type="module">
   import { createControlPanel } from '../../shared/controls.js';
+  import { frameOffset } from '../../shared/framing.js';
   import { createLoop } from '../../shared/anim.js';
   import { hslToRgb, paletteHsl } from '../../shared/color.js';
   import { exportPng, exportSvg, bakeHtml, exportSource, describeForAI } from '../../shared/export.js';
@@ -107,8 +108,9 @@
     const ux = Math.cos(lipAngle), uy = Math.sin(lipAngle);
     const nx = uy, ny = -ux;
     const travel = values.motion * unit * 0.07 * Math.sin(w + ph * 0.5);
-    const px = W * 0.7 + ux * travel;
-    const py = H * 0.25 + uy * travel;
+    const placement = frameOffset(values, W, H);
+    const px = placement.dx + W * 0.7 + ux * travel;
+    const py = placement.dy + H * 0.25 + uy * travel;
     const rise = 0.86 + 0.14 * Math.sin(w + ph);
     const reachShoulder = unit * 0.78 * size;
     const reachPeak = unit * 0.6 * size;
@@ -149,7 +151,7 @@
     const theta = values.angle * Math.PI / 180;
     const ex = Math.cos(theta), ey = Math.sin(theta);
     const maxR = pitch * (0.16 + 0.34 * values.stroke);
-    const cx = W / 2, cy = H / 2;
+    const cx = placement.dx + W / 2, cy = placement.dy + H / 2;
     const half = Math.hypot(W, H) / 2;
     const steps = Math.ceil(half / pitch);
     const floor = 0.06; // hard tone floor: darker water draws nothing

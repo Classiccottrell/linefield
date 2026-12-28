@@ -29,6 +29,7 @@
 
 <script type="module">
   import { createControlPanel } from '../../shared/controls.js';
+  import { frameOffset } from '../../shared/framing.js';
   import { createLoop } from '../../shared/anim.js';
   import { hslToRgb, paletteHsl } from '../../shared/color.js';
   import { createCamera, rotatePoint } from '../../shared/project.js';
@@ -182,8 +183,9 @@
       yaw: (values.rotY * Math.PI) / 180,
       roll: (values.angle * Math.PI) / 180,
     };
-    const cx = W / 2 + 0.07 * S;
-    const cy = H / 2;
+    const placement = frameOffset(values, W, H);
+    const cx = placement.dx + W / 2 + 0.07 * S;
+    const cy = placement.dy + H / 2;
     camera.set({ ...view, fov, cx, cy });
 
     // Phase restructures the slicing: identity at 0, and increasingly

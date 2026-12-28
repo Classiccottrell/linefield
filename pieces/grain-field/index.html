@@ -29,6 +29,7 @@
 
 <script type="module">
   import { createControlPanel } from '../../shared/controls.js';
+  import { frameOffset } from '../../shared/framing.js';
   import { createLoop } from '../../shared/anim.js';
   import { hslToRgb, paletteHsl } from '../../shared/color.js';
   import { createCompanion } from '../../shared/companion.js';
@@ -167,7 +168,8 @@
     // the anchor), so at 2 the grain runs off every edge instead of a bigger
     // blob. Every term is zero at Scale 1: the default render is unchanged.
     const hi = Math.max(0, values.scale - 1);
-    let cx = W * (CLOUD.x + hi * (0.5 - CLOUD.x)), cy = H * (CLOUD.y + hi * (0.5 - CLOUD.y));
+    const placement = frameOffset(values, W, H);
+    let cx = placement.dx + W * (CLOUD.x + hi * (0.5 - CLOUD.x)), cy = placement.dy + H * (CLOUD.y + hi * (0.5 - CLOUD.y));
     // An object on the page: the cloud centres on it, and `shell` is the
     // radius the dust is parted to (the object's edge while whole, closing
     // as it disperses). Both are scaled by `presence`, so they ease in.
