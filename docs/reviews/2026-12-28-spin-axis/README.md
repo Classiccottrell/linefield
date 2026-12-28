@@ -62,7 +62,10 @@ tablet checks used emulated touch.
 | Offline view | All 45 HTML files reproduced their editor frame at the same random seed, viewport and paused time. In normal use, pieces with random particles can vary on each load. |
 | Existing work | Saved edits from 45 editors, 225 preset definitions and 45 favorites survived the upgrade. All 90 thumbnails and 45 square stills match the previous release. |
 
-Signal Sphere builds its sky in stages. Dark Nebula refines the exposed
-stars after a drag. Allow those details to settle before comparing
-a still or an export. PNG captures the complete image. SVG retains
-editable marks and omits raster effects.
+Signal Sphere builds its sky in stages. Allow the details to settle
+before comparing its exports. Dark Nebula uses a preview under the
+pointer and resamples exposed stars after release. Saving a PNG or SVG
+finishes that work immediately. With playback paused, files saved during
+the redraw matched the finished exports byte for byte in Chromium.
+PNG captures the complete image. SVG retains editable marks and omits
+raster effects.

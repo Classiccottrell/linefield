@@ -78,8 +78,13 @@ async function checkSpin(page, slug) {
   await page.mouse.up();
   const saved = await page.evaluate(id => JSON.parse(localStorage['linefield:' + id]).values, slug);
   assert.equal(bearing(saved), bearing(during), slug + ' did not persist a turn');
+  // Include a reset from the fully resampled sky, as well as the preview
+  // under the pointer. The original buffer can hide a broken return trip.
+  await painted(page);
+  await page.waitForSelector('#canvas:not([data-pending])');
   await page.click('.lf-front');
   await painted(page);
+  await page.waitForSelector('#canvas:not([data-pending])');
   assert.deepEqual(await pose(page), before, slug + ' changed its front view');
   assert.equal(await pixels(false), 0, slug + ' did not restore the exact frozen frame');
 }
@@ -303,6 +308,44 @@ async function checkFlowTurn() {
   console.log('  Flow Field publishes the turned vectors at their new positions');
 }
 
+// Export inside the debounce window, then compare with a separate full
+// render of the same view. Keep the clock under test control throughout.
+async function checkNebulaStills() {
+  const page = await open(420, 320);
+  await page.addInitScript(DETERMINISTIC_INIT);
+  await page.goto(base + '/pieces/dark-nebula/');
+  await page.evaluate(() => window.__step(1));
+  const print = async (format, finish) => {
+    const pending = await page.evaluate(finish => {
+      const { setValue } = window.__LF_PANEL__;
+      setValue('angle', 0);
+      window.__step(1);
+      setValue('angle', 57);
+      window.__step(1);
+      if (finish) {
+        window.dispatchEvent(new Event('linefield:change'));
+        window.__step(180);
+      }
+      return document.querySelector('#canvas').hasAttribute('data-pending');
+    }, finish);
+    assert.equal(pending, !finish, 'Dark Nebula signalled the wrong detail level');
+    const [file] = await Promise.all([
+      page.waitForEvent('download'),
+      page.evaluate(id => document.getElementById('btn-' + id).click(), format),
+    ]);
+    const bytes = await readFile(await file.path());
+    await file.delete();
+    return bytes;
+  };
+  for (const format of ['png-2x', 'png-4x', 'svg']) {
+    const immediate = await print(format, false);
+    const settled = await print(format, true);
+    assert.ok(immediate.length && immediate.equals(settled), format + ' saved the sky preview');
+  }
+  await page.close();
+  console.log('  Dark Nebula prints the fully sampled view even immediately after a spin');
+}
+
 async function checkFeature() {
   const page = await open(1366, 900);
   await page.route('https://fonts.googleapis.com/**', route => route.fulfill({ contentType: 'text/css', body: '' }));
@@ -502,6 +545,7 @@ try {
   await checkControls();
   await checkTurns();
   await checkFlowTurn();
+  await checkNebulaStills();
   await checkFeature();
   await checkStandaloneTurns();
   await checkTouchAndExport();

@@ -37,7 +37,9 @@ The original poster and the card download keep their published views.
 **Verification.** `npm run test-position` turns each paused drawing,
 checks the pixels while held, restores the original frame, then checks
 a separate move. It exercises continuous turns, touch input, keyboard
-controls, preset changes, migration, reload and offline exports.
+controls, preset changes, migration, reload and offline exports. For
+Dark Nebula it compares both PNG sizes and SVG saved immediately after
+a turn with files saved after the stars finish redrawing.
 `npm run test-gallery` compares each featured camera with its baked file.
 The review includes the front, a quarter turn, the rear and tilted views.
 

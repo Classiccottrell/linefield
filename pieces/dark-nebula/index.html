@@ -449,7 +449,7 @@
   }
 
   let previewShift = null;
-  let scene = null, sceneKey = '', sceneSize = '', pendingKey = '', pendingSince = 0, refreshTimer;
+  let scene = null, sceneKey = '', openingKey = '', pendingKey = '', pendingSince = 0, refreshTimer;
   let clock = 0;
 
   // Per-frame dot kernel from Stroke: below 1 a dot shrinks (dims) toward a
@@ -542,34 +542,36 @@
     ctx.translate(-px, -py);
   }
 
-  function drawFrame(dt, elapsed, values) {
+  function drawFrame(dt, elapsed, values, finish = false) {
     const W = canvas.width, H = canvas.height;
+    const resized = !scene || scene.W !== W || scene.H !== H;
     const dragging = isReframing(canvas) || canvas.hasAttribute('data-lf-turning');
-    if (scene && dragging && scene.W === W && scene.H === H) {
+    if (!finish && !resized && dragging) {
       showSky(scene, values, frameState(values));
       return;
     }
     const key = [W, H, values.scale, values.angle, values.offsetX, values.offsetY].join();
-    const size = W + 'x' + H;
-    // A rebuild costs ~0.7 s, so a Scale, Angle or position edit keeps the current scene
-    // and rebuilds once the value has held for 150 ms. A new canvas size can't
-    // wait: the buffers are sized to it.
-    let rebuild = !scene || sceneSize !== size;
-    if (!rebuild && sceneKey !== key) {
+    if (resized) openingKey = key;
+    // Resampling takes ~0.7 s. Debounce continuous edits, but go straight
+    // to full detail for the opening view, a resize or an explicit still.
+    let rebuild = sceneKey !== key;
+    if (rebuild && !finish && key !== openingKey) {
       const now = performance.now();
       if (pendingKey !== key) {
         pendingKey = key;
         pendingSince = now;
-        // Retain the debounce even when the renderer is paused.
+        canvas.setAttribute('data-pending', '');
+        // A paused drawing needs a wake-up for the final frame.
         clearTimeout(refreshTimer);
         refreshTimer = setTimeout(() => window.dispatchEvent(new Event('linefield:change')), 165);
-      } else rebuild = now - pendingSince >= 150;
+      }
+      rebuild = now - pendingSince >= 150;
     }
     if (rebuild) {
       const placement = frameOffset(values, W, H);
       scene = buildScene(W, H, values.scale, values.angle, placement);
       scene.placement = placement;
-      sceneKey = key; sceneSize = size; pendingKey = '';
+      sceneKey = key;
     }
     const sc = scene;
     clock += dt * values.speed;
@@ -603,6 +605,13 @@
     }
     ctx.globalCompositeOperation = 'source-over';
     showSky(sc, values, f);
+    // The user may have returned to the existing sample before the timer.
+    if (sceneKey === key && canvas.hasAttribute('data-pending')) {
+      clearTimeout(refreshTimer);
+      pendingKey = '';
+      canvas.removeAttribute('data-pending');
+      canvas.dispatchEvent(new Event('linefield:ready'));
+    }
   }
 
   function drawWisps(sc, values, f, offset) {
@@ -651,7 +660,7 @@
   const SVG_DOT_CAP = 12000;
   function exportVector() {
     const values = currentValues;
-    if (!scene) return;
+    drawFrame(0, 0, values, true);
     const sc = scene, f = frameState(values);
     updateTau(sc, f);
     let total = 0; eachDot(sc, f, () => { total++; });
@@ -676,8 +685,12 @@
   });
   loop.start();
 
-  document.getElementById('btn-png-2x')?.addEventListener('click', () => exportPng(canvas, { multiplier: 2 }));
-  document.getElementById('btn-png-4x')?.addEventListener('click', () => exportPng(canvas, { multiplier: 4 }));
+  for (const multiplier of [2, 4]) {
+    document.getElementById('btn-png-' + multiplier + 'x')?.addEventListener('click', () => {
+      drawFrame(0, 0, currentValues, true);
+      exportPng(canvas, { multiplier });
+    });
+  }
   document.getElementById('btn-svg')?.addEventListener('click', exportVector);
   document.getElementById('btn-baked')?.addEventListener('click', () => {
     bakeHtml({ sourceHtml: document.documentElement.outerHTML, values: panel.values }).catch((err) => console.error('bakeHtml failed', err));
