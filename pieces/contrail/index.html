@@ -129,7 +129,7 @@
 
   const baked = window.__LF_BAKED_VALUES__;
   const panel = baked ? null : createControlPanel({
-    pieceId: PIECE_ID,
+    pieceId: PIECE_ID, turnable: 'roll',
     presets: PRESETS,
     onChange: () => {},
     extraControls: [
@@ -186,21 +186,28 @@
     const motion = values.motion;
     const tt = clock / PERIOD + values.phase * 0.5; // loop cycles; Phase 0..2 spans one loop
 
-    // Scale about PIVOT, then Angle as a screen-space rotation about the
-    // head, so the canvas and the SVG export share every point.
+    // Angle aims the trail about its head. Spin turns the whole drawing
+    // about its middle, so a sideways drag keeps the plume in the frame.
+    // Both turns happen before the screen-space normals and SVG paths.
     const placement = frameOffset(values, W, H);
     const at = (p) => [placement.dx + (PIVOT[0] + (p[0] - PIVOT[0]) * z) * W,
       placement.dy + (PIVOT[1] + (p[1] - PIVOT[1]) * z) * H];
     const [hx, hy] = at(HEAD);
     const line = centreline([hx, hy], at(BEND), at(TAIL));
-    const th = (values.angle * Math.PI) / 180;
+    const aim = (values.angle * Math.PI) / 180;
+    const th = aim + ((values.rotZ || 0) * Math.PI) / 180;
     const cth = Math.cos(th), sth = Math.sin(th);
+    // Keep the aimed position of PIVOT fixed as the two angles compose.
+    const [px, py] = at(PIVOT);
+    const dc = Math.cos(aim) - cth, ds = Math.sin(aim) - sth;
+    const ox = hx + (px - hx) * dc - (py - hy) * ds;
+    const oy = hy + (py - hy) * dc + (px - hx) * ds;
     const n = line.length;
     const cx = new Float32Array(n), cy = new Float32Array(n);
     for (let j = 0; j < n; j++) {
       const dx = line[j][0] - hx, dy = line[j][1] - hy;
-      cx[j] = hx + dx * cth - dy * sth;
-      cy[j] = hy + dx * sth + dy * cth;
+      cx[j] = ox + dx * cth - dy * sth;
+      cy[j] = oy + dx * sth + dy * cth;
     }
 
     // The head creeps forward along its arc and settles back once a loop;

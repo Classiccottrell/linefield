@@ -29,6 +29,7 @@
 
 <script type="module">
   import { createControlPanel } from '../../shared/controls.js';
+  import { turnView } from '../../shared/turn.js';
   import { frameOffset } from '../../shared/framing.js';
   import { createLoop } from '../../shared/anim.js';
   import { hslToRgb, paletteHsl } from '../../shared/color.js';
@@ -136,7 +137,7 @@
 
   const baked = window.__LF_BAKED_VALUES__;
   const panel = baked ? null : createControlPanel({
-    pieceId: PIECE_ID,
+    pieceId: PIECE_ID, turnable: true,
     presets: PRESETS,
     onChange: (name, value, values) => {
       if (name === 'density') seedGrains(grainCount(values));
@@ -195,6 +196,7 @@
     const light = values.invert ? 0.16 : 0.86 - 0.24 * values.saturation;
     const lineWidth = 0.4 + values.stroke * 0.45;
     const baseAlpha = values.opacity * (values.invert ? 0.62 : 0.69);
+    const view = turnView(values);
     const angleRad = (values.angle * Math.PI) / 180;
     // Speed is the wander's rate; Motion is purely its amplitude — the
     // two stay independent, as do both from Phase, which offsets every
@@ -219,6 +221,12 @@
       }
       let x = cx + hx * S * scaleMul * sx + wx;
       let y = cy + hy * S * scaleMul * sy + wy;
+      if (view.active) {
+        // Distribute seeds in depth about the same nucleus. Reuse each
+        // seed's phase so changing view never reseeds the cloud.
+        const d = Math.hypot(hx, hy) * Math.sin(gr.j * 7) * S * scaleMul * sy;
+        [x, y] = view.point(x, y, d, cx, cy);
+      }
       if (body) {
         // Part the dust around the object: a grain at distance d from its
         // centre moves out to sqrt(d^2 + shell^2). Continuous everywhere,

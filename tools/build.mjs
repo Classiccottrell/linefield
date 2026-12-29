@@ -411,6 +411,8 @@ export async function collectPresets(browser, manifest, base) {
       if (!info.presets.length) throw new Error(`${p.slug}: declares no presets`);
       p.presets = info.presets;
       if (info.values) {
+        const { angle, rotX, rotY, rotZ } = info.values;
+        p.view = { angle, rotX, rotY, rotZ };
         p.actualDefaults = {
           hue: info.values.hue, hueB: info.values.hueB, saturation: info.values.saturation,
         };

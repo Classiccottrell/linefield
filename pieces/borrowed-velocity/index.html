@@ -24,6 +24,7 @@
 </div>
 <script type="module">
   import { createControlPanel } from '../../shared/controls.js';
+  import { turnView } from '../../shared/turn.js';
   import { frameOffset } from '../../shared/framing.js';
   import { createLoop } from '../../shared/anim.js';
   import { hslToRgb, paletteHsl } from '../../shared/color.js';
@@ -50,7 +51,7 @@
 
   const baked = window.__LF_BAKED_VALUES__;
   const panel = baked ? null : createControlPanel({
-    pieceId: PIECE_ID,
+    pieceId: PIECE_ID, turnable: true,
     presets: PRESETS,
     defaults: { hue: 207, hueB: 27, saturation: 0, colorMode: 'gradient', colorA: '#008cff', colorB: '#ff7300', scale: 1.17, density: 0.67 },
     extraControls: [
@@ -82,6 +83,24 @@
     target.stroke();
   }
 
+  // Keep the projected route intact for timing the probe, but split
+  // the visible line wherever it passes behind the planet. The same
+  // runs go to the canvas, the trail and the vector drawing.
+  function strokeVisible(ctx, points, record = false) {
+    function stroke(part) {
+      if (part.length < 2) return;
+      strokePath(ctx, part);
+      if (record) paths.push(part);
+    }
+    let start = 0;
+    for (let i = 0; i < points.length; i++) {
+      if (!points[i].hidden) continue;
+      stroke(points.slice(start, i));
+      start = i + 1;
+    }
+    stroke(start ? points.slice(start) : points);
+  }
+
   function ground(v) { return v.invert ? '#f2f2f4' : '#0a0a0d'; }
   function widthFor(v) { return 0.45 + 0.31 * v.stroke; }
   function inkFor(v, f, alpha) {
@@ -110,7 +129,15 @@
     const cy = placement.dy + h * 0.53;
     const lineWidth = widthFor(v);
     const ink = (f, alpha) => inkFor(v, f, alpha);
-    const project = (x, y) => [cx + unit * (x * cos - y * sin), cy + unit * (x * sin + y * cos)];
+    const view = turnView(v);
+    function project(x, y, z) {
+      // The lit limb is the outline of a sphere. Only the orbits and
+      // probes have a longitude relative to that circular silhouette.
+      if (view.active && z !== undefined) [x, y, z] = view.space(x, y, z);
+      const point = [cx + unit * (x * cos - y * sin), cy + unit * (x * sin + y * cos)];
+      if (view.active && z < 0 && x * x + y * y < 0.61 ** 2) point.hidden = true;
+      return point;
+    }
 
     ctx.globalCompositeOperation = 'source-over';
     ctx.fillStyle = ground(v);
@@ -194,7 +221,8 @@
         const x = r * Math.cos(theta);
         const bend = Math.sin(theta * 1.85 + f * 6) * 0.022 * Math.sin(t * Math.PI);
         const departure = Math.max(0, t - 0.55) ** 2 * (f - 0.24) * (2.4 + v.deflection);
-        points.push(project(x + departure, 0.60 * r * Math.sin(theta) + f * 0.20 + bend));
+        const depth = 0.80 * r * Math.sin(theta) + x * (f * 0.62 - 0.58);
+        points.push(project(x + departure, 0.60 * r * Math.sin(theta) + f * 0.20 + bend, depth));
       }
 
       const [ax, ay] = points[0];
@@ -209,8 +237,7 @@
       route.addColorStop(1, ink(0.76 + f * 0.24, 0.018));
       ctx.strokeStyle = route;
       ctx.lineWidth = lineWidth;
-      strokePath(ctx, points);
-      paths.push(points);
+      strokeVisible(ctx, points, true);
 
       if (lane) {
         const arc = points.slice(33, 57);
@@ -221,7 +248,7 @@
         burn.addColorStop(1, ink(f, 0));
         ctx.strokeStyle = burn;
         ctx.lineWidth = lineWidth;
-        strokePath(ctx, arc);
+        strokeVisible(ctx, arc);
       }
 
       if (times) probeRoutes.push({ index: i, f, points, times });
@@ -235,11 +262,12 @@
     while (i < SAMPLES - 1 && times[i + 1] < t) i++;
     const k = (t - times[i]) / (times[i + 1] - times[i]);
     const position = points[i].map((x, d) => x + k * (points[i + 1][d] - x));
+    position.hidden = points[k < 0.5 ? i : i + 1].hidden;
     return { i, position };
   }
 
   function drawFrame(elapsed, v) {
-    const look = [canvas.width, canvas.height, v.offsetX, v.offsetY, v.scale, v.angle, v.deflection, v.density,
+    const look = [canvas.width, canvas.height, v.offsetX, v.offsetY, v.scale, v.angle, v.rotX, v.rotY, v.deflection, v.density,
       v.stroke, v.opacity, v.invert, v.colorMode, v.colorA, v.colorB, v.hue, v.hueB, v.saturation].join('|');
     if (look !== cachedLook) {
       drawNavigationSheet(v);
@@ -276,11 +304,12 @@
       if (v.glow > 0) {
         ctx.strokeStyle = ink(f, strength * 0.16 * v.glow);
         ctx.lineWidth = lineWidth + 2.3 * v.glow;
-        strokePath(ctx, tailPoints);
+        strokeVisible(ctx, tailPoints);
       }
       ctx.strokeStyle = tracer;
       ctx.lineWidth = lineWidth * 1.35;
-      strokePath(ctx, tailPoints);
+      strokeVisible(ctx, tailPoints);
+      if (tip.hidden) continue;
       ctx.fillStyle = ink(f, strength);
       const [x, y] = tip;
       const r = lineWidth * (1.79 + 1.49 * (1 - f));

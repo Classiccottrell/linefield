@@ -73,21 +73,21 @@
   .frame iframe, .frame canvas { inset: 50% auto auto 50%; transform: translate(-50%, -50%); transform-origin: center }
   .art img { object-fit: contain }
   #screen.can-move { cursor: grab; user-select: none; -webkit-user-select: none }
-  #screen[data-lf-moving] { cursor: grabbing }
+  #screen[data-lf-moving], #screen[data-lf-turning] { cursor: grabbing }
   #screen.touch-move { touch-action: none }
   .framing { position: absolute; left: 3px; bottom: 23px; display: flex; align-items: center; gap: 5px; pointer-events: none }
-  .framing button, .framing span { display: flex; align-items: center; gap: 7px; min-height: 38px;
+  .framing button { display: flex; align-items: center; gap: 7px; min-height: 38px;
     font-size: 12px; font-weight: 500; border-radius: 20px; padding-inline: 13px; color: var(--tint); background: #101014eb }
   .framing button { border: 1px solid #36363c; pointer-events: auto }
   .framing button[aria-pressed=true] { border-color: #81b89e; background: #20362d }
   .framing svg { width: 16px; height: 16px; fill: none }
-  .framing span { opacity: 0; transition: opacity .18s }
-  .art:hover .framing span { opacity: 1 }
-  #move-feature { display: none }
-  @media (any-pointer:coarse) {
+  /* Keep Reset view clear of the playback controls when the two
+     groups no longer fit across the bottom of the artwork. */
+  @media (max-width:1024px), (any-pointer:coarse) {
     .framing { top: 9px; left: 10px; bottom: auto }
-    .framing span { display: none }
-    #move-feature { display: flex }
+  }
+  @media (any-pointer:coarse) {
+    .framing button { min-height: 42px; padding-inline: 10px }
   }
   .frame iframe { opacity: 0; transition: opacity .22s ease }
   .frame iframe.loaded { opacity: 1 }
@@ -125,7 +125,7 @@
   .save { position: absolute; top: 11px; right: 11px; background: #121217ce; border: 1px solid #ffffff19 }
   .save svg { width: 17px }
   .save[aria-pressed=true], #saved[aria-pressed=true] { color: var(--tint) }
-  [aria-pressed=true] svg { fill: currentColor }
+  .save[aria-pressed=true] svg, #saved[aria-pressed=true] svg { fill: currentColor }
   .open-hint { display: none; gap: 7px; align-items: center; position: absolute; bottom: 12px; left: 12px; background: #0b0b0ed9; border: 1px solid #34343c; padding: 7px 12px; font-size: 13px; font-weight: 500; border-radius: 5px }
   .open-hint svg { width: 15px; height: 15px }
   .meta { justify-content: space-between; gap: 10px; margin-top: 13px }
@@ -297,10 +297,10 @@
       <a class="frame" id="screen" href="pieces/folded-distance/" tabindex="-1" aria-label="Open featured drawing in the editor">
         <picture><source type="image/webp" srcset="thumbs/folded-distance.webp"/><img src="thumbs/folded-distance.png" width="640" height="400" alt="" fetchpriority="high" /></picture>
       </a>
-      <div class="framing" hidden>
+      <div class="framing" role="group" aria-label="Turn or move the featured drawing" hidden>
+        <button type="button" id="spin-feature" aria-pressed="false"><svg aria-hidden="true" viewBox="0 0 24 24"><ellipse cx="12" cy="12" rx="5" ry="10"/><path d="M16 7c4 1 6 2.7 6 5 0 3-4.5 5-10 5S2 15 2 12c0-1.4 1.1-2.7 3-3.6M2 7l3.6.9L5 11.5"/></svg>Spin</button>
         <button type="button" id="move-feature" aria-pressed="false"><svg aria-hidden="true"><use href="#move"/></svg>Move</button>
-        <span aria-hidden="true"><svg><use href="#move"/></svg>Drag to move</span>
-        <button type="button" id="center-feature" hidden><svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="7"/><path d="M12 2v6m0 8v6M2 12h6m8 0h6"/></svg>Center</button>
+        <button type="button" id="center-feature" hidden><svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="7"/><path d="M12 2v6m0 8v6M2 12h6m8 0h6"/></svg>Reset view</button>
       </div>
     </div>
     <div class="controls" role="group" aria-label="Featured artwork controls" hidden>
@@ -1412,7 +1412,7 @@
       <p></p><button class="btn" type="button" id="reset">Show all compositions</button>
     </div>
     <div class="help">
-      <p>Each HTML download runs offline. The featured download keeps your placement. For other changes, choose Baked HTML in the editor.</p>
+      <p>Each HTML download runs offline. The featured download keeps your angle and position. For other changes, choose Baked HTML in the editor.</p>
       <a class="text-link" href="docs/">How to embed <svg><use href="#arrow"/></svg></a>
     </div>
   </section>
@@ -1467,6 +1467,11 @@ const PIECES = [
       "drift",
       "dense"
     ],
+    "view": {
+      "angle": 0,
+      "rotX": 0,
+      "rotY": 0
+    },
     "collection": "scenery"
   },
   {
@@ -1497,6 +1502,11 @@ const PIECES = [
       "drift",
       "dense"
     ],
+    "view": {
+      "angle": 0,
+      "rotX": 0,
+      "rotY": 0
+    },
     "collection": "scenery"
   },
   {
@@ -1527,6 +1537,11 @@ const PIECES = [
       "drift",
       "dense"
     ],
+    "view": {
+      "angle": 0,
+      "rotX": 0,
+      "rotY": 0
+    },
     "collection": "scenery"
   },
   {
@@ -1552,6 +1567,11 @@ const PIECES = [
       "drift",
       "dense"
     ],
+    "view": {
+      "angle": 0,
+      "rotX": 0,
+      "rotY": 0
+    },
     "collection": "deep-sea"
   },
   {
@@ -1578,6 +1598,11 @@ const PIECES = [
       "drift",
       "dense"
     ],
+    "view": {
+      "angle": 0,
+      "rotX": 0,
+      "rotY": 0
+    },
     "collection": "deep-sea"
   },
   {
@@ -1603,6 +1628,11 @@ const PIECES = [
       "drift",
       "dense"
     ],
+    "view": {
+      "angle": 0,
+      "rotX": 0,
+      "rotY": 0
+    },
     "collection": "architecture"
   },
   {
@@ -1627,6 +1657,11 @@ const PIECES = [
       "drift",
       "dense"
     ],
+    "view": {
+      "angle": 0,
+      "rotX": 0,
+      "rotY": 0
+    },
     "collection": "architecture"
   },
   {
@@ -1651,6 +1686,11 @@ const PIECES = [
       "drift",
       "dense"
     ],
+    "view": {
+      "angle": 0,
+      "rotX": 0,
+      "rotY": 0
+    },
     "collection": "botanicals"
   },
   {
@@ -1676,6 +1716,11 @@ const PIECES = [
       "drift",
       "dense"
     ],
+    "view": {
+      "angle": 0,
+      "rotX": 0,
+      "rotY": 0
+    },
     "collection": "botanicals"
   },
   {
@@ -1698,6 +1743,10 @@ const PIECES = [
       "drift",
       "dense"
     ],
+    "view": {
+      "angle": 0,
+      "rotZ": 0
+    },
     "collection": "currents"
   },
   {
@@ -1720,6 +1769,11 @@ const PIECES = [
       "drift",
       "dense"
     ],
+    "view": {
+      "angle": 0,
+      "rotX": 0,
+      "rotY": 0
+    },
     "collection": "surfaces"
   },
   {
@@ -1742,6 +1796,9 @@ const PIECES = [
       "drift",
       "dense"
     ],
+    "view": {
+      "angle": 0
+    },
     "collection": "orbits"
   },
   {
@@ -1764,6 +1821,11 @@ const PIECES = [
       "drift",
       "dense"
     ],
+    "view": {
+      "angle": 0,
+      "rotX": 0,
+      "rotY": 0
+    },
     "collection": "orbits"
   },
   {
@@ -1786,6 +1848,11 @@ const PIECES = [
       "drift",
       "dense"
     ],
+    "view": {
+      "angle": 0,
+      "rotX": 0,
+      "rotY": 0
+    },
     "collection": "surfaces"
   },
   {
@@ -1808,6 +1875,11 @@ const PIECES = [
       "drift",
       "dense"
     ],
+    "view": {
+      "angle": 0,
+      "rotX": 36,
+      "rotY": -28
+    },
     "collection": "volumes"
   },
   {
@@ -1829,6 +1901,9 @@ const PIECES = [
       "drift",
       "dense"
     ],
+    "view": {
+      "angle": 0
+    },
     "collection": "currents"
   },
   {
@@ -1852,6 +1927,9 @@ const PIECES = [
       "drift",
       "dense"
     ],
+    "view": {
+      "angle": 0
+    },
     "collection": "codes"
   },
   {
@@ -1874,6 +1952,9 @@ const PIECES = [
       "drift",
       "dense"
     ],
+    "view": {
+      "angle": 0
+    },
     "collection": "orbits"
   },
   {
@@ -1896,6 +1977,11 @@ const PIECES = [
       "drift",
       "dense"
     ],
+    "view": {
+      "angle": 0,
+      "rotX": 0,
+      "rotY": 0
+    },
     "collection": "currents"
   },
   {
@@ -1918,6 +2004,11 @@ const PIECES = [
       "drift",
       "dense"
     ],
+    "view": {
+      "angle": 0,
+      "rotX": 24,
+      "rotY": 0
+    },
     "collection": "volumes"
   },
   {
@@ -1940,6 +2031,9 @@ const PIECES = [
       "drift",
       "dense"
     ],
+    "view": {
+      "angle": 0
+    },
     "collection": "currents"
   },
   {
@@ -1963,6 +2057,11 @@ const PIECES = [
       "drift",
       "dense"
     ],
+    "view": {
+      "angle": 0,
+      "rotX": 0,
+      "rotY": 0
+    },
     "collection": "orbits"
   },
   {
@@ -1985,6 +2084,11 @@ const PIECES = [
       "drift",
       "dense"
     ],
+    "view": {
+      "angle": 0,
+      "rotX": 0,
+      "rotY": 0
+    },
     "collection": "volumes"
   },
   {
@@ -2008,6 +2112,9 @@ const PIECES = [
       "drift",
       "dense"
     ],
+    "view": {
+      "angle": 347
+    },
     "collection": "codes"
   },
   {
@@ -2031,6 +2138,9 @@ const PIECES = [
       "drift",
       "dense"
     ],
+    "view": {
+      "angle": 0
+    },
     "collection": "currents"
   },
   {
@@ -2054,6 +2164,9 @@ const PIECES = [
       "drift",
       "dense"
     ],
+    "view": {
+      "angle": 0
+    },
     "collection": "surfaces"
   },
   {
@@ -2076,6 +2189,11 @@ const PIECES = [
       "drift",
       "dense"
     ],
+    "view": {
+      "angle": 0,
+      "rotX": 34,
+      "rotY": 0
+    },
     "collection": "volumes"
   },
   {
@@ -2099,6 +2217,11 @@ const PIECES = [
       "drift",
       "dense"
     ],
+    "view": {
+      "angle": 0,
+      "rotX": 0,
+      "rotY": 0
+    },
     "collection": "volumes"
   },
   {
@@ -2123,6 +2246,10 @@ const PIECES = [
       "drift",
       "dense"
     ],
+    "view": {
+      "angle": 15,
+      "rotZ": 0
+    },
     "collection": "surfaces"
   },
   {
@@ -2145,6 +2272,10 @@ const PIECES = [
       "drift",
       "dense"
     ],
+    "view": {
+      "angle": 0,
+      "rotZ": 0
+    },
     "collection": "currents"
   },
   {
@@ -2167,6 +2298,9 @@ const PIECES = [
       "drift",
       "dense"
     ],
+    "view": {
+      "angle": 0
+    },
     "collection": "currents"
   },
   {
@@ -2190,6 +2324,11 @@ const PIECES = [
       "drift",
       "dense"
     ],
+    "view": {
+      "angle": 0,
+      "rotX": 0,
+      "rotY": 0
+    },
     "collection": "volumes"
   },
   {
@@ -2212,6 +2351,9 @@ const PIECES = [
       "drift",
       "dense"
     ],
+    "view": {
+      "angle": 0
+    },
     "collection": "surfaces"
   },
   {
@@ -2235,6 +2377,9 @@ const PIECES = [
       "drift",
       "dense"
     ],
+    "view": {
+      "angle": 0
+    },
     "collection": "space"
   },
   {
@@ -2258,6 +2403,9 @@ const PIECES = [
       "drift",
       "dense"
     ],
+    "view": {
+      "angle": 0
+    },
     "collection": "space"
   },
   {
@@ -2281,6 +2429,9 @@ const PIECES = [
       "drift",
       "dense"
     ],
+    "view": {
+      "angle": 0
+    },
     "collection": "space"
   },
   {
@@ -2304,6 +2455,9 @@ const PIECES = [
       "drift",
       "dense"
     ],
+    "view": {
+      "angle": 0
+    },
     "collection": "space"
   },
   {
@@ -2328,6 +2482,9 @@ const PIECES = [
       "drift",
       "dense"
     ],
+    "view": {
+      "angle": 0
+    },
     "collection": "space"
   },
   {
@@ -2353,6 +2510,9 @@ const PIECES = [
       "drift",
       "dense"
     ],
+    "view": {
+      "angle": 0
+    },
     "collection": "old-roads"
   },
   {
@@ -2378,6 +2538,9 @@ const PIECES = [
       "drift",
       "dense"
     ],
+    "view": {
+      "angle": 0
+    },
     "collection": "old-roads"
   },
   {
@@ -2402,6 +2565,9 @@ const PIECES = [
       "drift",
       "dense"
     ],
+    "view": {
+      "angle": 0
+    },
     "collection": "old-roads"
   },
   {
@@ -2426,6 +2592,10 @@ const PIECES = [
       "drift",
       "dense"
     ],
+    "view": {
+      "angle": 0,
+      "rotY": 0
+    },
     "collection": "space"
   },
   {
@@ -2450,6 +2620,11 @@ const PIECES = [
       "drift",
       "dense"
     ],
+    "view": {
+      "angle": 0,
+      "rotX": 0,
+      "rotY": 0
+    },
     "collection": "space"
   },
   {
@@ -2474,6 +2649,11 @@ const PIECES = [
       "drift",
       "dense"
     ],
+    "view": {
+      "angle": 0,
+      "rotX": 0,
+      "rotY": 0
+    },
     "collection": "space"
   },
   {
@@ -2499,6 +2679,11 @@ const PIECES = [
       "drift",
       "dense"
     ],
+    "view": {
+      "angle": 0,
+      "rotX": 0,
+      "rotY": 0
+    },
     "collection": "space"
   }
 ];
@@ -2650,41 +2835,56 @@ let previewTimer;
 let deck = STUDIES;
 let index = 0;
 
-// The feature is a temporary working view. The grid, saved settings and
-// gallery files stay untouched. A preview and its export share a position.
-const placement = { offsetX: 0, offsetY: 0 };
-const shifted = () => !!(placement.offsetX || placement.offsetY);
+// The feature is a temporary working view. Only changes the viewer
+// actually made here should override their saved settings in the editor.
+const placement = {};
+let original;
+const shifted = () => Object.keys(placement).some(key => placement[key] !== original[key]);
+const spinFeature = $('#spin-feature');
 const moveFeature = $('#move-feature');
 const centerFeature = $('#center-feature');
-let featureDrag;
+const coarse = matchMedia('(pointer: coarse)');
+let featureDrag, mode;
 
 function sendPlacement() {
   if (live?.holder !== screenLink) return;
   const moving = screenLink.hasAttribute('data-lf-moving');
   live.frame.contentWindow.dispatchEvent(new CustomEvent('linefield:position', {
-    detail: { ...placement, moving },
+    detail: { ...placement, moving, turning: screenLink.hasAttribute('data-lf-turning') },
   }));
 }
 
-function placeFeature(x, y) {
-  const bounded = n => Number(Math.max(-50, Math.min(50, n)).toFixed(2));
-  placement.offsetX = bounded(x);
-  placement.offsetY = bounded(y);
+function placeFeature(patch) {
+  Object.assign(placement, patch);
   if (!live || live.holder !== screenLink) syncPreview();
   sendPlacement();
-  centerFeature.hidden = !shifted();
-  $('.framing span').hidden = shifted();
-  const hash = shifted() ? '#position=' + placement.offsetX + ',' + placement.offsetY : '';
+  const { offsetX, offsetY, rotX, rotY, rotZ, angle } = placement;
+  const changes = [];
+  if (offsetX || offsetY) changes.push('position=' + offsetX + ',' + offsetY);
+  if (rotX !== original.rotX || rotY !== original.rotY) changes.push('spin=' + rotY + (Number.isFinite(rotX) ? ',' + rotX : ''));
+  if (rotZ !== original.rotZ) changes.push('roll=' + rotZ);
+  if (angle !== original.angle) changes.push('angle=' + angle);
+  centerFeature.hidden = !changes.length;
+  const hash = changes.length ? '#' + changes.join('&') : '';
   screenLink.href = $('#open').href = 'pieces/' + deck[index] + '/' + hash;
 }
 
-function enableTouch(on) {
-  screenLink.classList.toggle('touch-move', on);
-  moveFeature.setAttribute('aria-pressed', String(on));
-  moveFeature.lastChild.nodeValue = on ? 'Done' : 'Move';
+function setMode(next) {
+  mode = next;
+  const touch = coarse.matches;
+  screenLink.classList.toggle('touch-move', !!mode && touch);
+  for (const [button, name] of [[spinFeature, 'Spin'], [moveFeature, 'Move']]) {
+    const active = name.toLowerCase() === mode;
+    button.setAttribute('aria-pressed', String(active));
+    button.lastChild.nodeValue = active && touch ? 'Done' : name;
+  }
 }
-moveFeature.onclick = () => enableTouch(!screenLink.classList.contains('touch-move'));
-centerFeature.onclick = () => placeFeature(0, 0);
+function choose(next) {
+  setMode(coarse.matches && next === mode ? null : next);
+}
+spinFeature.onclick = () => choose('spin');
+moveFeature.onclick = () => choose('move');
+centerFeature.onclick = () => placeFeature(original);
 screenLink.addEventListener('click', e => {
   if (screenLink.classList.contains('touch-move')) e.preventDefault();
 });
@@ -2694,14 +2894,14 @@ $('#download-html').addEventListener('click', async e => {
   // Scrolling to the download button can unload the featured iframe.
   // Take a snapshot of the position and use the same file as the grid.
   const { href } = e.currentTarget;
-  const { offsetX, offsetY } = placement;
+  const snapshot = { ...placement };
   try {
     const response = await fetch(href);
     if (!response.ok) throw new Error('Download failed');
     const html = await response.text();
     const settings = html.match(/window\.__LF_BAKED_VALUES__ = (\{.*\});/);
     if (!settings) throw new Error('Missing baked settings');
-    const values = { ...JSON.parse(settings[1]), offsetX, offsetY };
+    const values = { ...JSON.parse(settings[1]), ...snapshot };
     const json = JSON.stringify(values).replace(/</g, '\\u003c');
     const placed = html.replace(settings[1], () => json);
     const link = document.createElement('a');
@@ -2832,14 +3032,18 @@ reduce.addEventListener('change', () => setPaused(reduce.matches));
 $('#playback').addEventListener('click', () => setPaused(!paused));
 function showPiece(i) {
   featureDrag?.cancel();
-  enableTouch(false);
-  placement.offsetX = placement.offsetY = 0;
+  setMode(coarse.matches ? null : 'spin');
   centerFeature.hidden = true;
-  $('.framing span').hidden = false;
   cancelCard();
   closePreview();
   index = (i + deck.length) % deck.length;
   const piece = byId.get(deck[index]);
+  original = { offsetX: 0, offsetY: 0, ...piece.view };
+  for (const key in placement) delete placement[key];
+  Object.assign(placement, original);
+  spinFeature.title = Number.isFinite(placement.rotX)
+    ? 'Drag sideways to spin or up and down to tilt. Shift-drag to adjust Angle.'
+    : 'Drag sideways to spin around the centre.';
   const words = piece.title.split(' ');
   const accent = document.createElement('em');
   accent.textContent = words.pop();
@@ -3009,14 +3213,14 @@ screenLink.draggable = false;
 screenLink.classList.add('can-move');
 $('.framing').hidden = false;
 featureDrag = bindDrag(screenLink, {
-  enabled: e => e.pointerType !== 'touch' || screenLink.classList.contains('touch-move'),
+  mode: e => e.pointerType === 'touch' ? mode : mode || 'spin',
   values: placement,
   // The 1280 × 800 preview is fitted into the frame with letterboxing.
   bounds() {
     const scale = Math.min(screenLink.clientWidth / 1280, screenLink.clientHeight / 800);
     return { width: 1280 * scale, height: 800 * scale };
   },
-  place: placeFeature,
+  apply: placeFeature,
   settle: sendPlacement,
 });
 </script>

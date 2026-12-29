@@ -9,7 +9,7 @@ Layers of fine contours lift out of a dark valley. As one crest rises, the lines
 - **Tags:** scenery, abstract, terrain, hills, landscape, topography, ridge, mountains
 - **Text-safe zone:** upper left
 - **Anchor:** the crest above the right slope
-- **Controls:** Scale, Position X, Position Y, Speed, Stroke, Opacity, Saturation, Color Mode, Color A, Color B, Hue, Hue B, Invert, Glow, Angle, Motion, Phase, Density, Relief, Valley width
+- **Controls:** Spin, Tilt, Scale, Position X, Position Y, Speed, Stroke, Opacity, Saturation, Color Mode, Color A, Color B, Hue, Hue B, Invert, Glow, Angle, Motion, Phase, Density, Relief, Valley width
 
 ## Veil Current
 
@@ -18,7 +18,7 @@ A luminous fold hangs in the dark. A change in the wind sends a ripple through i
 - **Tags:** scenery, abstract, aurora, sky, light, atmosphere, curtain, ribbon, northern lights, landscape
 - **Text-safe zone:** upper left
 - **Anchor:** the turn in the high ribbon of light
-- **Controls:** Scale, Position X, Position Y, Speed, Stroke, Opacity, Saturation, Color Mode, Color A, Color B, Hue, Hue B, Invert, Glow, Angle, Motion, Phase, Density, Fold depth, Light fall
+- **Controls:** Spin, Tilt, Scale, Position X, Position Y, Speed, Stroke, Opacity, Saturation, Color Mode, Color A, Color B, Hue, Hue B, Invert, Glow, Angle, Motion, Phase, Density, Fold depth, Light fall
 
 ## Salt Meridian
 
@@ -27,7 +27,7 @@ A circle emerges from a horizon of broken strokes. The current pulls its lower h
 - **Tags:** scenery, abstract, water, sea, horizon, reflection, sunset, landscape, eclipse, ocean
 - **Text-safe zone:** upper left
 - **Anchor:** the seam where the circle meets the horizon
-- **Controls:** Scale, Position X, Position Y, Speed, Stroke, Opacity, Saturation, Color Mode, Color A, Color B, Hue, Hue B, Invert, Glow, Angle, Motion, Phase, Density, Elevation, Surface drift
+- **Controls:** Spin, Tilt, Scale, Position X, Position Y, Speed, Stroke, Opacity, Saturation, Color Mode, Color A, Color B, Hue, Hue B, Invert, Glow, Angle, Motion, Phase, Density, Elevation, Surface drift
 
 ## Lantern Bell
 
@@ -36,7 +36,7 @@ A jellyfish contracts its glassy bell. A wave travels down four folded arms and 
 - **Tags:** ocean, organic, marine, sea life, underwater
 - **Text-safe zone:** upper left
 - **Anchor:** the scalloped rim of the bell
-- **Controls:** Scale, Position X, Position Y, Speed, Stroke, Opacity, Saturation, Color Mode, Color A, Color B, Hue, Hue B, Invert, Glow, Angle, Motion, Phase, Density, Contraction, Undertow
+- **Controls:** Spin, Tilt, Scale, Position X, Position Y, Speed, Stroke, Opacity, Saturation, Color Mode, Color A, Color B, Hue, Hue B, Invert, Glow, Angle, Motion, Phase, Density, Contraction, Undertow
 
 ## Manta Crossing
 
@@ -45,7 +45,7 @@ A manta banks in open water. Each wingbeat travels from the spotted shoulders to
 - **Tags:** ocean, flight, marine, ray, sea life, underwater
 - **Text-safe zone:** upper left
 - **Anchor:** the paired shoulder markings
-- **Controls:** Scale, Position X, Position Y, Speed, Stroke, Opacity, Saturation, Color Mode, Color A, Color B, Hue, Hue B, Invert, Glow, Angle, Motion, Phase, Density, Bank, Wing flex
+- **Controls:** Spin, Tilt, Scale, Position X, Position Y, Speed, Stroke, Opacity, Saturation, Color Mode, Color A, Color B, Hue, Hue B, Invert, Glow, Angle, Motion, Phase, Density, Bank, Wing flex
 
 ## Tidal Arcade
 
@@ -54,7 +54,7 @@ Moonlight passes through a stone arcade and breaks into short strokes on the ris
 - **Tags:** perspective, water, bridge, arches, moon
 - **Text-safe zone:** upper right
 - **Anchor:** the moon in the first arch
-- **Controls:** Scale, Position X, Position Y, Speed, Stroke, Opacity, Saturation, Color Mode, Color A, Color B, Hue, Hue B, Invert, Glow, Angle, Motion, Phase, Density, Tide height, Perspective
+- **Controls:** Spin, Tilt, Scale, Position X, Position Y, Speed, Stroke, Opacity, Saturation, Color Mode, Color A, Color B, Hue, Hue B, Invert, Glow, Angle, Motion, Phase, Density, Tide height, Perspective
 
 ## Spiral Court
 
@@ -63,7 +63,7 @@ A handrail curls into a lightwell as the sun moves across the steps.
 - **Tags:** perspective, spiral, staircase, stairs
 - **Text-safe zone:** lower left
 - **Anchor:** the inner turn of the stair
-- **Controls:** Scale, Position X, Position Y, Speed, Stroke, Opacity, Saturation, Color Mode, Color A, Color B, Hue, Hue B, Invert, Glow, Angle, Motion, Phase, Density, Flight rise, View tilt
+- **Controls:** Spin, Tilt, Scale, Position X, Position Y, Speed, Stroke, Opacity, Saturation, Color Mode, Color A, Color B, Hue, Hue B, Invert, Glow, Angle, Motion, Phase, Density, Flight rise, View tilt
 
 ## Seed Clock
 
@@ -72,7 +72,7 @@ A breeze bends a single dandelion and carries away a handful of seeds.
 - **Tags:** botanical, wind, flower, plant
 - **Text-safe zone:** lower right
 - **Anchor:** the silver fringe of seed heads
-- **Controls:** Scale, Position X, Position Y, Speed, Stroke, Opacity, Saturation, Color Mode, Color A, Color B, Hue, Hue B, Invert, Glow, Angle, Motion, Phase, Density, Breeze, Seed fall
+- **Controls:** Spin, Tilt, Scale, Position X, Position Y, Speed, Stroke, Opacity, Saturation, Color Mode, Color A, Color B, Hue, Hue B, Invert, Glow, Angle, Motion, Phase, Density, Breeze, Seed fall
 
 ## Night Bloom
 
@@ -81,7 +81,7 @@ A water lily opens in three layers, releasing pollen as ripples spread across th
 - **Tags:** botanical, water, flower, plant, lotus
 - **Text-safe zone:** upper left
 - **Anchor:** the stamens inside the flower
-- **Controls:** Scale, Position X, Position Y, Speed, Stroke, Opacity, Saturation, Color Mode, Color A, Color B, Hue, Hue B, Invert, Glow, Angle, Motion, Phase, Density, Petal spread, Waterline
+- **Controls:** Spin, Tilt, Scale, Position X, Position Y, Speed, Stroke, Opacity, Saturation, Color Mode, Color A, Color B, Hue, Hue B, Invert, Glow, Angle, Motion, Phase, Density, Petal spread, Waterline
 
 ## Flow Field
 
@@ -90,7 +90,7 @@ Particles stream around a quiet centre. Fine trails brighten where the currents 
 - **Tags:** flow, organic
 - **Text-safe zone:** the quiet centre
 - **Anchor:** the brightest braid, upper right
-- **Controls:** Scale, Position X, Position Y, Speed, Stroke, Opacity, Saturation, Color Mode, Color A, Color B, Hue, Hue B, Invert, Glow, Angle, Motion, Phase, Density, Particle mode
+- **Controls:** Spin, Scale, Position X, Position Y, Speed, Stroke, Opacity, Saturation, Color Mode, Color A, Color B, Hue, Hue B, Invert, Glow, Angle, Motion, Phase, Density, Particle mode
 
 ## Contour Grid
 
@@ -99,7 +99,7 @@ Contour lines trace an island, closing in around a summit just right of centre.
 - **Tags:** topographic, organic
 - **Text-safe zone:** left third
 - **Anchor:** summit, right of centre
-- **Controls:** Scale, Position X, Position Y, Speed, Stroke, Opacity, Saturation, Color Mode, Color A, Color B, Hue, Hue B, Invert, Glow, Angle, Motion, Phase, Density, Relief
+- **Controls:** Spin, Tilt, Scale, Position X, Position Y, Speed, Stroke, Opacity, Saturation, Color Mode, Color A, Color B, Hue, Hue B, Invert, Glow, Angle, Motion, Phase, Density, Relief
 
 ## Moiré
 
@@ -117,7 +117,7 @@ Arcs circle at different speeds. Their crossings gather into a bright crescent t
 - **Tags:** orb, kinetic
 - **Text-safe zone:** left quarter and top band
 - **Anchor:** crescent on the ring's near side, lower centre, travelling slowly round
-- **Controls:** Scale, Position X, Position Y, Speed, Stroke, Opacity, Saturation, Color Mode, Color A, Color B, Hue, Hue B, Invert, Glow, Angle, Motion, Phase, Density, Sweep
+- **Controls:** Spin, Tilt, Scale, Position X, Position Y, Speed, Stroke, Opacity, Saturation, Color Mode, Color A, Color B, Hue, Hue B, Invert, Glow, Angle, Motion, Phase, Density, Sweep
 
 ## Grain Field
 
@@ -126,7 +126,7 @@ A cloud of fine grain drifts through a dark field, leaving a quiet stretch of sk
 - **Tags:** grain, hero
 - **Text-safe zone:** left ~60%, clear of the hero copy
 - **Anchor:** cloud's centre, right of frame-centre
-- **Controls:** Scale, Position X, Position Y, Speed, Stroke, Opacity, Saturation, Color Mode, Color A, Color B, Hue, Hue B, Invert, Glow, Angle, Motion, Phase, Density, Grain length
+- **Controls:** Spin, Tilt, Scale, Position X, Position Y, Speed, Stroke, Opacity, Saturation, Color Mode, Color A, Color B, Hue, Hue B, Invert, Glow, Angle, Motion, Phase, Density, Grain length
 
 ## Wireframe Lattice
 
@@ -171,7 +171,7 @@ A rope of twisted hairlines rises into a loose loop. The crossing glows.
 - **Tags:** organic, flow
 - **Text-safe zone:** left third
 - **Anchor:** loop crossing, lower centre-right
-- **Controls:** Scale, Position X, Position Y, Speed, Stroke, Opacity, Saturation, Color Mode, Color A, Color B, Hue, Hue B, Invert, Glow, Angle, Motion, Phase, Density, Slack, Twist
+- **Controls:** Spin, Tilt, Scale, Position X, Position Y, Speed, Stroke, Opacity, Saturation, Color Mode, Color A, Color B, Hue, Hue B, Invert, Glow, Angle, Motion, Phase, Density, Slack, Twist
 
 ## Funnel
 
@@ -198,7 +198,7 @@ Broken arcs of light gather around a still pocket just off centre.
 - **Tags:** optical, organic, sparse
 - **Text-safe zone:** left third
 - **Anchor:** outermost arc's densest crossing, right of centre
-- **Controls:** Scale, Position X, Position Y, Speed, Stroke, Opacity, Saturation, Color Mode, Color A, Color B, Hue, Hue B, Invert, Glow, Angle, Motion, Phase, Density
+- **Controls:** Spin, Tilt, Scale, Position X, Position Y, Speed, Stroke, Opacity, Saturation, Color Mode, Color A, Color B, Hue, Hue B, Invert, Glow, Angle, Motion, Phase, Density
 
 ## Parallax
 
@@ -207,7 +207,7 @@ A lens pulls parallel strands around a hollow centre. Fine lines slip behind the
 - **Tags:** depth, optical
 - **Text-safe zone:** upper-left corner
 - **Anchor:** near lines bending tightest around the invisible volume
-- **Controls:** Scale, Position X, Position Y, Speed, Stroke, Opacity, Saturation, Color Mode, Color A, Color B, Hue, Hue B, Invert, Glow, Angle, Motion, Phase, Density, Lens depth
+- **Controls:** Spin, Tilt, Scale, Position X, Position Y, Speed, Stroke, Opacity, Saturation, Color Mode, Color A, Color B, Hue, Hue B, Invert, Glow, Angle, Motion, Phase, Density, Lens depth
 
 ## Cipher Bloom
 
@@ -252,7 +252,7 @@ Low light grazes the ripples of a wind-cut dune drawn in fine grain.
 - **Tags:** grain, organic, depth
 - **Text-safe zone:** top band and upper right
 - **Anchor:** lit brink, centre
-- **Controls:** Scale, Position X, Position Y, Speed, Stroke, Opacity, Saturation, Color Mode, Color A, Color B, Hue, Hue B, Invert, Glow, Angle, Motion, Phase, Density
+- **Controls:** Spin, Tilt, Scale, Position X, Position Y, Speed, Stroke, Opacity, Saturation, Color Mode, Color A, Color B, Hue, Hue B, Invert, Glow, Angle, Motion, Phase, Density
 
 ## Swell
 
@@ -261,7 +261,7 @@ A wave rises across a field of halftone dots. The dots grow brighter and larger 
 - **Tags:** geometric, optical, editorial, ocean
 - **Text-safe zone:** lower left
 - **Anchor:** lip, upper right
-- **Controls:** Scale, Position X, Position Y, Speed, Stroke, Opacity, Saturation, Color Mode, Color A, Color B, Hue, Hue B, Invert, Glow, Angle, Motion, Phase, Density
+- **Controls:** Spin, Scale, Position X, Position Y, Speed, Stroke, Opacity, Saturation, Color Mode, Color A, Color B, Hue, Hue B, Invert, Glow, Angle, Motion, Phase, Density
 
 ## Contrail
 
@@ -270,7 +270,7 @@ A bright trail arcs across the frame, its strands loosening and breaking apart i
 - **Tags:** flow, sparse
 - **Text-safe zone:** right third and bottom third
 - **Anchor:** the head, upper right of centre
-- **Controls:** Scale, Position X, Position Y, Speed, Stroke, Opacity, Saturation, Color Mode, Color A, Color B, Hue, Hue B, Invert, Glow, Angle, Motion, Phase, Density, Dispersion
+- **Controls:** Spin, Scale, Position X, Position Y, Speed, Stroke, Opacity, Saturation, Color Mode, Color A, Color B, Hue, Hue B, Invert, Glow, Angle, Motion, Phase, Density, Dispersion
 
 ## Bristle
 
@@ -288,7 +288,7 @@ A diagonal beam crosses a blind, catching the slats one by one and lighting the 
 - **Tags:** geometric, kinetic, editorial
 - **Text-safe zone:** lower left
 - **Anchor:** beam's brightest stretch, just above and right of centre
-- **Controls:** Scale, Position X, Position Y, Speed, Stroke, Opacity, Saturation, Color Mode, Color A, Color B, Hue, Hue B, Invert, Glow, Angle, Motion, Phase, Density, Beam width
+- **Controls:** Spin, Tilt, Scale, Position X, Position Y, Speed, Stroke, Opacity, Saturation, Color Mode, Color A, Color B, Hue, Hue B, Invert, Glow, Angle, Motion, Phase, Density, Beam width
 
 ## Fracture
 
@@ -378,7 +378,7 @@ City lights spread across the night side of a planet. A web of connections grows
 - **Tags:** grain, depth, celestial, network
 - **Text-safe zone:** the open sky, upper left
 - **Anchor:** the growth front on the upper-left limb, brightest where it meets the bottom edge
-- **Controls:** Scale, Position X, Position Y, Speed, Stroke, Opacity, Saturation, Color Mode, Color A, Color B, Hue, Hue B, Invert, Glow, Angle, Motion, Phase, Density, Side, Land, Lights, Body, Stars, Nebula
+- **Controls:** Spin, Scale, Position X, Position Y, Speed, Stroke, Opacity, Saturation, Color Mode, Color A, Color B, Hue, Hue B, Invert, Glow, Angle, Motion, Phase, Density, Side, Land, Lights, Body, Stars, Nebula
 
 ## Borrowed Velocity
 
@@ -387,7 +387,7 @@ Spacecraft swing past the night side of a planet. Each bright trace accelerates 
 - **Tags:** celestial, kinetic, lines, orbit
 - **Text-safe zone:** left quarter below the inbound tracks
 - **Anchor:** the illuminated bend just off the right limb
-- **Controls:** Scale, Position X, Position Y, Speed, Stroke, Opacity, Saturation, Color Mode, Color A, Color B, Hue, Hue B, Invert, Glow, Angle, Motion, Phase, Density, Deflection
+- **Controls:** Spin, Tilt, Scale, Position X, Position Y, Speed, Stroke, Opacity, Saturation, Color Mode, Color A, Color B, Hue, Hue B, Invert, Glow, Angle, Motion, Phase, Density, Deflection
 
 ## Rift Survey
 
@@ -396,7 +396,7 @@ A moving scan descends a fractured canyon wall, crosses a narrow floor and climb
 - **Tags:** celestial, kinetic, lines, terrain
 - **Text-safe zone:** the upper left sky
 - **Anchor:** the bright transverse slice through the canyon
-- **Controls:** Scale, Position X, Position Y, Speed, Stroke, Opacity, Saturation, Color Mode, Color A, Color B, Hue, Hue B, Invert, Glow, Angle, Motion, Phase, Density, Scan
+- **Controls:** Spin, Tilt, Scale, Position X, Position Y, Speed, Stroke, Opacity, Saturation, Color Mode, Color A, Color B, Hue, Hue B, Invert, Glow, Angle, Motion, Phase, Density, Scan
 
 ## Docking Approach
 
@@ -405,4 +405,4 @@ Open trusses pass overhead as rows of lights guide a ship towards the pressure d
 - **Tags:** celestial, kinetic, lines, spacecraft, station
 - **Text-safe zone:** the left margin outside the gantry
 - **Anchor:** the rectangular berth beyond the foreground trusses
-- **Controls:** Scale, Position X, Position Y, Speed, Stroke, Opacity, Saturation, Color Mode, Color A, Color B, Hue, Hue B, Invert, Glow, Angle, Motion, Phase, Density, Approach
+- **Controls:** Spin, Tilt, Scale, Position X, Position Y, Speed, Stroke, Opacity, Saturation, Color Mode, Color A, Color B, Hue, Hue B, Invert, Glow, Angle, Motion, Phase, Density, Approach

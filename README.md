@@ -6,10 +6,13 @@ movement and export one self-contained HTML file to host on your site.
 
 [Scenery](https://classiccottrell.github.io/linefield/?collection=scenery)
 turns shifting contours, ribbons of light and broken reflections into
-abstract landscapes. Drag the featured drawing to try a position. On
-touch screens, tap **Move** first. **Open editor** keeps that placement.
-**Download HTML** takes the placed drawing with you. Browsing other
-compositions leaves saved edits alone.
+abstract landscapes. Drag sideways to spin the featured drawing. Drag up
+or down to tilt the landscape. On a touch screen, tap **Spin** first and
+**Done** when you want to scroll. **Open editor** and **Download HTML**
+keep the view. Switching pieces leaves saved edits alone.
+
+[Watch a drag turn Manta Crossing](docs/reviews/2026-12-28-spin-axis/spin-manta-crossing.webp)
+or [compare front, side and rear views](docs/reviews/2026-12-28-spin-axis/README.md).
 
 ## Usage
 
@@ -26,12 +29,18 @@ Then open `http://localhost:<port>/pieces/flow-field/` (swap in any piece
 name).
 
 Try [Folded Distance](https://classiccottrell.github.io/linefield/pieces/folded-distance/).
-Drag the drawing to place the crest, then adjust the relief or try a preset.
-**Center** returns to the original framing and keeps your other edits.
-The arrow keys move a focused canvas in small steps. Hold **Shift** for
-larger steps, press **Home** to recenter or **Esc** to cancel a drag.
-On Globe, Funnel and Wireframe Lattice, select **Move** to position the
-drawing and **Orbit** to rotate it.
+Drag sideways across the ridges, then tilt the drawing until the hills
+become a contour map. Drag again to keep turning through a full circle.
+Choose **Front** to recover the starting angle. The drawing stays where
+you placed it.
+
+| In the editor | Action |
+| --- | --- |
+| **Spin** | Drag left or right. On pieces with Tilt or Pitch, drag vertically to change elevation. |
+| **Move** | Drag to reposition the composition. **Center** undoes the move and keeps the angle. |
+| Arrow keys | Focus the canvas and nudge the selected action. Hold **Shift** for larger steps. |
+| **Home** or double-click | Reset the selected action. |
+| **Esc** | Cancel a drag in progress. |
 
 Use **Space** on the canvas to pause, **H** to hide the controls and **Esc**
 to bring them back. On a phone, open the sheet from its handle and use the
@@ -142,9 +151,9 @@ intent on every piece; the values are tuned per piece, because a saturation
 that flatters `grain-field` is wrong for `flow-field`.
 
 Presets build on the piece's defaults. An omitted style or movement
-setting returns to its default. **Position X and Y stay put.** You can
-drag the composition or change either position slider without losing the
-active preset. Editing other settings clears the active chip.
+setting returns to its default. Presets keep your position and the
+dedicated Spin and Tilt sliders. A look can supply its own Angle, Pitch
+or Yaw. **Front** returns to the selected look's starting orientation.
 
 Open a preset directly with `?preset=<name>`, for example
 `pieces/longwave/?preset=ink`. The editor ignores unknown names. Presets
@@ -162,7 +171,7 @@ Saved filter, so returning from an editor can restore the same view.
 Hover or focus a card to preview it. Only one preview runs at a time.
 Reduced motion starts with stills. Use Play to start the feature or an
 individual editor. Grid downloads and **Copy embed** use the defaults.
-The featured **Download HTML** also includes any move you just made.
+The featured **Download HTML** includes your current angle and position.
 For other changes, choose **Baked HTML** in the editor.
 
 The build reads `pieces.json` and `collections.json` to generate the gallery.
@@ -228,8 +237,15 @@ right or down. Position is independent of Scale, Angle and presets. The
 editor saves it per piece. PNG, SVG and baked HTML keep your framing.
 The grid and its downloads always use the original position.
 
-`wireframe-lattice`, `funnel`, and `globe` also provide Pitch and Yaw
-controls. Angle is roll. Orbit is their default drag mode.
+On 23 drawings, a sideways drag turns the model and a vertical drag
+tilts it. Wireframe Lattice, Funnel and Globe use the existing **Pitch**
+and **Yaw** sliders. The other 20 put **Spin** and **Tilt** under
+**Visual**. Signal Sphere lets you turn the planet around its fixed pole.
+Hold **Shift** while dragging these drawings to adjust **Angle**.
+
+The remaining 21 drawings rotate in the picture plane. Flow Field,
+Swell and Contrail have a separate Spin control so you can keep the
+flow direction, dot pattern or aim of the trail. The others use Angle.
 
 The first panel section shows the composition's own controls or its
 interactions. Color and Visual start closed. The editor remembers the
@@ -302,7 +318,7 @@ npm run test-bake-fresh -- --check-committed  # fresh exports render offline and
 npm run test-baked       # every downloads/*.html renders standalone, no shared/ present
 npm run test-source      # Source buttons download exact unbaked piece files
 npm run test-gallery     # gallery, editor, filters, navigation and paused rendering
-npm run test-position    # mouse, touch, placement, keyboard and export alignment
+npm run test-position    # spin, placement, touch, keyboard and export alignment
 npm run test-interactions # Wake, orbit, animation, and baked-artifact browser QA
 npm run audit-controls   # empirically check every shared+piece control moves pixels — LAST, deliberately
 

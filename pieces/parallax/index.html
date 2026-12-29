@@ -41,6 +41,7 @@
 
 <script type="module">
   import { createControlPanel } from '../../shared/controls.js';
+  import { turnView } from '../../shared/turn.js';
   import { frameOffset } from '../../shared/framing.js';
   import { createLoop } from '../../shared/anim.js';
   import { hslToRgb, paletteHsl } from '../../shared/color.js';
@@ -71,7 +72,7 @@
 
   const baked = window.__LF_BAKED_VALUES__;
   const panel = baked ? null : createControlPanel({
-    pieceId: PIECE_ID,
+    pieceId: PIECE_ID, turnable: true,
     presets: PRESETS,
     onChange: () => {},
     extraControls: [{ name: 'lens', label: 'Lens depth', type: 'range', min: 0, max: 1, step: 0.01, default: 0.53 }],
@@ -111,8 +112,12 @@
     const rawFocusX = lensX + 0.23 * radiusX - W / 2;
     const rawFocusY = lensY + 0.96 * radiusY - H / 2;
     const placement = frameOffset(values, W, H);
-    const bestX = placement.dx + rawFocusX * ct - rawFocusY * st + W / 2;
-    const bestY = placement.dy + rawFocusX * st + rawFocusY * ct + H / 2;
+    const view = turnView(values);
+    function project(x, y, z) {
+      [x, y] = view.point(x, y, z);
+      return [x * ct - y * st + W / 2 + placement.dx, x * st + y * ct + H / 2 + placement.dy];
+    }
+    const [bestX, bestY] = project(rawFocusX, rawFocusY, 0.5 * laneSpread + 0.99 * radiusX);
     // Travel over the short hue arc keeps rose-to-amber from crossing the
     // entire rainbow when the authored palette straddles zero degrees.
     const palette = { ...values, hueB: values.hue + ((values.hueB - values.hue + 540) % 360) - 180 };
@@ -142,8 +147,10 @@
           const kernel = Math.exp(-rx * rx * (0.54 + 0.18 * depth));
           const py = H * (0.84 - t * 0.58) + lane * laneSpread
             + side * radiusY * bend * kernel * (0.94 + 0.06 * depth);
-          path.push([(x - W / 2) * ct - (py - H / 2) * st + W / 2 + placement.dx,
-            (x - W / 2) * st + (py - H / 2) * ct + H / 2 + placement.dy]);
+          // The four lanes pass at different depths around the lens.
+          const z = (depth - 0.5) * laneSpread + (x - lensX) * 0.28
+            + (depth * 2 - 1) * radiusX * bend * kernel;
+          path.push(project(x - W / 2, py - H / 2, z));
         }
         ctx.beginPath();
         ctx.moveTo(...path[0]);

@@ -40,6 +40,7 @@
 
 <script type="module">
   import { createControlPanel } from '../../shared/controls.js';
+  import { turnView } from '../../shared/turn.js';
   import { frameOffset } from '../../shared/framing.js';
   import { createLoop } from '../../shared/anim.js';
   import { hslToRgb, paletteHsl } from '../../shared/color.js';
@@ -100,7 +101,7 @@
 
   const baked = window.__LF_BAKED_VALUES__;
   const panel = baked ? null : createControlPanel({
-    pieceId: PIECE_ID,
+    pieceId: PIECE_ID, turnable: true,
     presets: PRESETS,
     onChange: () => {},
     extraControls: [
@@ -145,7 +146,20 @@
     const fx = placement.dx + W * 0.5, fy = placement.dy + H * 0.5;
     const th = (values.angle * Math.PI) / 180;
     const ca = Math.cos(th), sa = Math.sin(th);
-    const toScreen = (x, y) => [fx + x * ca - y * sa, fy + x * sa + y * ca];
+    const view = turnView(values);
+    function toScreen(x, y) {
+      // Each louvre has a flat face. Arrange the centres in a shallow
+      // wave, keeping both of its long edges parallel when seen end on.
+      if (view.active) {
+        const mid = y - SLAT_TILT * x;
+        const slat = Math.round(mid / pitch) * pitch;
+        const u = slat / size;
+        const z = size * (0.23 * Math.sin(6 * u) + 0.26 * u) + x * (0.34 + 0.29 * Math.cos(5 * u))
+          - 2.1 * (mid - slat);
+        [x, y] = view.point(x, y, z);
+      }
+      return [fx + x * ca - y * sa, fy + x * sa + y * ca];
+    }
 
     // The sweep, as a sum so the three stay independent: Phase sets where
     // the beam rests, Motion how far it swings either side of that (easing

@@ -157,7 +157,9 @@
   });
   const currentValues = baked || panel.values;
 
-  seedDrops(Math.max(4, Math.round(BASE_COUNT * currentValues.density)));
+  // A preset in the URL may already have seeded the drops. Use the
+  // same random sequence in a frozen editor and its baked counterpart.
+  if (!drops.length) seedDrops(Math.max(4, Math.round(BASE_COUNT * currentValues.density)));
 
   function drawFrame(dt, elapsed, values) {
     // Full repaint each frame — streaks are drawn whole every frame, not

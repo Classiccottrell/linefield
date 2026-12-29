@@ -52,7 +52,7 @@
       drift: { scale: 0.92, speed: 0.39, motion: 1.65, elevation: 0.7, shiver: 0.85, angle: 351 },
       dense: { density: 1.82, scale: 1.42, stroke: 0.82, elevation: 0.43, shiver: 0.29, phase: 1.28 },
     },
-    draw({ v, line, dot, curve, time, aspect }) {
+    draw({ v, view, line, dot, curve, time, aspect }) {
       const wind = sin(time) * v.motion;
       const swell = cos(time) * v.motion;
       const cx = Math.min(127, 65 * aspect) + wind * 16;
@@ -68,13 +68,99 @@
         const shade = sqrt(Math.max(0, (r * 0.93) ** 2 - (y - shadowY) ** 2));
         return [cx - half, Math.max(cx - half, Math.min(cx + half, shadowX - shade)), cx + half];
       }
+      // Wrap the illuminated band around a globe. Split each latitude at
+      // its two terminators and the waterline. Only the near side is visible.
+      const { PI, acos } = Math;
+      const clamp = u => Math.min(1, Math.max(-1, u));
+      // A glint samples light directly above it. Keep the same water
+      // particles when the number of visible latitude arcs changes.
+      function reflectedBand(left, cut, right, y) {
+        const h = (right - left) / 2;
+        if (!view.active || !h) return [left, cut];
+        if (!view.pitch) {
+          const end = Math.asin(clamp((cut - cx) / h)) + view.yaw;
+          const x = h * sin(end);
+          return cos(end) >= 0 ? [left, cx + x] : [cx - x, right];
+        }
+        // At a tilt the terminator can cross a scanline twice. Cast
+        // rays back to the original latitudes and intersect the lit side.
+        const dy = y - cy;
+        const spans = [];
+        let first;
+        function lit(x) {
+          const z = sqrt(Math.max(0, h * h - x * x));
+          const d = view.sp * dy + view.cp * z;
+          const localY = view.cp * dy - view.sp * z;
+          const half = sqrt(Math.max(0, r * r - localY * localY));
+          const shade = sqrt(Math.max(0, (r * 0.93) ** 2 - (localY + cy - shadowY) ** 2));
+          const limit = Math.max(-half, Math.min(half, shadowX - shade - cx));
+          const q = sqrt(Math.max(0, half * half - limit * limit));
+          return limit * (view.s * x + view.c * d) > q * (view.c * x - view.s * d);
+        }
+        let on = lit(-h);
+        if (on) first = left;
+        const step = 2 * h / 24;
+        for (let j = 1; j <= 24; j++) {
+          let high = j * step - h;
+          if (lit(high) === on) continue;
+          let low = high - step;
+          for (let k = 0; k < 5; k++) {
+            const mid = (low + high) / 2;
+            if (lit(mid) === on) low = mid;
+            else high = mid;
+          }
+          if (on) spans.push(first, cx + high);
+          else first = cx + high;
+          on = !on;
+        }
+        if (on) spans.push(first, right);
+        return spans;
+      }
+      function engrave(y, left, cut, right, i, t, a) {
+        const h = (right - left) / 2, dy = y - cy;
+        const limb = acos(clamp(dy * view.sp / (h * view.cp)));
+        if (!limb) return;
+        const end = Math.asin(clamp((cut - cx) / h)) + view.yaw;
+        const bounds = [-limb, limb];
+        for (let j = -2; j <= 2; j++) {
+          const q = end + j * PI;
+          if (q > -limb && q < limb) bounds.push(q);
+        }
+        const plane = cy + view.cp * dy;
+        if (view.sp) {
+          const water = acos(clamp((horizon - plane) / (view.sp * h)));
+          if (water > 0 && water < limb) bounds.push(-water, water);
+        }
+        bounds.sort((a, b) => a - b);
+        const point = q => [cx + h * sin(q), plane + h * view.sp * cos(q)];
+        for (let k = 1; k < bounds.length; k++) {
+          const q0 = bounds[k - 1], q1 = bounds[k], middle = (q0 + q1) / 2;
+          if (point(middle)[1] > horizon) continue;
+          const lit = sin(end - middle) > 0;
+          const n = Math.max(1, Math.ceil((q1 - q0) * sqrt(h * Math.abs(view.sp))));
+          const at = u => point(q0 + u * (q1 - q0));
+          curve(n, at, lit ? a : 0.038, t, lit ? 0.84 : 0.66);
+          if (lit) {
+            const d = 0.06 + 0.06 * seed(i);
+            const flip = Math.abs(q1) > Math.abs(q0);
+            line([at(flip ? 1 : 0), at(flip ? 1 - d : d)], 0.82, t, 1.12);
+          } else {
+            const w = 0.24 + 0.65 * seed(i + 0.48);
+            line([at(0), at(0.1 * w ** 3)], 0.58 * w, t, 0.84);
+          }
+        }
+      }
       const count = Math.round(164 * v.density);
       for (let i = 0; i < count; i++) {
         const t = (i + 0.5) / count;
         const y = cy + (t * 2 - 1) * r;
-        if (y >= horizon) break;
+        if (!view.active && y >= horizon) break;
         const [left, cut, right] = section(y);
         const a = 0.18 + 0.75 * t + 0.15 * cos(t * 12 - time);
+        if (view.active) {
+          engrave(y, left, cut, right, i, t, a);
+          continue;
+        }
         const l = cut - left;
         line([[left, y], [cut, y]], a, t, 0.84);
         line([[left, y], [left + l * (0.06 + 0.06 * seed(i)), y]], 0.82, t, 1.12);
@@ -105,11 +191,20 @@
         const windage = 0.32 * sin(wave + phase) + 0.68 * sin(wave * 2 - time * 4);
         const [left, cut, right] = section(horizon - distance * 0.87);
         const reflected = i % 3 !== 0;
-        const pos = reflected ? left + (cut - left) * across : cx + (across - 0.5) * 2100;
+        let pos = cx + (across - 0.5) * 2100;
+        let exposure = 1;
+        if (reflected) {
+          const spans = reflectedBand(left, cut, right, horizon - distance * 0.87);
+          if (!spans.length) continue;
+          const j = spans.length === 2 ? 0 : 2 * Math.floor(seed(i + 27) * spans.length / 2);
+          const width = spans[j + 1] - spans[j];
+          pos = spans[j] + width * across;
+          if (view.active) exposure = Math.min(1, width / 12);
+        }
         const stretch = v.shiver * (8 + 280 * z) * (1 + 0.44 * v.motion);
         const x = pos + windage * stretch;
         const glint = 0.5 + 0.5 * sin(0.056 * pos + wave + flash);
-        const a = reflected ? (0.24 + 0.76 * glint ** 3) * Math.min(1, (right - left) / 170) :
+        const a = reflected ? exposure * (0.24 + 0.76 * glint ** 3) * Math.min(1, (right - left) / 170) :
           (0.09 + 0.41 * glint ** 5) * bell(distance / 132);
         const tail = 1 - z;
         const l = width * (33 + 83 * z) * (1 - 0.38 * v.shiver);

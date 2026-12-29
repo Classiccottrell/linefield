@@ -64,7 +64,7 @@
       drift: { scale: 0.92, speed: 0.52, angle: 342, motion: 1.6, pleats: 0.85, phase: 1.35 },
       dense: { scale: 1.28, stroke: 0.82, density: 1.74, angle: 5, fall: 0.43, pleats: 0.62 },
     },
-    draw({ v, time, line, dot }) {
+    draw({ v, view, time, line, dot }) {
       const wind = v.motion * sin(time);
       const lift = v.motion * cos(time);
       const depth = 84 + 214 * v.pleats;
@@ -93,10 +93,14 @@
         const power = end * bright * (0.22 + 0.53 * seed(i * 5 + 0.04) + 1.1 * flow ** 10);
         // Taper both intensity and colour up the strand. Splitting it
         // into sections keeps the same falloff in the vector version.
-        const point = u => [
+        // The hem winds through space. Its normal turns with each
+        // pleat, so the upper fibres fan out in a side view too.
+        const d = depth * cos(angle) + 163 * sin(4 * t + 0.41 * lift) + 257 * t;
+        const lean = h * 0.39 * cos(angle - 0.61) + 5 * flutter;
+        const point = u => view.point(
           x + h * u * 0.08 + bend * u * u + flutter * u,
-          low - h * u,
-        ];
+          low - h * u, d + lean * u * u,
+        );
         const first = point(0);
         let last = first;
         for (const { u, fade, hue } of taper) {
@@ -104,7 +108,7 @@
           line([last, next], power * fade, 0.17 * z + hue, 0.91);
           last = next;
         }
-        edges.push([first, z, h, bend]);
+        edges.push([[x, low], z, h, bend, d, lean]);
         // A second, much shorter train of light below the fold.
         if (flow > 0.66) {
           line([first, point(-0.046 - flow ** 10 * 0.17)], power * 0.21, 0.74, 0.8);
@@ -118,18 +122,19 @@
       for (let i = 0; i < 1370 * v.density; i++) {
         const p = dust[i] ??= speck(i);
         const { t, u } = p;
-        const [[x, y], z] = edges[Math.floor(count * t)];
+        const [[x, y], z, , , d] = edges[Math.floor(count * t)];
         const life = sin(time + p.phase);
-        dot(x + p.dx + wind * u * 17, y + (220 + 23 * lift) * p.dy, p.radius,
+        dot(...view.point(x + p.dx + wind * u * 17, y + (220 + 23 * lift) * p.dy,
+          d + u * 135 * cos(p.phase)), p.radius,
           (0.28 + 0.21 * life) * (1 - u) * (1 - (t * 2 - 1) ** 2), 0.41 + 0.44 * z);
       }
       // Fine horizontal runs bind the light to the moving edge.
       for (let k = 0; k < 17; k++) {
         let points = [];
         for (let i = 0; i <= count; i += 3) {
-          const [[x, y], z, h, bend] = edges[i];
+          const [[x, y], z, h, bend, d, lean] = edges[i];
           const u = (k - 5) * (0.005 + 0.01 * z) + 0.011 * sin(i / count * 53 - time + k * 0.14);
-          points.push([x + bend * u * u, y - u * (h * 0.05 + height * 0.63)]);
+          points.push(view.point(x + bend * u * u, y - u * (h * 0.05 + height * 0.63), d + lean * u * u));
           if (points.length >= 16 || i + 3 > count) {
             const fade = 1 - (2 * i / count - 1) ** 2;
             line(points, fade * (0.105 + 0.41 * bell((k - 5) / 2.1)), 0.12 + 0.47 * z, 0.83);

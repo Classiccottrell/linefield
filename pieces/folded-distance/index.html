@@ -55,6 +55,59 @@
   const N = 384;
   const particles = [];
 
+  // At a steep viewing angle parallel cross sections lose their relief.
+  // Trace lines of equal altitude on the very same surface. Join at
+  // shared grid edges so each contour is a continuous stroke in the SVG.
+  function contours(height, rows, interval, project, draw) {
+    const stride = N + 1, step = 4;
+    const levels = new Map();
+    for (let j = 0; j < rows; j++) {
+      for (let i = 0; i < N; i += step) {
+        const p = j * stride + i, q = p + stride;
+        const a = height[p], b = height[p + step], c = height[q + step], d = height[q];
+        const lo = Math.max(1, Math.floor(Math.min(a, b, c, d) / interval) + 1);
+        const hi = Math.floor(Math.max(a, b, c, d) / interval);
+        for (let k = lo; k <= hi; k++) {
+          const altitude = k * interval;
+          if (!levels.has(k)) levels.set(k, new Map());
+          const edges = levels.get(k);
+          let last;
+          function meet(key, x, y) {
+            if (!edges.has(key)) edges.set(key, { point: project(x, y, altitude), links: [] });
+            const next = edges.get(key);
+            if (last) {
+              last.links.push(next);
+              next.links.push(last);
+              last = null;
+            } else last = next;
+          }
+          const h0 = a >= altitude, h1 = b >= altitude, h2 = c >= altitude, h3 = d >= altitude;
+          if (h0 !== h1) meet(2 * p, i + step * (altitude - a) / (b - a), j);
+          if (h1 !== h2) meet(2 * (p + step) + 1, i + step, j + (altitude - b) / (c - b));
+          if (h2 !== h3) meet(2 * q, i + step * (altitude - d) / (c - d), j + 1);
+          if (h3 !== h0) meet(2 * p + 1, i, j + (altitude - a) / (d - a));
+        }
+      }
+    }
+    for (const [k, edges] of levels) {
+      // Open curves first, then closed loops.
+      for (const degree of [1, 2]) for (const start of edges.values()) {
+        if (start.used || start.links.length !== degree) continue;
+        const path = [];
+        let current = start, previous;
+        while (current && !current.used) {
+          path.push(current.point);
+          current.used = true;
+          const next = current.links[0] === previous ? current.links[1] : current.links[0];
+          previous = current;
+          current = next;
+        }
+        if (current === start) path.push(start.point);
+        draw(path, k * interval, k);
+      }
+    }
+  }
+
   createLinework({
     pieceId: 'folded-distance', period: 32, span: 670,
     defaults: { hue: 191, hueB: 273, saturation: 0, colorMode: 'gradient', colorA: '#3edcff', colorB: '#ac67ff' },
@@ -69,7 +122,7 @@
       drift: { scale: 0.88, motion: 1.7, speed: 0.46, pass: 0.87, relief: 0.56, angle: 353 },
       dense: { scale: 1.32, density: 1.77, stroke: 0.76, phase: 1.4, pass: 0.29, relief: 0.38 },
     },
-    draw({ v, line, dot, time, aspect }) {
+    draw({ v, view, line, dot, time, aspect }) {
       // Orthographic cross sections, near edge first. Store the upper
       // silhouette in each column so the next fold can disappear behind it.
       const rows = Math.round(73 * v.density);
@@ -106,38 +159,89 @@
           far: ridge(far, 0.102, back, rows),
         });
       }
+      // Retain the unoccluded relief. A new bearing needs the slopes
+      // that were hidden behind the ridges in the original view.
+      const stride = N + 1;
+      const height = new Float64Array(stride * (rows + 1));
       for (let j = 0; j <= rows; j++) {
         const z = j / rows;
-        const base = 342 - z * 364;
-        const swell = 0.5 + 0.5 * cos(11.6 * z - time);
-        const pulse = 0.5 + 0.5 * sin(23 * z + time * 2);
-        const fade = Math.min(1, z * 6, (1 - z) * 8);
-        const shine = 0.21 + 0.48 * swell + 0.29 * pulse ** 5;
-        const mist = 1 - 0.49 * z;
         // Split each wave into row and column terms with the angle
         // addition formulas. All columns in this section share the tide.
         const small = 21 * z + tide, fine = 0.8 * wind - 18 * z, broad = 10 * z - tide;
         const u0 = 0.056 * cos(small), u1 = 0.056 * sin(small);
         const v0 = 0.032 * cos(fine), v1 = 0.032 * sin(fine);
         const w0 = 21 * cos(broad), w1 = 21 * sin(broad);
-        let path = [];
-        function flush() {
-          if (path.length < 2) { path = []; return; }
-          const x = path[path.length >> 1][0];
-          const side = 0.14 + 1.27 * bell((x - 64) / 497);
-          line(path, fade * shine * mist * side, 1 - z, 0.87);
-          path = [];
-        }
         for (let i = 0; i <= N; i++) {
           const f = fields[i];
           const h = sample(f.front) + sample(f.west) + sample(f.east) + sample(f.far);
           const striation = 1 + f.sx * u0 + f.cx * u1 + f.cy * v0 - f.sy * v1;
-          const y = base - f.edge * (h * striation * lift + f.sa * w0 + f.ca * w1);
-          if (y > skyline[i]) {
+          height[j * stride + i] = f.edge * (h * striation * lift + f.sa * w0 + f.ca * w1);
+        }
+      }
+
+      // Cut the surface in camera space. Inverse yaw keeps the sampling
+      // grid parallel to the image plane even in a side or rear view.
+      const depth = 1670;
+      const elevation = Math.asin(364 / depth);
+      const tilt = view.pitch + elevation;
+      const across = cos(tilt) / cos(elevation);
+      const along = sin(tilt);
+      const fit = 1 / Math.max(1, Math.abs(along) * depth / 835);
+      let slope = 0;
+      function terrain(i, z) {
+        const x = (i / N - 0.5) * 2150;
+        const d = (0.5 - z) * depth;
+        const u = (0.5 + (x * view.c - d * view.s) / 2150) * N;
+        const v = (0.5 - (d * view.c + x * view.s) / depth) * rows;
+        if (u < 0 || u > N || v < 0 || v > rows) return null;
+        const col = Math.min(N - 1, Math.floor(u)), row = Math.min(rows - 1, Math.floor(v));
+        const f = u - col, g = v - row;
+        const p = row * stride + col, q = p + stride;
+        const near = height[p] * (1 - f) + height[p + 1] * f;
+        const far = height[q] * (1 - f) + height[q + 1] * f;
+        const relief = near + (far - near) * g;
+        // Even from directly overhead, the heights and sunward
+        // slopes should still be legible between the contour lines.
+        slope = relief * 0.005 + Math.max(-0.2, Math.min(0.9, (near - far) * 0.021));
+        return 48 + fit * (d * along + (112 - relief) * across);
+      }
+      // From below, the opposite face of a fold can also emerge from
+      // the silhouette. Track both edges as the camera crosses the horizon.
+      const underside = new Float32Array(stride).fill(-Infinity);
+      const reverse = across < 0;
+      const lower = reverse !== (along < 0);
+      const overhead = Math.min(1, Math.abs(view.sp) * 1.5);
+      const edge = Math.min(1, Math.abs(along) * 8);
+      const map = Math.max(0, Math.min(1, (Math.abs(along) - 0.43) * 2.1));
+      for (let j = 0; j <= rows; j++) {
+        const z = (reverse ? rows - j : j) / rows;
+        const base = 342 - z * 364;
+        const swell = 0.5 + 0.5 * cos(11.6 * z - time);
+        const pulse = 0.5 + 0.5 * sin(23 * z + time * 2);
+        const fade = Math.min(1, z * 6, (1 - z) * 8);
+        const shine = 0.21 + 0.48 * swell + 0.29 * pulse ** 5;
+        const mist = 1 - 0.49 * z;
+        let path = [], lighting = 0;
+        function flush() {
+          if (path.length < 2) { path = []; lighting = 0; return; }
+          const x = path[path.length >> 1][0];
+          const side = 0.14 + 1.27 * bell((x - 64) / 497);
+          const relief = !view.active ? 1 : Math.max(0.14, 1 + overhead * (lighting / path.length - 0.56));
+          line(path, fade * shine * mist * side * relief * (1 - map * 0.72), 1 - z, 0.87);
+          path = [];
+          lighting = 0;
+        }
+        for (let i = 0; i <= N; i++) {
+          const f = fields[i];
+          const y = view.active ? terrain(i, z) : base - height[j * stride + i];
+          const hidden = lower ? y < underside[i] : y > skyline[i];
+          if (y === null || (hidden && (edge === 1 || (y < underside[i] && y > skyline[i])))) {
             if (path.length) flush();
             continue;
           }
-          skyline[i] = y;
+          skyline[i] = Math.min(y, skyline[i]);
+          underside[i] = Math.max(y, underside[i]);
+          lighting += slope;
           path.push([f.x, y]);
           if (path.length === 17) {
             const end = path[16];
@@ -147,6 +251,20 @@
         }
         if (path.length) flush();
       }
+      if (map > 0) {
+        const project = (col, row, h) => {
+          const x = (col / N - 0.5) * 2150, d = (0.5 - row / rows) * depth;
+          const u = x * view.c + d * view.s;
+          const z = d * view.c - x * view.s;
+          return [u * (1 - 0.36 * portrait) - 32 * portrait, 48 + fit * (z * along + (112 - h) * across)];
+        };
+        contours(height, rows, 15 / Math.sqrt(v.density), project, (path, h, k) => {
+          const t = Math.min(1, h / (318 * lift));
+          const accent = k % 5 === 0;
+          const alpha = (accent ? 0.34 : 0.16) + 0.55 * t;
+          line(path, map * alpha, 1 - t, accent ? 1.21 : 0.84);
+        });
+      }
       // Sunward slopes catch a narrow edge. The further strokes lift
       // into the air as the light moves across the pass.
       for (let i = 1; i < N; i++) {
@@ -154,8 +272,8 @@
         const y0 = skyline[i - 1], y1 = skyline[i];
         const light = bell((a.x - 203 - 90 * tide) / 188);
         const facing = Math.max(0, Math.min(1, 0.26 + (y0 - y1) * 0.17));
-        const gain = (0.43 + 0.9 * light) * (0.23 + 0.77 * facing) * a.edge;
-        if (Math.abs(y1 - y0) > 24) continue;
+        const gain = (0.43 + 0.9 * light) * (0.23 + 0.77 * facing) * a.edge * (1 - overhead * 0.87);
+        if (!Number.isFinite(y0 + y1) || Math.abs(y1 - y0) > 24) continue;
         for (let k = 0; k < 7; k++) {
           const dy = (0.43 * k * k + k * 1.1) * (0.68 + 0.27 * sin(a.b + time));
           line([[a.x, y0 - dy], [b.x, y1 - dy]], gain * exp(-0.62 * k), 0.1, 1.32);
@@ -175,9 +293,10 @@
         const f = fields[p.i];
         const t = p.phase + time, sway = sin(t);
         const y = skyline[p.i] - p.lift * (1.1 + 0.37 * v.motion * cos(t));
+        if (!Number.isFinite(y)) continue;
         const light = bell((f.x - 253) / 339);
         dot(f.x + 10 * sway, y, p.radius,
-          (0.23 + 0.75 * light) * (0.63 + 0.37 * sway), p.tone);
+          (0.23 + 0.75 * light) * (0.63 + 0.37 * sway) * (1 - map * 0.89), p.tone);
       }
     },
   });

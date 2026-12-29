@@ -80,7 +80,7 @@
 
   const baked = window.__LF_BAKED_VALUES__;
   const panel = baked ? null : createControlPanel({
-    pieceId: PIECE_ID,
+    pieceId: PIECE_ID, turnable: 'roll',
     presets: PRESETS,
     onChange: () => {},
     defaults: { hue: 185, hueB: 250, saturation: 0, colorMode: 'gradient', colorA: '#8cd3d9', colorB: '#9a8cd9', angle: 15 },
@@ -154,16 +154,23 @@
     const cx = placement.dx + W / 2, cy = placement.dy + H / 2;
     const half = Math.hypot(W, H) / 2;
     const steps = Math.ceil(half / pitch);
+    // The screen angle is part of the print. Turn the finished set
+    // of dots about the breaking wave, preserving their spacing.
+    const roll = (values.rotZ || 0) * Math.PI / 180;
+    const cr = Math.cos(roll), sr = Math.sin(roll);
+    const ax = placement.dx + W * 0.58, ay = placement.dy + H * 0.43;
     const floor = 0.06; // hard tone floor: darker water draws nothing
 
     const buckets = Array.from({ length: BUCKETS }, () => []);
     circles = [];
     for (let i = -steps; i <= steps; i++) {
       for (let j = -steps; j <= steps; j++) {
-        const x = cx + (i * ex - j * ey) * pitch;
-        const y = cy + (i * ey + j * ex) * pitch;
+        const u = cx + (i * ex - j * ey) * pitch;
+        const v = cy + (i * ey + j * ex) * pitch;
+        const x = roll ? ax + (u - ax) * cr - (v - ay) * sr : u;
+        const y = roll ? ay + (u - ax) * sr + (v - ay) * cr : v;
         if (x < -pitch || y < -pitch || x > W + pitch || y > H + pitch) continue;
-        const L = Math.min(1, light(x, y));
+        const L = Math.min(1, light(u, v));
         if (L < floor) continue;
         const r = maxR * Math.sqrt((L - floor) / (1 - floor));
         if (r < 0.6) continue;

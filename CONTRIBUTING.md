@@ -105,7 +105,7 @@ CI checks the following in order.
 | `npm run test-baked` | Each complete HTML file in `downloads/` renders over `file://`. |
 | `npm run test-source` | The Source button returns the original unbaked piece. |
 | `npm run test-gallery` | The published metadata agrees with the manifest. Collection links, saved pieces, previews, mobile exports and reduced motion work. |
-| `npm run test-position` | Each frozen drawing tracks a pointer in both axes. Check Orbit, keyboard, touch, saved position and export alignment. |
+| `npm run test-position` | Check live spin and exact restoration, placement, keyboard, touch, saved views and exports. |
 | `npm run test-interactions` | The animation, Wake and orbit controls respond. |
 | `npm run audit-controls` | Each control changes the rendered pixels. This takes longest, so it runs last. |
 
@@ -140,7 +140,7 @@ Every piece gets these controls for free via `createControlPanel()`
 `colorMode`, `colorA`, `colorB`, `glow`, `angle`, `motion`, `phase`,
 `invert`, `density`.
 
-The editor handles pointer and keyboard positioning. `createLinework()`
+The editor handles pointer and keyboard input for Spin and Move. `createLinework()`
 applies the offset for you. In a custom renderer call
 `frameOffset(values, width, height)` from `shared/framing.js` with the
 backing dimensions of your canvas. Add its `dx` and `dy` after projecting
@@ -214,9 +214,10 @@ Pass a `presets` object to `createControlPanel({ ... presets })` to add a
 row of chip buttons above the controls. Keys are drawn from the shared
 five-name vocabulary — `whisper`, `ink`, `neon`, `drift`, `dense` — and each
 value is a **partial** map of control names to values. A preset starts from
-the piece's own `defaults` and preserves the user's position. Clicking a
-chip and loading `?preset=<name>` share one apply path. Editing a setting
-other than Position X or Y clears the active chip. See
+the piece's own `defaults` and preserves controls marked `framing`, including
+Position X and Y and the dedicated Spin and Tilt controls. Clicking a
+chip and loading `?preset=<name>` share one apply path. Editing a control
+outside that group clears the active chip. See
 `pieces/flow-field/index.html` for a worked
 example.
 
@@ -276,7 +277,7 @@ unbaked bytes.
 
 ## 3D pieces
 
-`shared/project.js` is where 3D capability lives and grows. It exposes
+`shared/project.js` handles perspective cameras. It exposes
 `createCamera({ tilt, yaw, roll, fov, cx, cy })` returning `.project(x, y, z)`,
 `.projectPath(points)` and `.set(partialOptions)`, plus a standalone
 `rotatePoint`. A projected point carries a `scale` — the perspective
@@ -284,17 +285,25 @@ divisor — so pieces can thin or fade distant geometry; `scale === 0` means
 the point is at or beyond the camera's near plane (20% of `fov` ahead of
 the lens, capping scale at 5x) and must be skipped.
 
-3D pieces expose `rotX`/`rotY` as Pitch/Yaw and use shared Angle as roll.
-`createOrbit()` in `shared/pointer.js` is a stateless delta emitter — it
-holds no pitch/yaw itself. Each drag move calls `onOrbit(dPitchRad, dYawRad)`;
-the piece writes that delta into `rotX`/`rotY` via `panel.setValue(...,
-{ persist: false })` so the Pitch/Yaw sliders and the rendered camera can
-never disagree, then persists once from `onSettle()` on pointerup. It
-disables itself (and this write-back) under `?preview=1`.
+### Turning a drawing
 
-Extend the camera by adding an option, not by changing call signatures, so
-existing pieces keep working. Deliberately absent today: depth sorting and
-occlusion, matrix stacks, lighting, mesh loading, and an orthographic mode.
+- Use `createLinework()` or pass `turnable: true` to `createControlPanel`
+  for Spin and Tilt. Use the supplied `view` in a linework drawing or call
+  `turnView(values)` from `shared/turn.js`. Coordinates run right, down
+  and towards the viewer. `view.point(x,y,z,px,py)` rotates about a local
+  pivot. For perspective, call `view.space(x,y,z)` before the lens division.
+- A fixed-pole globe can use `turnable: 'axis'` for longitude alone.
+  Flat drawings use Angle by default. Use `turnable: 'roll'` for a
+  separate in-plane rotation if Angle has another job.
+- Keep the original pose at zero. Turn the geometry before applying
+  the final offset, and include the angles in geometry cache keys.
+  Derive the SVG, still and baked animation from the same coordinates.
+- `shared/framing.js` owns both editor gestures. It uses the existing
+  Pitch and Yaw controls in Globe, Funnel and Wireframe Lattice.
+  `createOrbit()` in `shared/pointer.js` ignores a claimed gesture and
+  stays available to those three standalone backgrounds. A preview
+  iframe receives the featured view from its parent without writing
+  to the editor's storage.
 
 ## Visual review
 

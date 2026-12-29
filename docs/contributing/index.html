@@ -258,7 +258,7 @@
     <li><code>npm run test-baked</code><span>every committed <code>downloads/*.html</code> renders standalone over <code>file://</code></span></li>
     <li><code>npm run test-source</code><span>Source buttons download exact unbaked piece files</span></li>
     <li><code>npm run test-gallery</code><span>gallery metadata, navigation, saved pieces, mobile exports and reduced motion</span></li>
-    <li><code>npm run test-position</code><span>drag every canvas, check touch and keyboard positioning, compare exports</span></li>
+    <li><code>npm run test-position</code><span>turn and move every canvas, check touch and keyboard, compare restored frames and exports</span></li>
     <li><code>npm run test-interactions</code><span>Wake, orbit, animation, and baked-artifact browser QA</span></li>
     <li><code>npm run audit-controls</code><span>every control changes the image. This check runs last so faster checks can report sooner.</span></li>
   </ol>
@@ -361,9 +361,9 @@
     vocabulary &mdash; <code>whisper</code>, <code>ink</code>,
     <code>neon</code>, <code>drift</code>, <code>dense</code> &mdash; and
     each value is a <strong>partial</strong> map of control names to values.
-    Each preset starts from the piece's defaults and keeps the current position.
+    Each preset starts from the piece's defaults and keeps position and dedicated Spin and Tilt settings.
     Clicking a chip and loading <code>?preset=&lt;name&gt;</code> share
-    one apply path. Editing a setting other than Position X or Y clears
+    one apply path. Editing a setting outside that group clears
     the active chip. See
     <code>pieces/flow-field/index.html</code> for a worked example.</p>
   <p>A preset value that exceeds its control's declared
@@ -424,18 +424,20 @@ wake.setEnabled(true);</pre></div>
     a <code>scale</code> (the perspective divisor) so pieces can thin or
     fade distant geometry; <code>scale === 0</code> means the point is at
     or beyond the camera's near plane and must be skipped.</p>
-  <p>3D pieces expose <code>rotX</code>/<code>rotY</code> as Pitch/Yaw and
-    use shared Angle as roll. <code>createOrbit()</code> in
-    <code>shared/pointer.js</code> is a stateless delta emitter; each drag
-    move calls <code>onOrbit(dPitchRad, dYawRad)</code> and the piece
-    writes that delta into <code>rotX</code>/<code>rotY</code> via
-    <code>panel.setValue(..., { persist: false })</code>, then persists
-    once from <code>onSettle()</code> on pointerup. It disables itself
-    under <code>?preview=1</code>.</p>
-  <p>Extend the camera by adding an option, not by changing call
-    signatures, so existing pieces keep working. Deliberately absent
-    today: depth sorting and occlusion, matrix stacks, lighting, mesh
-    loading, and an orthographic mode.</p>
+  <p><code>createLinework()</code> supplies a <code>view</code>. In custom
+    renderers pass <code>turnable: true</code> to the panel and use
+    <code>turnView(values)</code> from <code>shared/turn.js</code>.
+    Rotate around the drawing’s pivot with <code>view.point(x,y,z,px,py)</code>.
+    For perspective cameras call <code>view.space(x,y,z)</code> before
+    the perspective division. Turn the geometry first, then add the
+    screen offset. Include the view in any geometry cache keys.</p>
+  <p>Use <code>turnable: 'axis'</code> for a fixed pole. Flat prints
+    use Angle by default. Choose <code>turnable: 'roll'</code> if the
+    print needs its own spin independent of Angle.</p>
+  <p><code>shared/framing.js</code> handles Spin and Move in the editor.
+    Wireframe Lattice, Globe and Funnel keep their existing Pitch and
+    Yaw controls. Their standalone <code>createOrbit()</code> handler
+    ignores an event the editor already handled.</p>
 </section>
 
 <section class="doc-section" id="no-tests">

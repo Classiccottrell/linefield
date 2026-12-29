@@ -29,6 +29,7 @@
 
 <script type="module">
   import { createControlPanel } from '../../shared/controls.js';
+  import { turnView } from '../../shared/turn.js';
   import { frameOffset } from '../../shared/framing.js';
   import { createLoop } from '../../shared/anim.js';
   import { hslToRgb, paletteHsl } from '../../shared/color.js';
@@ -131,7 +132,7 @@
 
   const baked = window.__LF_BAKED_VALUES__;
   const panel = baked ? null : createControlPanel({
-    pieceId: PIECE_ID,
+    pieceId: PIECE_ID, turnable: true,
     presets: PRESETS,
     onChange: () => {},
     extraControls: [
@@ -200,7 +201,7 @@
     for (let i = 0; i < line.length; i += 2) {
       if (Math.hypot(line[i][0] - ox, line[i][1] - oy) < 0.3 * S * size) near.push(i);
     }
-    let anchor = [ox, oy];
+    let anchor = [ox, oy], crossing = 0;
     let best = Infinity;
     const minGap = (0.5 * S * size) / STEP;
     for (let a = 0; a < near.length; a++) {
@@ -208,7 +209,7 @@
         if (near[b] - near[a] < minGap) continue;
         const p = line[near[a]], q = line[near[b]];
         const d = (p[0] - q[0]) ** 2 + (p[1] - q[1]) ** 2;
-        if (d < best) { best = d; anchor = [(p[0] + q[0]) / 2, (p[1] + q[1]) / 2]; }
+        if (d < best) { best = d; crossing = near[a]; anchor = [(p[0] + q[0]) / 2, (p[1] + q[1]) / 2]; }
       }
     }
 
@@ -226,6 +227,13 @@
       env[i] = 0.3 + 0.7 * Math.exp(-d * d * 0.6);
     }
 
+    // Lift the overpass off the lower turn of rope. The same helix
+    // supplies both the cross section of each ply and its visible depth.
+    const view = turnView(values);
+    const heights = line.map((_, i) => {
+      const t = (i - n / 2) * STEP / (S * size);
+      return 0.19 * S * size * Math.sin(3.4 * t) + 0.28 * (i - n / 2) * STEP;
+    });
     const strands = Math.max(6, Math.round(BASE_STRANDS * values.density));
     const perPly = Math.ceil(strands / 3);
     const rr = 0.02 * S * size;                      // rope radius
@@ -255,8 +263,8 @@
       for (let i = 0; i < n; i++) {
         const psi = lay + i * STEP * twistRate + roll;
         const off = r * Math.cos(psi);
-        const x = line[i][0] + normals[i][0] * off;
-        const y = line[i][1] + normals[i][1] * off;
+        const [x, y] = view.point(line[i][0] + normals[i][0] * off,
+          line[i][1] + normals[i][1] * off, heights[i] + r * Math.sin(psi), ox, oy);
         if (!inFrame(x, y)) {
           flush();
           if (strandPath.length >= 2) paths.push(strandPath.splice(0));
@@ -302,6 +310,7 @@
       }
     }
 
+    if (view.active) anchor = view.point(...line[crossing], heights[crossing], ox, oy);
     // Glow is a fallback for the anchor, off by default.
     if (values.glow > 0) {
       const { h, s } = paletteHsl(values, 0.5);

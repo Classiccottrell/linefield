@@ -45,7 +45,7 @@
       drift: { rise: 0.46, speed: 0.38, motion: 1.63, pitch: 0.86, angle: 22 },
       dense: { scale: 1.42, density: 1.62, stroke: 0.82, pitch: 0.26, rise: 0.29 },
     },
-    draw({ v, time, curve, line, dot }) {
+    draw({ v, view, time, curve, line, dot }) {
       const x0 = 59 + v.motion * 37 * cos(time);
       const y0 = -28 + v.motion * 30 * sin(time);
       const growth = 0.64 + 0.38 * v.rise;
@@ -56,13 +56,17 @@
       const steps = Math.max(22, Math.round(45 * v.density));
       const end = 1.775;
       const light = a => (0.5 + 0.5 * cos(2 * a + 0.63 * sin(time * 2))) ** 2;
-      function lens(r, a, elevation = 0) {
+      // The steps wind up towards the viewer. Rails and risers at the
+      // same station share its elevation above the bottom skylight.
+      function lens(r, a, elevation = 0, level = 0) {
         const u = r * cos(a) + 0.21 * elevation;
         const w = r * sin(a) * pitch - (0.52 + v.pitch * 0.48) * elevation;
-        return [x0 + u * cos(skew) - w * sin(skew), y0 + w * cos(skew) + u * sin(skew)];
+        const depth = 342 * (level - 0.72) + r * sin(a) * (1 - pitch) + elevation * pitch;
+        return view.point(x0 + u * cos(skew) - w * sin(skew), y0 + w * cos(skew) + u * sin(skew),
+          depth, x0, y0);
       }
       const radius = t => 69 * exp(t * growth);
-      const rail = (t, f = 1, z = 0) => lens(radius(t) * f, rotation + t * TAU, radius(t) * z);
+      const rail = (t, f = 1, z = 0) => lens(radius(t) * f, rotation + t * TAU, radius(t) * z, t);
       const shade = t => blend(t * 7) * blend(4 * (end - t));
 
       // Inset skylight at the bottom of the well. Leave the glass clear.

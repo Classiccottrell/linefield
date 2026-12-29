@@ -5,6 +5,7 @@ import { readFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import { chromium } from 'playwright';
 import { loadManifest } from './build.mjs';
+import { DETERMINISTIC_INIT } from './deterministic.mjs';
 import { serveRepo } from './serve.mjs';
 
 const { server, base } = await serveRepo(fileURLToPath(new URL('../', import.meta.url)), 0);
@@ -26,15 +27,78 @@ const position = page => page.evaluate(() => {
   return [offsetX, offsetY];
 });
 
+const pose = page => page.evaluate(() => {
+  const { rotX, rotY, rotZ, angle } = window.__LF_VALUES__;
+  return { rotX, rotY, rotZ, angle };
+});
+
+// Test the pixels during the gesture, before a release can trigger
+// a delayed rebuild. A moving slider on its own is not a working turn.
+async function checkSpin(page, slug) {
+  assert.equal(await page.getAttribute('.lf-orbit', 'aria-pressed'), 'true', slug);
+  await painted(page);
+  const before = await pose(page);
+  const bearing = p => p.rotY ?? p.rotZ ?? p.angle;
+  const pixels = async reset => page.evaluate(reset => {
+    const c = document.querySelector('#canvas');
+    const bytes = c.getContext('2d').getImageData(0, 0, c.width, c.height).data;
+    if (reset) window.originalPixels = bytes;
+    let changed = 0;
+    for (let i = 0; i < bytes.length; i++) if (bytes[i] !== window.originalPixels[i]) changed++;
+    return changed;
+  }, reset);
+  await pixels(true);
+  await page.mouse.move(230, 302);
+  await page.mouse.down();
+  await page.mouse.move(382, 302);
+  await painted(page);
+  const during = await pose(page);
+  assert.equal((bearing(during) - bearing(before) + 360) % 360, 57, slug + ' did not turn once');
+  assert.equal(during.rotX, before.rotX, slug + ' tilted during a horizontal drag');
+  assert.deepEqual(await position(page), [0, 0], slug + ' drifted off its axis');
+  assert.ok(await pixels(false) > 100, slug + ' did not redraw during spin');
+  if (before.rotZ != null) {
+    assert.equal(during.angle, before.angle, slug + ' changed the direction control');
+  }
+  if (slug === 'contrail') {
+    // A turn about the tip pushes the plume up and out of the canvas
+    // even with perfect X/Y offsets. Compare visible ink during a turn.
+    const retained = await page.evaluate(() => {
+      const c = document.querySelector('#canvas');
+      const current = c.getContext('2d').getImageData(0, 0, c.width, c.height).data;
+      function ink(bytes) {
+        let count = 0;
+        for (let i = 0; i < bytes.length; i += 4) if (bytes[i] > 18) count++;
+        return count;
+      }
+      return ink(current) / ink(window.originalPixels);
+    });
+    assert.ok(retained > 0.75, 'Contrail rotated out of the frame');
+  }
+  await page.mouse.up();
+  const saved = await page.evaluate(id => JSON.parse(localStorage['linefield:' + id]).values, slug);
+  assert.equal(bearing(saved), bearing(during), slug + ' did not persist a turn');
+  // Include a reset from the fully resampled sky, as well as the preview
+  // under the pointer. The original buffer can hide a broken return trip.
+  await painted(page);
+  await page.waitForSelector('#canvas:not([data-pending])');
+  await page.click('.lf-front');
+  await painted(page);
+  await page.waitForSelector('#canvas:not([data-pending])');
+  assert.deepEqual(await pose(page), before, slug + ' changed its front view');
+  assert.equal(await pixels(false), 0, slug + ' did not restore the exact frozen frame');
+}
+
 async function checkDrawings() {
   const page = await open(960, 600);
   const pieces = loadManifest();
   for (const { slug } of pieces) {
     await page.goto(base + '/pieces/' + slug + '/');
     await page.waitForSelector('#canvas[tabindex]:not([data-pending])');
-    if (await page.locator('.lf-move').count()) await page.click('.lf-move');
+    await checkSpin(page, slug);
+    await page.click('.lf-move');
     await painted(page);
-    const rotation = () => page.evaluate(() => [window.__LF_VALUES__.rotX, window.__LF_VALUES__.rotY]);
+    const rotation = () => pose(page);
     const angles = await rotation();
     await page.evaluate(() => {
       const c = document.querySelector('#canvas');
@@ -69,13 +133,14 @@ async function checkDrawings() {
     assert.deepEqual([saved.offsetX, saved.offsetY], [10, -10], slug + ' did not save');
   }
   await page.close();
-  console.log('  ' + pieces.length + ' drawings follow a drag, including all Move/Orbit switches');
+  console.log('  ' + pieces.length + ' drawings turn on their axis, restore the same pixels and move independently');
 }
 
 async function checkControls() {
   const page = await open(1000, 800);
   const url = base + '/pieces/folded-distance/';
   await page.goto(url + '?preset=neon');
+  await page.click('.lf-move');
   await page.mouse.move(250, 350);
   await page.mouse.down();
   await page.mouse.move(450, 270);
@@ -102,6 +167,7 @@ async function checkControls() {
   assert.equal(await page.locator('.lf-framing').count(), 0);
   assert.deepEqual(await position(page), [0, 0]);
   await page.goto(url);
+  await page.click('.lf-move');
   assert.deepEqual(await position(page), [20, -10]);
   await page.keyboard.press('h');
   assert.equal(await page.locator('.lf-framing').isVisible(), false);
@@ -123,15 +189,187 @@ async function checkControls() {
   console.log('  Escape, keyboard, presets, gallery isolation, saved position and reset');
 }
 
+async function checkRoom(page, actions, neighbor, width) {
+  const size = page.viewportSize();
+  await page.setViewportSize({ ...size, width });
+  await painted(page);
+  const a = await page.locator(actions).boundingBox();
+  const b = await page.locator(neighbor).boundingBox();
+  assert.ok(a.x >= 0 && a.x + a.width <= width, actions + ' clipped');
+  assert.ok(a.x + a.width <= b.x || a.y + a.height <= b.y, actions + ' overlaps ' + neighbor);
+  await page.setViewportSize(size);
+}
+
+async function checkTurns() {
+  const page = await open(1000, 750);
+  await page.goto(base + '/pieces/veil-current/');
+  await page.click('[data-preset="ink"]');
+  const start = await pose(page);
+  assert.equal(start.angle, 11);
+  assert.equal(start.rotY, 0);
+  assert.ok(await page.isHidden('.lf-front'));
+  await page.mouse.move(92, 235);
+  await page.mouse.down();
+  await page.mouse.move(582, 235);
+  assert.equal((await pose(page)).rotY, 176);
+  await page.mouse.move(602, 235);
+  assert.equal((await pose(page)).rotY, -176);
+  await page.mouse.move(842, 310);
+  await page.mouse.up();
+  const first = { ...start, rotY: -90, rotX: 18 };
+  assert.deepEqual(await pose(page), first);
+  await page.mouse.move(240, 330);
+  await page.mouse.down();
+  await page.mouse.move(470, 170);
+  await page.keyboard.press('Escape');
+  await page.mouse.up();
+  assert.deepEqual(await pose(page), first);
+  await page.keyboard.down('Shift');
+  await page.mouse.down();
+  await page.mouse.move(570, 170);
+  await page.mouse.up();
+  await page.keyboard.up('Shift');
+  assert.deepEqual(await pose(page), { ...first, angle: 47 });
+  await page.click('.lf-move');
+  await page.mouse.move(200, 300);
+  await page.mouse.down();
+  await page.mouse.move(300, 375);
+  await page.mouse.up();
+  await page.reload();
+  assert.deepEqual(await pose(page), { ...first, angle: 47 });
+  assert.deepEqual(await position(page), [10, 10]);
+  await checkRoom(page, '.lf-framing', '.lf-panel', 641);
+  await page.click('.lf-front');
+  assert.deepEqual(await pose(page), start);
+  assert.deepEqual(await position(page), [10, 10]);
+  await page.keyboard.press('Shift+ArrowRight');
+  await page.keyboard.press('ArrowUp');
+  assert.deepEqual(await pose(page), { ...start, rotY: 10, rotX: -1 });
+  await page.click('.lf-center');
+  assert.deepEqual(await position(page), [0, 0]);
+  assert.equal((await pose(page)).rotY, 10);
+  await page.click('[data-preset="dense"]');
+  assert.equal((await pose(page)).rotY, 10);
+  await page.click('.lf-reset');
+  assert.equal((await pose(page)).rotY, 0);
+
+  // Upgrade a saved drawing that predates spin. Its custom angle and
+  // framing should survive both a turned gallery visit and a reload.
+  await page.evaluate(() => {
+    localStorage.setItem('linefield:lacuna', JSON.stringify({
+      values: { angle: 340, offsetX: -13.61, offsetY: 7.42, opacity: 0.63 },
+    }));
+  });
+  await page.goto(base + '/pieces/lacuna/#spin=86,12');
+  assert.equal((await pose(page)).rotY, 86);
+  await page.reload();
+  await page.click('.lf-front');
+  assert.equal((await pose(page)).angle, 340);
+  assert.deepEqual(await position(page), [-13.61, 7.42]);
+  assert.equal(await page.inputValue('#lf-opacity'), '0.63');
+  await page.close();
+  console.log('  continuous turns, tilt, roll, cancel, keyboard, preset front and independent resets');
+}
+
+// A second object samples Flow Field in viewport space. Its particles
+// should follow the same strokes after a spin and a move.
+async function checkFlowTurn() {
+  const page = await open(1000, 600);
+  await page.goto(base + '/pieces/flow-field/');
+  await page.waitForSelector('#canvas[tabindex]');
+  await page.evaluate(async () => {
+    const { pageCurrent } = await import('/shared/current.js');
+    const current = pageCurrent();
+    const member = current.join('test');
+    window.sampleField = (x, y) => current.field.sample(x, y, 0, [0, 0]);
+    window.leaveField = () => member.leave();
+    window.__LF_PANEL__.setValue('scale', 1);
+  });
+  await painted(page);
+  // Scale 1 puts the centre at (580, 276). Sample 100 right and 20 down.
+  const [x, y] = await page.evaluate(() => window.sampleField(680, 296));
+  assert.ok(Math.hypot(x, y) > 0.35);
+  await page.mouse.move(200, 300);
+  await page.mouse.down();
+  await page.mouse.move(450, 300);
+  await page.mouse.up();
+  assert.equal((await pose(page)).rotZ, 90);
+  await page.click('.lf-move');
+  await page.mouse.move(200, 300);
+  await page.mouse.down();
+  await page.mouse.move(300, 240);
+  await page.mouse.up();
+  await painted(page);
+  // The new centre is (680, 216). The same sample is 20 left and 100 down.
+  const [u, v] = await page.evaluate(() => window.sampleField(660, 316));
+  assert.ok(Math.hypot(u + y, v - x) < 0.0001, 'Turned flow no longer matches the drawing');
+  await page.evaluate(() => window.leaveField());
+  await page.close();
+  console.log('  Flow Field publishes the turned vectors at their new positions');
+}
+
+// Export inside the debounce window, then compare with a separate full
+// render of the same view. Keep the clock under test control throughout.
+async function checkNebulaStills() {
+  const page = await open(420, 320);
+  await page.addInitScript(DETERMINISTIC_INIT);
+  await page.goto(base + '/pieces/dark-nebula/');
+  await page.evaluate(() => window.__step(1));
+  const print = async (format, finish) => {
+    const pending = await page.evaluate(finish => {
+      const { setValue } = window.__LF_PANEL__;
+      setValue('angle', 0);
+      window.__step(1);
+      setValue('angle', 57);
+      window.__step(1);
+      if (finish) {
+        window.dispatchEvent(new Event('linefield:change'));
+        window.__step(180);
+      }
+      return document.querySelector('#canvas').hasAttribute('data-pending');
+    }, finish);
+    assert.equal(pending, !finish, 'Dark Nebula signalled the wrong detail level');
+    const [file] = await Promise.all([
+      page.waitForEvent('download'),
+      page.evaluate(id => document.getElementById('btn-' + id).click(), format),
+    ]);
+    const bytes = await readFile(await file.path());
+    await file.delete();
+    return bytes;
+  };
+  for (const format of ['png-2x', 'png-4x', 'svg']) {
+    const immediate = await print(format, false);
+    const settled = await print(format, true);
+    assert.ok(immediate.length && immediate.equals(settled), format + ' saved the sky preview');
+  }
+  await page.close();
+  console.log('  Dark Nebula prints the fully sampled view even immediately after a spin');
+}
+
 async function checkFeature() {
   const page = await open(1366, 900);
   await page.route('https://fonts.googleapis.com/**', route => route.fulfill({ contentType: 'text/css', body: '' }));
   await page.goto(base + '/?collection=scenery');
   await page.waitForSelector('#screen.can-move');
+  assert.equal(await page.getAttribute('#spin-feature', 'aria-pressed'), 'true');
+  assert.equal(await page.locator('#spin-feature svg').evaluate(s => getComputedStyle(s).fill),
+    'none', 'The selected spin icon should keep its open rings');
   // Start on the reduced-motion poster. A first drag should mount a
   // frozen renderer and should never follow the anchor on release.
   const box = await page.locator('#screen').boundingBox();
   const x = Math.round(box.x + box.width / 2), y = Math.round(box.y + box.height / 2);
+  await page.mouse.move(x, y);
+  await page.mouse.down();
+  await page.mouse.move(x + 96, y + 32, { steps: 3 });
+  await page.mouse.up();
+  await page.waitForSelector('#screen iframe.loaded');
+  const { rotX, rotY } = await page.frameLocator('#screen iframe').locator('canvas').evaluate(canvas => {
+    const { rotX, rotY, offsetX, offsetY } = canvas.ownerDocument.defaultView.__LF_VALUES__;
+    if (offsetX || offsetY) throw new Error('Featured spin drifted');
+    return { rotX, rotY };
+  });
+  assert.ok(rotX > 0 && rotY > 0);
+  await page.click('#move-feature');
   await page.mouse.move(x, y);
   await page.mouse.down();
   await page.mouse.move(x - 73, y + 38, { steps: 3 });
@@ -149,11 +387,12 @@ async function checkFeature() {
     const source = await readFile(await file.path(), 'utf8');
     const [offsetX, offsetY] = layout;
     const settings = original.match(/__LF_BAKED_VALUES__ = (.*);/)[1];
-    const placed = JSON.stringify({ ...JSON.parse(settings), offsetX, offsetY });
-    assert.ok(source === original.replace(settings, () => placed), 'The file should change only the two offsets');
+    const placed = JSON.stringify({ ...JSON.parse(settings), offsetX, offsetY, rotX, rotY });
+    assert.ok(source === original.replace(settings, () => placed), 'Only the view should change in the downloaded file');
     await file.delete();
   }
   await checkDownload();
+  await checkRoom(page, '.framing', '.controls', 800);
   // On a narrow screen, Download HTML stays visible after the live preview
   // has left the viewport. Placement must still make it into the file.
   await page.setViewportSize({ width: 390, height: 700 });
@@ -164,11 +403,57 @@ async function checkFeature() {
   await page.click('#open');
   await page.waitForSelector('.lf-center');
   assert.deepEqual(await position(page), layout);
+  assert.equal((await pose(page)).rotY, rotY);
+  assert.equal((await pose(page)).rotX, rotX);
+  await page.click('.lf-front');
+  assert.deepEqual(await position(page), layout);
   await page.click('.lf-center');
   await page.reload();
   assert.deepEqual(await position(page), [0, 0], 'The old gallery position overrode a later edit');
+  assert.equal((await pose(page)).rotY, 0);
   await page.close();
   console.log('  featured drawing to custom HTML and editor, without changing the original poster');
+}
+
+// Loading a named preset must not consume an extra set of random
+// particles, or mark a newly baked sky as ready before its first frame.
+async function checkStandaloneTurns() {
+  const editor = await open(480, 640);
+  await editor.addInitScript(DETERMINISTIC_INIT);
+  const offline = await open(480, 640);
+  await offline.context().setOffline(true);
+  const frame = page => page.evaluate(() => {
+    window.__step(1);
+    window.__step(16);
+    return document.querySelector('#canvas').toDataURL();
+  });
+  for (const slug of ['flow-field', 'rainfall', 'signal-sphere']) {
+    await editor.goto(base + '/pieces/' + slug + '/?preset=neon');
+    const first = await frame(editor);
+    await editor.mouse.move(120, 250);
+    await editor.mouse.down();
+    await editor.mouse.move(200, 250);
+    await editor.mouse.up();
+    const turned = await frame(editor);
+    assert.ok(first !== turned, slug + ' stayed still');
+    const [file] = await Promise.all([
+      editor.waitForEvent('download'),
+      editor.evaluate(() => document.querySelector('#btn-baked').click()),
+    ]);
+    const html = await readFile(await file.path(), 'utf8');
+    await file.delete();
+    await offline.goto('about:blank');
+    await offline.evaluate(DETERMINISTIC_INIT);
+    await offline.setContent(html);
+    if (slug === 'signal-sphere') {
+      assert.ok(await offline.evaluate(() => document.querySelector('#canvas').hasAttribute('data-pending')),
+        'A new sky should announce when its first frame is ready');
+    }
+    assert.ok(turned === await frame(offline), slug + ' baked a different view at the same seed and time');
+  }
+  await editor.close();
+  await offline.close();
+  console.log('  seeded particles and cold-start globe match the turned editor offline');
 }
 
 async function checkTouchAndExport() {
@@ -212,7 +497,18 @@ async function checkTouchAndExport() {
       return { error: delta / (c.width * c.height), bright };
     }, { data, x, y });
   }
+  const frontPoint = await firstPoint();
+  await touch('touchStart', { x: 100, y: 290 });
+  await touch('touchMove', { x: 181, y: 326 });
+  await page.waitForTimeout(120);
+  await touch('touchEnd');
+  await painted(page);
+  assert.equal((await pose(page)).rotY, 71);
+  assert.equal((await pose(page)).rotX, 10);
+  assert.deepEqual(await position(page), [0, 0]);
+  await page.tap('.lf-move');
   const before = await firstPoint();
+  assert.notDeepEqual(before, frontPoint, 'Tilt did not reach the exported geometry');
   await printCrop(240, 460);
   await touch('touchStart', { x: 150, y: 300 });
   for (let i = 1; i <= 4; i++) {
@@ -241,13 +537,17 @@ async function checkTouchAndExport() {
   assert.equal(await page.locator('#canvas[tabindex], .lf-framing').count(), 0);
   assert.ok(editor === await pixels(), 'A dragged bake lost its framing');
   await page.close();
-  console.log('  touch placement, 2x PNG, SVG geometry and pixel-identical offline bake');
+  console.log('  touch rotation and placement, 2x PNG, SVG geometry and pixel-identical offline bake');
 }
 
 try {
   await checkDrawings();
   await checkControls();
+  await checkTurns();
+  await checkFlowTurn();
+  await checkNebulaStills();
   await checkFeature();
+  await checkStandaloneTurns();
   await checkTouchAndExport();
   assert.deepEqual(errors, []);
 } finally {

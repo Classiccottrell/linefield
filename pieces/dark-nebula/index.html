@@ -418,7 +418,7 @@
       hz.set([x, y, a], hg * 3); hg++;
     }
 
-    return { W, H, GW, GH, s, rho, veilA, veilB, stip, wisps, stars, haze: hz.subarray(0, hg * 3), anchor,
+    return { W, H, GW, GH, s, px, py, angleDeg, rho, veilA, veilB, stip, wisps, stars, haze: hz.subarray(0, hg * 3), anchor,
       tauF: new Float32Array(N), accC: new Float32Array(W * H), accS: new Float32Array(W * H), img: null, u32: null };
   }
 
@@ -449,7 +449,7 @@
   }
 
   let previewShift = null;
-  let scene = null, sceneKey = '', sceneSize = '', pendingKey = '', pendingSince = 0, refreshTimer;
+  let scene = null, sceneKey = '', openingKey = '', pendingKey = '', pendingSince = 0, refreshTimer;
   let clock = 0;
 
   // Per-frame dot kernel from Stroke: below 1 a dot shrinks (dims) toward a
@@ -510,34 +510,68 @@
     }
   }
 
-  function drawFrame(dt, elapsed, values) {
+  // The cloud is a field of millions of individual dots. Turn the last
+  // sample and its vector wisps together about the authored star while
+  // dragging, then resample the newly exposed field at full resolution.
+  let scratch;
+  function showSky(sc, values, f) {
+    const degrees = values.angle - sc.angleDeg;
+    if (!degrees) {
+      previewShift = presentFrame(ctx, sc.img, values, sc.placement);
+    } else {
+      scratch ??= document.createElement('canvas');
+      if (scratch.width !== sc.W) scratch.width = sc.W;
+      if (scratch.height !== sc.H) scratch.height = sc.H;
+      scratch.getContext('2d').putImageData(sc.img, 0, 0);
+      const { dx, dy } = frameOffset(values, sc.W, sc.H);
+      previewShift = { dx: dx - sc.placement.dx, dy: dy - sc.placement.dy, degrees, px: sc.px, py: sc.py };
+      ctx.save();
+      ctx.fillStyle = values.invert ? '#f2f2f4' : '#0a0a0d';
+      ctx.fillRect(0, 0, sc.W, sc.H);
+      transformSky(previewShift);
+      ctx.drawImage(scratch, 0, 0);
+      ctx.restore();
+    }
+    drawWisps(sc, values, f, previewShift);
+  }
+  function transformSky({ dx, dy, degrees, px, py }) {
+    ctx.translate(dx, dy);
+    if (!degrees) return;
+    ctx.translate(px, py);
+    ctx.rotate(degrees * Math.PI / 180);
+    ctx.translate(-px, -py);
+  }
+
+  function drawFrame(dt, elapsed, values, finish = false) {
     const W = canvas.width, H = canvas.height;
-    if (scene && isReframing(canvas) && scene.W === W && scene.H === H) {
-      previewShift = presentFrame(ctx, scene.img, values, scene.placement);
-      drawWisps(scene, values, frameState(values), previewShift);
+    const resized = !scene || scene.W !== W || scene.H !== H;
+    const dragging = isReframing(canvas) || canvas.hasAttribute('data-lf-turning');
+    if (!finish && !resized && dragging) {
+      showSky(scene, values, frameState(values));
       return;
     }
     const key = [W, H, values.scale, values.angle, values.offsetX, values.offsetY].join();
-    const size = W + 'x' + H;
-    // A rebuild costs ~0.7 s, so a Scale, Angle or position edit keeps the current scene
-    // and rebuilds once the value has held for 150 ms. A new canvas size can't
-    // wait: the buffers are sized to it.
-    let rebuild = !scene || sceneSize !== size;
-    if (!rebuild && sceneKey !== key) {
+    if (resized) openingKey = key;
+    // Resampling takes ~0.7 s. Debounce continuous edits, but go straight
+    // to full detail for the opening view, a resize or an explicit still.
+    let rebuild = sceneKey !== key;
+    if (rebuild && !finish && key !== openingKey) {
       const now = performance.now();
       if (pendingKey !== key) {
         pendingKey = key;
         pendingSince = now;
-        // Retain the debounce even when the renderer is paused.
+        canvas.setAttribute('data-pending', '');
+        // A paused drawing needs a wake-up for the final frame.
         clearTimeout(refreshTimer);
         refreshTimer = setTimeout(() => window.dispatchEvent(new Event('linefield:change')), 165);
-      } else rebuild = now - pendingSince >= 150;
+      }
+      rebuild = now - pendingSince >= 150;
     }
     if (rebuild) {
       const placement = frameOffset(values, W, H);
       scene = buildScene(W, H, values.scale, values.angle, placement);
       scene.placement = placement;
-      sceneKey = key; sceneSize = size; pendingKey = '';
+      sceneKey = key;
     }
     const sc = scene;
     clock += dt * values.speed;
@@ -570,14 +604,20 @@
       u32[i] = lut[h * LEVELS + ((v * (LEVELS - 1)) | 0)];
     }
     ctx.globalCompositeOperation = 'source-over';
-    previewShift = presentFrame(ctx, sc.img, values, sc.placement);
-    drawWisps(sc, values, f, previewShift);
+    showSky(sc, values, f);
+    // The user may have returned to the existing sample before the timer.
+    if (sceneKey === key && canvas.hasAttribute('data-pending')) {
+      clearTimeout(refreshTimer);
+      pendingKey = '';
+      canvas.removeAttribute('data-pending');
+      canvas.dispatchEvent(new Event('linefield:ready'));
+    }
   }
 
   function drawWisps(sc, values, f, offset) {
     const [ax, ay] = sc.anchor, op = values.opacity;
     ctx.save();
-    ctx.translate(offset.dx, offset.dy);
+    transformSky(offset);
     // Wisps, bucketed by alpha; additive on the dark ground.
     const [ir, ig, ib] = inkA;
     ctx.globalCompositeOperation = values.invert ? 'source-over' : 'lighter';
@@ -620,7 +660,7 @@
   const SVG_DOT_CAP = 12000;
   function exportVector() {
     const values = currentValues;
-    if (!scene) return;
+    drawFrame(0, 0, values, true);
     const sc = scene, f = frameState(values);
     updateTau(sc, f);
     let total = 0; eachDot(sc, f, () => { total++; });
@@ -645,8 +685,12 @@
   });
   loop.start();
 
-  document.getElementById('btn-png-2x')?.addEventListener('click', () => exportPng(canvas, { multiplier: 2 }));
-  document.getElementById('btn-png-4x')?.addEventListener('click', () => exportPng(canvas, { multiplier: 4 }));
+  for (const multiplier of [2, 4]) {
+    document.getElementById('btn-png-' + multiplier + 'x')?.addEventListener('click', () => {
+      drawFrame(0, 0, currentValues, true);
+      exportPng(canvas, { multiplier });
+    });
+  }
   document.getElementById('btn-svg')?.addEventListener('click', exportVector);
   document.getElementById('btn-baked')?.addEventListener('click', () => {
     bakeHtml({ sourceHtml: document.documentElement.outerHTML, values: panel.values }).catch((err) => console.error('bakeHtml failed', err));

@@ -124,6 +124,7 @@
     };
   }
   let placement = { dx: 0, dy: 0 };
+  let screenToField;
   let liveFrame = null; // the frame last drawn, for the published field
   let liveElapsed = 0;
 
@@ -178,10 +179,12 @@
 
   const baked = window.__LF_BAKED_VALUES__;
   const panel = baked ? null : createControlPanel({
-    pieceId: PIECE_ID,
+    pieceId: PIECE_ID, turnable: 'roll',
     presets: PRESETS,
     onChange: (name, value, values) => {
-      if (name === 'density') seedParticles(values);
+      // A preset can arrive before the first resize. Seed once at the
+      // real canvas size, just as the exported file does.
+      if (name === 'density' && particles.length) seedParticles(values);
     },
     extraControls: [
       // Off by default: full trails are this piece's identity. On, each
@@ -228,10 +231,13 @@
   // The flow as others on the page see it: the same direction the lines
   // take, full strength in the ring and a slower drift outside it.
   const CURSOR_PULL = 150; // px/s at the cursor's full strength
-  function publishedFlow(x, y, out) {
-    x -= placement.dx;
-    y -= placement.dy;
-    const a = fieldAngle(x, y, liveElapsed, currentValues);
+  function publishedFlow(sx, sy, out) {
+    // This runs for every particle in the companion. Keep the current's
+    // sample path allocation-free, including the inverse transformation.
+    const mtx = screenToField;
+    const x = mtx.a * sx + mtx.c * sy + mtx.e;
+    const y = mtx.b * sx + mtx.d * sy + mtx.f;
+    const a = fieldAngle(x, y, liveElapsed, currentValues) + placement.degrees * Math.PI / 180;
     const m = 0.35 + 0.65 * maskValue(x, y, canvas.width, canvas.height, liveFrame);
     out[0] = Math.cos(a) * m;
     out[1] = Math.sin(a) * m;
@@ -288,6 +294,18 @@
     const body = companion.step();
     const target = body && { ...body, x: body.x - placement.dx, y: body.y - placement.dy };
     const f = frameAround(frameOf(values.scale), target, W, H);
+    // Angle steers the particles. Spin turns their entire history
+    // about the central opening, including the published Wake field.
+    placement.degrees = values.rotZ || 0;
+    placement.px = f.x * W;
+    placement.py = f.y * H;
+    if (placement.degrees) {
+      ctx.translate(placement.px, placement.py);
+      ctx.rotate(placement.degrees * Math.PI / 180);
+      ctx.translate(-placement.px, -placement.py);
+    }
+    const fieldToScreen = ctx.getTransform();
+    screenToField = fieldToScreen.inverse();
     liveFrame = f; liveElapsed = elapsed;
     companion.field(publishedFlow);
     companion.palette([r, g, b], [rB, gB, bB], !values.invert);
@@ -311,9 +329,15 @@
         const speed = 90 * values.speed * (dt || 0.016);
         // The cursor's pull, in the modes the object's own particles obey
         // (zero unless an object shares the page).
-        const pull = companion.cursor(p.x + placement.dx, p.y + placement.dy);
-        const nx = p.x + Math.cos(angle) * speed + pull[0] * CURSOR_PULL * (dt || 0.016);
-        const ny = p.y + Math.sin(angle) * speed + pull[1] * CURSOR_PULL * (dt || 0.016);
+        const pull = companion.cursor(
+          fieldToScreen.a * p.x + fieldToScreen.c * p.y + fieldToScreen.e,
+          fieldToScreen.b * p.x + fieldToScreen.d * p.y + fieldToScreen.f,
+        );
+        // The cursor publishes a vector. Undo the rotation only.
+        const px = screenToField.a * pull[0] + screenToField.c * pull[1];
+        const py = screenToField.b * pull[0] + screenToField.d * pull[1];
+        const nx = p.x + Math.cos(angle) * speed + px * CURSOR_PULL * (dt || 0.016);
+        const ny = p.y + Math.sin(angle) * speed + py * CURSOR_PULL * (dt || 0.016);
 
         if (m > 0) p.trail.push([p.x, p.y]);
         if (p.trail.length > TRAIL_MAX) p.trail.shift();

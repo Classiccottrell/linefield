@@ -17,7 +17,7 @@
 
 
 
-<script>window.__LF_BAKED_VALUES__ = {"scale":1,"offsetX":0,"offsetY":0,"speed":1,"stroke":1,"opacity":1,"saturation":0,"colorMode":"gradient","colorA":"#42ffea","colorB":"#8760ff","hue":173,"hueB":255,"invert":false,"glow":0,"angle":0,"motion":1,"phase":0,"density":1,"pulse":0.46,"current":0.54};
+<script>window.__LF_BAKED_VALUES__ = {"rotY":0,"rotX":0,"scale":1,"offsetX":0,"offsetY":0,"speed":1,"stroke":1,"opacity":1,"saturation":0,"colorMode":"gradient","colorA":"#42ffea","colorB":"#8760ff","hue":173,"hueB":255,"invert":false,"glow":0,"angle":0,"motion":1,"phase":0,"density":1,"pulse":0.46,"current":0.54};
 // --- inlined: ../../shared/color.js ---
 // shared/color.js
 
@@ -247,32 +247,59 @@ function presentFrame(ctx, image, values, origin) {
   return { dx, dy };
 }
 
-// A click on the featured drawing still opens its editor. Only claim a
-// drag after a small motion threshold, and undo interrupted gestures.
-function bindDrag(surface, { enabled, values, place, settle, bounds }) {
+// The same drag drives the featured picture and the editor. Take the
+// angle from the start of the gesture so it never depends on event rate.
+function wrapDegrees(deg, low) {
+  return ((Math.round(deg) - low) % 360 + 360) % 360 + low;
+}
+
+function bindDrag(surface, { mode, values, apply, settle, bounds }) {
   let start = null;
   let moved = false;
   surface.addEventListener('pointerdown', e => {
     if (start || !e.isPrimary || e.button !== 0) return;
     moved = false;
-    if (!enabled(e)) return;
-    // createOrbit listens on the same canvas after the position handler.
+    const action = mode(e);
+    if (!action) return;
     e.preventDefault();
     surface.setPointerCapture(e.pointerId);
     surface.focus({ preventScroll: true, focusVisible: false });
     const { width, height } = bounds ? bounds() : surface.getBoundingClientRect();
-    start = {
-      id: e.pointerId, x: e.clientX, y: e.clientY, width, height,
-      left: values.offsetX, top: values.offsetY,
-    };
+    const move = action === 'move';
+    const spin = !move && !e.shiftKey && Number.isFinite(values.rotY);
+    const { offsetX, offsetY, rotX, rotY, rotZ, angle } = values;
+    let pose;
+    if (move) pose = { offsetX, offsetY };
+    else if (spin) pose = Number.isFinite(rotX) ? { rotX, rotY } : { rotY };
+    else pose = Number.isFinite(rotZ) ? { rotZ } : { angle };
+    start = { id: e.pointerId, x: e.clientX, y: e.clientY, width, height, move, spin, pose };
   });
   function move(e) {
     if (!start || e.pointerId !== start.id) return;
     const dx = e.clientX - start.x, dy = e.clientY - start.y;
     if (!moved && Math.hypot(dx, dy) < 3) return;
     moved = true;
-    surface.toggleAttribute('data-lf-moving', true);
-    place(start.left + 100 * dx / start.width, start.top + 100 * dy / start.height);
+    const { pose, width, height } = start;
+    if (start.move) {
+      surface.toggleAttribute('data-lf-moving', true);
+      const pct = n => Number(Math.max(-50, Math.min(50, n)).toFixed(2));
+      apply({ offsetX: pct(pose.offsetX + 100 * dx / width), offsetY: pct(pose.offsetY + 100 * dy / height) });
+    } else {
+      surface.setAttribute('data-lf-turning', start.spin ? 'spin' : 'roll');
+      // One long sweep or several short ones can carry a turn past ±180°.
+      const delta = dx * 360 / Math.min(1100, Math.max(410, width));
+      if (start.spin) {
+        const patch = { rotY: wrapDegrees(pose.rotY + delta, -180) };
+        if (Number.isFinite(pose.rotX)) {
+          // Ignore a small amount of hand jitter on a sideways sweep.
+          const pitch = Math.abs(dy) <= 4 && Math.abs(dx) >= 12 ? 0 : dy;
+          const tilt = pose.rotX + pitch * 180 / Math.min(850, Math.max(325, height));
+          patch.rotX = Math.max(-90, Math.min(90, Math.round(tilt)));
+        }
+        apply(patch);
+      } else if ('rotZ' in pose) apply({ rotZ: wrapDegrees(pose.rotZ + delta, -180) });
+      else apply({ angle: wrapDegrees(pose.angle + delta, 0) });
+    }
   }
   function finish(cancel) {
     if (!start) return;
@@ -281,7 +308,8 @@ function bindDrag(surface, { enabled, values, place, settle, bounds }) {
     if (surface.hasPointerCapture(origin.id)) surface.releasePointerCapture(origin.id);
     if (!moved) return;
     surface.removeAttribute('data-lf-moving');
-    if (cancel) place(origin.left, origin.top);
+    surface.removeAttribute('data-lf-turning');
+    if (cancel) apply(origin.pose);
     settle(cancel);
   }
   surface.addEventListener('pointermove', move);
@@ -305,23 +333,30 @@ function bindDrag(surface, { enabled, values, place, settle, bounds }) {
   return { active: () => !!start, moved: () => moved, cancel: () => finish(true) };
 }
 
-// Plain previews and standalone backgrounds have no controls or gestures.
-function mountFraming({ canvas, values, setValue, persist, canOrbit }) {
+// Plain previews and standalone backgrounds have no editor chrome.
+function mountFraming({ canvas, values, defaults, setValue, persist }) {
+  const spatial = Number.isFinite(values.rotY);
+  const tilts = Number.isFinite(values.rotX);
   const dock = document.createElement('div');
   dock.className = 'lf-framing';
   dock.setAttribute('data-lf-panel', '');
   dock.setAttribute('role', 'group');
-  dock.setAttribute('aria-label', 'Position the drawing');
-  const moveIcon = '<svg viewBox="0 0 24 24"><path d="M12 2v20M2 12h20M9 5l3-3 3 3M5 9l-3 3 3 3M19 9l3 3-3 3M9 19l3 3 3-3"/></svg>';
-  const orbitIcon = '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><ellipse cx="12" cy="12" rx="11" ry="6" transform="rotate(-32 12 12)"/></svg>';
-  dock.innerHTML = (canOrbit ?
-    '<button type="button" class="lf-orbit" title="Drag to rotate the view">' + orbitIcon + 'Orbit</button>' +
-    '<button type="button" class="lf-move" title="Drag to move the composition">' + moveIcon + 'Move</button>' :
-    '<span class="lf-move-hint">' + moveIcon + 'Drag to move</span>') +
+  dock.setAttribute('aria-label', 'Turn or move the drawing');
+  const spinTip = tilts ? 'Drag sideways to spin, up or down to tilt. Shift-drag to adjust Angle.'
+    : spatial ? 'Drag sideways to turn the globe on its axis.' : 'Drag sideways to spin around the centre.';
+  dock.innerHTML =
+    '<button type="button" class="lf-orbit" title="' + spinTip + '">' +
+    '<svg viewBox="0 0 24 24"><ellipse cx="12" cy="12" rx="5" ry="10"/><path d="M16 7c4 1 6 2.7 6 5 0 3-4.5 5-10 5S2 15 2 12c0-1.4 1.1-2.7 3-3.6M2 7l3.6.9L5 11.5"/></svg>Spin</button>' +
+    '<button type="button" class="lf-move" title="Drag to move the composition">' +
+    '<svg viewBox="0 0 24 24"><path d="M12 2v20M2 12h20M9 5l3-3 3 3M5 9l-3 3 3 3M19 9l3 3-3 3M9 19l3 3 3-3"/></svg>Move</button>' +
     '<span class="lf-coordinates"></span>' +
-    '<button type="button" class="lf-center" title="Reset position only (Home)" aria-label="Reset position">' +
+    '<button type="button" class="lf-front" title="Return to the starting angle">' +
+    '<svg viewBox="0 0 24 24"><path d="M4 10a8 8 0 1 1 1 7M4 4v6h6"/></svg>Front</button>' +
+    '<button type="button" class="lf-center" title="Reset position only">' +
     '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="7"/><path d="M12 2v6m0 8v6M2 12h6m8 0h6"/></svg>Center</button>';
-  const hint = dock.querySelector('.lf-move-hint');
+  const spin = dock.querySelector('.lf-orbit');
+  const move = dock.querySelector('.lf-move');
+  const front = dock.querySelector('.lf-front');
   const center = dock.querySelector('.lf-center');
   const coords = dock.querySelector('.lf-coordinates');
   const guides = document.createElement('div');
@@ -330,74 +365,92 @@ function mountFraming({ canvas, values, setValue, persist, canOrbit }) {
   guides.className = 'lf-guides';
   guides.hidden = true;
   document.body.append(dock, guides);
-
-  let orbit = canOrbit;
+  const angles = Number.isFinite(values.rotZ) ? ['rotZ']
+    : ['rotX', 'rotY', 'angle'].filter(key => Number.isFinite(defaults[key]));
+  const home = {};
+  // A preset may have an authored in-plane angle or camera of its own.
+  function setHome(reference) {
+    for (const key of angles) home[key] = reference[key];
+  }
+  setHome(defaults);
+  let mode = 'spin';
   canvas.tabIndex = 0;
   function setMode(next) {
-    orbit = next;
-    if (canOrbit) {
-      dock.querySelector('.lf-orbit').setAttribute('aria-pressed', String(orbit));
-      dock.querySelector('.lf-move').setAttribute('aria-pressed', String(!orbit));
-    }
-    canvas.setAttribute('aria-description', (orbit ? 'Drag to orbit.' : 'Drag to move.') +
-      ' Use arrow keys to move, Shift for larger steps and Home to reset position.');
+    mode = next;
+    spin.setAttribute('aria-pressed', String(mode === 'spin'));
+    move.setAttribute('aria-pressed', String(mode === 'move'));
+    const action = mode === 'spin' ? spinTip : 'Drag to move.';
+    canvas.setAttribute('aria-description', action + ' Use arrows for small changes, Shift for larger steps, or Home to reset.');
   }
-  if (canOrbit) {
-    dock.querySelector('.lf-orbit').onclick = () => setMode(true);
-    dock.querySelector('.lf-move').onclick = () => setMode(false);
-  }
-  setMode(orbit);
+  spin.onclick = () => setMode('spin');
+  move.onclick = () => setMode('move');
+  setMode(mode);
 
   function update() {
-    const { offsetX: x, offsetY: y } = values;
+    const { offsetX: x, offsetY: y, rotX, rotY, angle } = values;
     center.disabled = !x && !y;
+    front.disabled = angles.every(key => home[key] === values[key]);
     const moving = isReframing(canvas);
+    const turning = canvas.getAttribute('data-lf-turning');
     guides.hidden = !moving;
-    if (hint) hint.hidden = moving;
-    coords.hidden = !moving;
+    coords.hidden = !(moving || turning);
     if (moving) {
       coords.textContent = 'X ' + x.toFixed(1) + '%   Y ' + y.toFixed(1) + '%';
       guides.style.left = (50 + x) + '%';
       guides.style.top = (50 + y) + '%';
+    } else if (turning) {
+      coords.textContent = turning === 'spin'
+        ? 'Spin ' + rotY + '°' + (tilts ? '   Tilt ' + rotX + '°' : '')
+        : Number.isFinite(values.rotZ) ? 'Spin ' + values.rotZ + '°' : 'Angle ' + angle + '°';
     }
   }
-  const place = (x, y) => {
-    if (values.offsetX !== x) setValue('offsetX', x, { persist: false });
-    if (values.offsetY !== y) setValue('offsetY', y, { persist: false });
-  };
-  function recenter() {
-    place(0, 0);
+  function apply(patch) {
+    for (const [key, value] of Object.entries(patch)) {
+      if (values[key] !== value) setValue(key, value, { persist: false });
+    }
+    update();
+  }
+  function reset(turn) {
+    apply(turn ? home : { offsetX: 0, offsetY: 0 });
     persist();
     canvas.focus({ preventScroll: true });
   }
-  center.onclick = recenter;
+  front.onclick = () => reset(true);
+  center.onclick = () => reset(false);
   const drag = bindDrag(canvas, {
-    enabled: () => !orbit, values, place,
+    mode: () => mode, values, apply,
     settle(cancel) {
       if (!cancel) persist();
       update();
-      // Even a final pointerup at the same coordinates must let a paused
-      // renderer finish its full-resolution redraw.
       window.dispatchEvent(new Event('linefield:change'));
     },
   });
   canvas.addEventListener('dblclick', e => {
-    if (!orbit && !drag.active() && !drag.moved() && e.button === 0) recenter();
+    if (!drag.active() && !drag.moved() && e.button === 0) reset(mode === 'spin');
   });
   canvas.addEventListener('keydown', e => {
     if (drag.active() || e.defaultPrevented || e.ctrlKey || e.metaKey || e.altKey) return;
-    if (e.key === 'Home') { e.preventDefault(); recenter(); return; }
+    if (e.key === 'Home') { e.preventDefault(); reset(mode === 'spin'); return; }
     const dx = Number(e.key === 'ArrowRight') - Number(e.key === 'ArrowLeft');
     const dy = Number(e.key === 'ArrowDown') - Number(e.key === 'ArrowUp');
     if (!dx && !dy) return;
     e.preventDefault();
     const step = e.shiftKey ? 10 : 1;
-    const rect = canvas.getBoundingClientRect();
-    place(values.offsetX + 100 * step * dx / rect.width, values.offsetY + 100 * step * dy / rect.height);
+    if (mode === 'move') {
+      const rect = canvas.getBoundingClientRect();
+      apply({ offsetX: values.offsetX + 100 * step * dx / rect.width,
+        offsetY: values.offsetY + 100 * step * dy / rect.height });
+    } else if (spatial) {
+      const patch = { rotY: wrapDegrees(values.rotY + step * (tilts ? dx : dx - dy), -180) };
+      if (tilts) patch.rotX = values.rotX + step * dy;
+      apply(patch);
+    } else if (Number.isFinite(values.rotZ)) {
+      apply({ rotZ: wrapDegrees(values.rotZ + step * (dx - dy), -180) });
+    } else apply({ angle: wrapDegrees(values.angle + step * (dx - dy), 0) });
     persist();
   });
   update();
-  return { dock, update };
+  return { dock, update, setHome, home };
 }
 
 
@@ -592,7 +645,7 @@ const PANEL_CSS = `
   color: #c8c8d1; font: 500 12px/1.2 system-ui, sans-serif;
   pointer-events: none; user-select: none;
 }
-.lf-framing :is(button, .lf-move-hint) {
+.lf-framing button {
   display: flex; align-items: center; gap: 7px; padding: 0 10px;
   border: none; border-radius: 7px; background: transparent;
   font: inherit; color: inherit; min-height: 34px; white-space: nowrap;
@@ -603,9 +656,8 @@ const PANEL_CSS = `
 .lf-framing button[aria-pressed=true] { color: #b7f0cf; background: #20362d; }
 .lf-framing svg { width: 16px; height: 16px; fill: none; stroke: currentColor;
   stroke-width: 1.65; stroke-linecap: round; stroke-linejoin: round; }
-.lf-framing .lf-move-hint svg { color: #a7dfbe; }
-.lf-framing .lf-center { color: #b7f0cf; }
-.lf-framing .lf-center:disabled { display: none; }
+.lf-framing :is(.lf-front, .lf-center) { color: #b7f0cf; }
+.lf-framing button:disabled { display: none; }
 .lf-framing .lf-coordinates { font: 11px/1.2 ui-monospace, monospace; color: #a7dfbe;
   white-space: pre; padding-inline: 8px; }
 .lf-framing [hidden] { display: none; }
@@ -617,10 +669,15 @@ const PANEL_CSS = `
 .lf-guides::after { top: -100vh; width: 1px; height: 200vh; }
 @media (max-width: 640px) {
   .lf-framing { bottom: auto; top: calc(max(12px, env(safe-area-inset-top)) + 52px); left: 12px; }
-  .lf-framing button { min-height: 38px; }
+  .lf-framing button { min-height: 40px; gap: 4px; padding-inline: 7px; }
 }
-@media (max-width: 840px) {
-  .lf-framing:has(.lf-orbit) .lf-coordinates { display: none; }
+/* Leave room for both resets beside the desktop panel at its
+   narrowest breakpoint, and on the smallest phones. */
+@media (max-width: 350px), (min-width: 641px) and (max-width: 720px) {
+  .lf-framing :is(.lf-front, .lf-center) svg { display: none; }
+}
+@media (max-width: 900px) {
+  .lf-framing .lf-coordinates { display: none; }
 }
 /* Keep the artwork full-bleed. A compact menu replaces the export strip
    on narrow displays, keeping every original export action reachable. */
@@ -737,7 +794,7 @@ function injectCss() {
   document.head.appendChild(style);
 }
 
-function createControlPanel({ pieceId, onChange, extraControls = [], defaults: defaultOverrides = {}, presets = {} }) {
+function createControlPanel({ pieceId, onChange, extraControls = [], turnable = false, defaults: defaultOverrides = {}, presets = {} }) {
   injectCss();
 
   // Gallery preview iframes load pieces with ?preview=1: same-origin means
@@ -748,7 +805,17 @@ function createControlPanel({ pieceId, onChange, extraControls = [], defaults: d
   const isPreview = new URLSearchParams(location.search).get('preview') === '1';
 
   const storageKey = `linefield:${pieceId}`;
-  const allSpecs = [...SHARED_CONTROLS, ...extraControls];
+  // A fixed-pole globe needs longitude alone. On a flat print whose
+  // Angle already steers its marks, give the frame a separate spin.
+  const viewControls = [];
+  if (turnable) {
+    viewControls.push({ name: turnable === 'roll' ? 'rotZ' : 'rotY', label: 'Spin', type: 'range',
+      min: -180, max: 180, step: 1, default: 0, framing: 'rotation' });
+    if (turnable === true) {
+      viewControls.push({ name: 'rotX', label: 'Tilt', type: 'range', min: -90, max: 90, step: 1, default: 0, framing: 'rotation' });
+    }
+  }
+  const allSpecs = [...viewControls, ...SHARED_CONTROLS, ...extraControls];
   const specByName = {};
   // kind is the discriminant every gate must branch on, never `type`: a gate
   // that switches on the type-name string would silently fall a new type
@@ -999,8 +1066,8 @@ function createControlPanel({ pieceId, onChange, extraControls = [], defaults: d
     }
     controllers[name]?.render(v);
     if (name === 'colorMode') controllers.colorB?.setRowVisible?.(v === 'gradient');
-    if (spec?.framing) framing?.update();
-    else setActiveChip(null);
+    if (spec?.framing || ['angle', 'rotX', 'rotY'].includes(name)) framing?.update();
+    if (!spec?.framing) setActiveChip(null);
     onChange(name, v, values);
     window.dispatchEvent(new Event('linefield:change'));
     if (shouldPersist) persist();
@@ -1010,6 +1077,7 @@ function createControlPanel({ pieceId, onChange, extraControls = [], defaults: d
   // never shows more precision than the control itself actually holds.
   function formatNumber(spec, v) {
     const decimals = (String(spec.step).split('.')[1] || '').length;
+    if (spec.framing === 'rotation') return v + '°';
     if (spec.framing) return Number(v).toFixed(2) + '%';
     return decimals ? Number(v).toFixed(decimals) : String(v);
   }
@@ -1169,6 +1237,7 @@ function createControlPanel({ pieceId, onChange, extraControls = [], defaults: d
   // piece's own default rather than keeping the previous preset's value.
   function applyValues(map) {
     const next = { ...defaults, ...map };
+    framing?.setHome(next);
     // Preserve exact numeric defaults, but a preset that supplies only
     // a swatch must drive the renderer as well as the colour picker.
     for (const { name, linkedHue } of allSpecs) {
@@ -1240,24 +1309,43 @@ function createControlPanel({ pieceId, onChange, extraControls = [], defaults: d
   panel.appendChild(resetBtn);
 
   const canvas = document.getElementById('canvas');
-  if (!isPreview && canvas) {
-    framing = mountFraming({ canvas, values, setValue, persist, canOrbit: hasInteraction });
-    // An explicit move on the featured artwork is a one-time handoff.
-    // Remove the fragment so a reload keeps later edits in the editor.
-    const position = location.hash.match(/^#position=(-?\d+(?:\.\d+)?),(-?\d+(?:\.\d+)?)$/);
-    if (position) {
-      setValue('offsetX', Number(position[1]), { persist: false });
-      setValue('offsetY', Number(position[2]));
-      history.replaceState(history.state, '', location.pathname + location.search);
+  const viewKeys = ['offsetX', 'offsetY', 'rotX', 'rotY', 'rotZ', 'angle'];
+  function applyView(patch) {
+    for (const key of viewKeys) {
+      if (specByName[key] && Number.isFinite(patch[key]) && patch[key] !== values[key]) {
+        setValue(key, patch[key], { persist: false });
+      }
     }
+  }
+  let incomingView;
+  if (!isPreview && canvas) {
+    // Existing editors predate Front. Keep the user's previous angle,
+    // even if it originally came from a preset they have since edited.
+    const front = { ...defaults };
+    const reference = saved.front || saved.values;
+    for (const key of ['angle', 'rotX', 'rotY', 'rotZ']) {
+      if (specByName[key] && Number.isFinite(reference?.[key])) {
+        front[key] = clampValue(specByName[key], reference[key]);
+      }
+    }
+    framing = mountFraming({ canvas, values, defaults: front, setValue, persist });
+    // The gallery hands off a pose only once. Reloads keep subsequent edits.
+    const params = new URLSearchParams(location.hash.slice(1));
+    const patch = {};
+    for (const [key, fields] of [['position', ['offsetX', 'offsetY']], ['spin', ['rotY', 'rotX']], ['roll', ['rotZ']], ['angle', ['angle']]]) {
+      if (!params.has(key)) continue;
+      const parts = params.get(key).split(',');
+      if (key === 'spin' && parts.length === 1 && !specByName.rotX) fields.pop();
+      if (parts.length !== fields.length || !parts.every(x => /^-?\d+(?:\.\d+)?$/.test(x))) continue;
+      fields.forEach((name, i) => { patch[name] = Number(parts[i]); });
+    }
+    if (Object.keys(patch).length) incomingView = patch;
   } else if (canvas) {
-    // Only a same-origin gallery can address a preview directly. Do not
-    // touch storage or install drag listeners inside the thumbnail iframe.
     window.addEventListener('linefield:position', ({ detail }) => {
-      const { offsetX, offsetY, moving } = detail;
-      canvas.toggleAttribute('data-lf-moving', moving);
-      setValue('offsetX', offsetX, { persist: false });
-      setValue('offsetY', offsetY, { persist: false });
+      canvas.toggleAttribute('data-lf-moving', detail.moving);
+      canvas.toggleAttribute('data-lf-turning', detail.turning);
+      applyView(detail);
+      window.dispatchEvent(new Event('linefield:change'));
     });
   }
   mountEditor(pieceId, panel, status, framing?.dock);
@@ -1290,7 +1378,7 @@ function createControlPanel({ pieceId, onChange, extraControls = [], defaults: d
   function persist() {
     if (isPreview) return;
     try {
-      localStorage.setItem(storageKey, JSON.stringify({ collapsed, values, sections: sectionOpen, position: panelPosition }));
+      localStorage.setItem(storageKey, JSON.stringify({ collapsed, values, sections: sectionOpen, position: panelPosition, front: framing?.home }));
     } catch { /* Storage disabled. Controls and exports still work for this session. */ }
   }
 
@@ -1316,6 +1404,11 @@ function createControlPanel({ pieceId, onChange, extraControls = [], defaults: d
   if (requested && Object.hasOwn(presets, requested)) {
     applyValues(presets[requested]);
     setActiveChip(requested);
+  }
+  if (incomingView) {
+    applyView(incomingView);
+    persist();
+    history.replaceState(history.state, '', location.pathname + location.search);
   }
 
   return {
@@ -1434,6 +1527,33 @@ function createLoop({ onFrame, speed = 1 }) {
 }
 
 
+// --- inlined: ../../shared/turn.js ---
+// The stored pose is relative to the artist's starting view. Work in units
+// of the drawing, before its final scale, in-plane rotation and placement.
+// X points right, Y down and positive Z comes towards the viewer.
+function turnView(values) {
+  const yaw = (values.rotY || 0) * Math.PI / 180;
+  const pitch = (values.rotX || 0) * Math.PI / 180;
+  const active = !!(yaw || pitch);
+  const c = Math.cos(yaw), s = Math.sin(yaw);
+  const cp = Math.cos(pitch), sp = Math.sin(pitch);
+
+  function point(x, y, z, px = 0, py = 0) {
+    if (!active) return [x, y];
+    const u = x - px, v = y - py;
+    return [px + c * u + s * z, py + cp * v + sp * (c * z - s * u)];
+  }
+
+  // For perspective lenses, rotate before the perspective division.
+  function space(x, y, z) {
+    const d = c * z - s * x;
+    return [c * x + s * z, cp * y + sp * d, cp * d - sp * y];
+  }
+
+  return { active, c, s, cp, sp, yaw, pitch, point, space };
+}
+
+
 // --- inlined: ../../shared/export.js ---
 // shared/export.js
 
@@ -1503,8 +1623,10 @@ function exportSvg(paths, { width = 800, height = 600, texts = [], polygons = []
     return `<circle cx="${cx.toFixed(2)}" cy="${cy.toFixed(2)}" r="${r.toFixed(2)}" fill="${safeFill}" opacity="${alpha.toFixed(4)}" />`;
   }).join('\n');
   const marks = [polylines, textEls, polygonEls, circleEls].filter(Boolean).join('\n');
-  const body = translate?.dx || translate?.dy
-    ? `<g transform="translate(${Number(translate.dx)} ${Number(translate.dy)})">\n${marks}\n</g>` : marks;
+  const transforms = [];
+  if (translate?.dx || translate?.dy) transforms.push(`translate(${Number(translate.dx)} ${Number(translate.dy)})`);
+  if (translate?.degrees) transforms.push(`rotate(${Number(translate.degrees)} ${Number(translate.px)} ${Number(translate.py)})`);
+  const body = transforms.length ? `<g transform="${transforms.join(' ')}">\n${marks}\n</g>` : marks;
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}">\n${body}\n</svg>`;
   const blob = new Blob([svg], { type: 'image/svg+xml' });
   download('linefield.svg', blob);
@@ -1614,6 +1736,7 @@ async function bakeHtml({ sourceHtml, values }) {
   canvas?.removeAttribute('tabindex');
   canvas?.removeAttribute('aria-description');
   canvas?.removeAttribute('data-lf-moving');
+  canvas?.removeAttribute('data-lf-turning');
 
   const pieceScript = doc.querySelector('script[type="module"]');
   const pieceScriptSrc = pieceScript ? pieceScript.textContent : '';
@@ -1659,12 +1782,13 @@ function describeForAI({ pieceName, values }) {
 
 
 
+
 function createLinework({ pieceId, defaults, presets, extraControls, draw, period, span = 1100 }) {
   const canvas = document.querySelector('#canvas');
   const baked = window.__LF_BAKED_VALUES__;
   let clock = 0;
   const panel = baked ? null : createControlPanel({
-    pieceId, defaults, presets, extraControls,
+    pieceId, defaults, presets, extraControls, turnable: true,
     onChange() {},
   });
   const v = baked || panel.values;
@@ -1755,7 +1879,7 @@ function createLinework({ pieceId, defaults, presets, extraControls, draw, perio
         vectors.circles.push({ cx, cy, r, opacity: ctx.globalAlpha });
       }
     }
-    draw({ v, line, dot, curve, time: 2 * Math.PI * (clock / period + v.phase * 0.37), aspect: w / h });
+    draw({ v, line, dot, curve, view: turnView(v), time: 2 * Math.PI * (clock / period + v.phase * 0.37), aspect: w / h });
   }
 
   const loop = createLoop({
@@ -1819,7 +1943,7 @@ function createLinework({ pieceId, defaults, presets, extraControls, draw, perio
       drift: { scale: 0.91, angle: 18, motion: 1.65, speed: 0.49, current: 0.92, pulse: 0.32 },
       dense: { density: 1.82, scale: 1.32, stroke: 0.75, angle: 346, current: 0.38 },
     },
-    draw({ v, time, line, curve, dot, aspect }) {
+    draw({ v, view, time, line, curve, dot, aspect }) {
       const beat = time * 3 + 1.99;
       const squeeze = pow((1 - cos(beat)) / 2, 2.1);
       const pulse = 0.32 * v.pulse + (0.08 + v.pulse * 0.18) * squeeze * v.motion;
@@ -1827,7 +1951,7 @@ function createLinework({ pieceId, defaults, presets, extraControls, draw, perio
       const c = cos(lean), s = sin(lean);
       const x0 = (aspect < 0.84 ? 38 : 99) + 28 * v.motion * sin(time);
       const y0 = -106 + (25 * cos(time) - 19 * sin(beat - 1.5)) * v.motion;
-      const place = (x, y) => [x0 + c * x - s * y, y0 + s * x + c * y];
+      const place = (x, y, z) => view.point(x0 + c * x - s * y, y0 + s * x + c * y, z, x0, y0);
       const wide = 314 * (1 - pulse);
       const height = 237 + 110 * pulse;
       const pitch = 0.29 + 0.065 * sin(time + 0.6) * v.motion;
@@ -1854,7 +1978,8 @@ function createLinework({ pieceId, defaults, presets, extraControls, draw, perio
       }
       function surface(m, row) {
         const r = row.radius * (1 + 0.022 * row.skirt * m.fluting + m.rib);
-        return place(r * m.x, row.y + r * pitch * m.z + row.skirt * m.ripple - row.inset * 0.55);
+        return place(r * m.x, row.y + r * pitch * m.z + row.skirt * m.ripple - row.inset * 0.55,
+          r * m.z - row.y * pitch);
       }
       const bell = (a, u, inset) => surface(meridian(a), latitude(u, inset));
 
@@ -1925,7 +2050,10 @@ function createLinework({ pieceId, defaults, presets, extraControls, draw, perio
             const side = (16 + 46 * t) * sin(phase - 2 * time + 10 * t) * sin(t * PI * 0.8)
               + 10 * sin(21 * t + phase - beat) * t + drift(distance / 615, a)
               - (90 + 23 * j) * cos(a) * t;
-            return [x + c * side - s * distance, y + s * side + c * distance];
+            // Rotate the offset about its root on the rim. The root
+            // has already turned with the bell.
+            const depth = t * (43 * cos(phase + t * 9 - 2 * time) - 98 * sin(a));
+            return view.point(x + c * side - s * distance, y + s * side + c * distance, depth, x, y);
           };
           const light = (0.30 + 0.58 * seed(i * 3 + j)) / (1 + 0.5 * j);
           curve(46, t => trail(t * 0.7), light, 0.5 + 0.22 * sin(a), j === 0 ? 1.04 : 0.76);
@@ -1955,7 +2083,8 @@ function createLinework({ pieceId, defaults, presets, extraControls, draw, perio
           const cy = -51 + t * len + 16 * sin(a);
           const dx = cos(twist) + pleat, dy = 0.44 * sin(twist) + 0.3 * pleat;
           const shift = 14 * sin(twist * 1.8);
-          return f => place(cx + f * w * dx + shift, cy + w * f * dy);
+          const depth = (64 + t * 54) * sin(a) + 38 * cos(wave);
+          return f => place(cx + f * w * dx + shift, cy + w * f * dy, depth + f * w * sin(twist));
         }
         const folds = Array.from({ length: 115 }, (_, i) => section(i / 114));
         const n = Math.round(15 * v.density);

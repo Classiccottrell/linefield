@@ -25,32 +25,59 @@ export function presentFrame(ctx, image, values, origin) {
   return { dx, dy };
 }
 
-// A click on the featured drawing still opens its editor. Only claim a
-// drag after a small motion threshold, and undo interrupted gestures.
-export function bindDrag(surface, { enabled, values, place, settle, bounds }) {
+// The same drag drives the featured picture and the editor. Take the
+// angle from the start of the gesture so it never depends on event rate.
+function wrapDegrees(deg, low) {
+  return ((Math.round(deg) - low) % 360 + 360) % 360 + low;
+}
+
+export function bindDrag(surface, { mode, values, apply, settle, bounds }) {
   let start = null;
   let moved = false;
   surface.addEventListener('pointerdown', e => {
     if (start || !e.isPrimary || e.button !== 0) return;
     moved = false;
-    if (!enabled(e)) return;
-    // createOrbit listens on the same canvas after the position handler.
+    const action = mode(e);
+    if (!action) return;
     e.preventDefault();
     surface.setPointerCapture(e.pointerId);
     surface.focus({ preventScroll: true, focusVisible: false });
     const { width, height } = bounds ? bounds() : surface.getBoundingClientRect();
-    start = {
-      id: e.pointerId, x: e.clientX, y: e.clientY, width, height,
-      left: values.offsetX, top: values.offsetY,
-    };
+    const move = action === 'move';
+    const spin = !move && !e.shiftKey && Number.isFinite(values.rotY);
+    const { offsetX, offsetY, rotX, rotY, rotZ, angle } = values;
+    let pose;
+    if (move) pose = { offsetX, offsetY };
+    else if (spin) pose = Number.isFinite(rotX) ? { rotX, rotY } : { rotY };
+    else pose = Number.isFinite(rotZ) ? { rotZ } : { angle };
+    start = { id: e.pointerId, x: e.clientX, y: e.clientY, width, height, move, spin, pose };
   });
   function move(e) {
     if (!start || e.pointerId !== start.id) return;
     const dx = e.clientX - start.x, dy = e.clientY - start.y;
     if (!moved && Math.hypot(dx, dy) < 3) return;
     moved = true;
-    surface.toggleAttribute('data-lf-moving', true);
-    place(start.left + 100 * dx / start.width, start.top + 100 * dy / start.height);
+    const { pose, width, height } = start;
+    if (start.move) {
+      surface.toggleAttribute('data-lf-moving', true);
+      const pct = n => Number(Math.max(-50, Math.min(50, n)).toFixed(2));
+      apply({ offsetX: pct(pose.offsetX + 100 * dx / width), offsetY: pct(pose.offsetY + 100 * dy / height) });
+    } else {
+      surface.setAttribute('data-lf-turning', start.spin ? 'spin' : 'roll');
+      // One long sweep or several short ones can carry a turn past ±180°.
+      const delta = dx * 360 / Math.min(1100, Math.max(410, width));
+      if (start.spin) {
+        const patch = { rotY: wrapDegrees(pose.rotY + delta, -180) };
+        if (Number.isFinite(pose.rotX)) {
+          // Ignore a small amount of hand jitter on a sideways sweep.
+          const pitch = Math.abs(dy) <= 4 && Math.abs(dx) >= 12 ? 0 : dy;
+          const tilt = pose.rotX + pitch * 180 / Math.min(850, Math.max(325, height));
+          patch.rotX = Math.max(-90, Math.min(90, Math.round(tilt)));
+        }
+        apply(patch);
+      } else if ('rotZ' in pose) apply({ rotZ: wrapDegrees(pose.rotZ + delta, -180) });
+      else apply({ angle: wrapDegrees(pose.angle + delta, 0) });
+    }
   }
   function finish(cancel) {
     if (!start) return;
@@ -59,7 +86,8 @@ export function bindDrag(surface, { enabled, values, place, settle, bounds }) {
     if (surface.hasPointerCapture(origin.id)) surface.releasePointerCapture(origin.id);
     if (!moved) return;
     surface.removeAttribute('data-lf-moving');
-    if (cancel) place(origin.left, origin.top);
+    surface.removeAttribute('data-lf-turning');
+    if (cancel) apply(origin.pose);
     settle(cancel);
   }
   surface.addEventListener('pointermove', move);
@@ -83,23 +111,30 @@ export function bindDrag(surface, { enabled, values, place, settle, bounds }) {
   return { active: () => !!start, moved: () => moved, cancel: () => finish(true) };
 }
 
-// Plain previews and standalone backgrounds have no controls or gestures.
-export function mountFraming({ canvas, values, setValue, persist, canOrbit }) {
+// Plain previews and standalone backgrounds have no editor chrome.
+export function mountFraming({ canvas, values, defaults, setValue, persist }) {
+  const spatial = Number.isFinite(values.rotY);
+  const tilts = Number.isFinite(values.rotX);
   const dock = document.createElement('div');
   dock.className = 'lf-framing';
   dock.setAttribute('data-lf-panel', '');
   dock.setAttribute('role', 'group');
-  dock.setAttribute('aria-label', 'Position the drawing');
-  const moveIcon = '<svg viewBox="0 0 24 24"><path d="M12 2v20M2 12h20M9 5l3-3 3 3M5 9l-3 3 3 3M19 9l3 3-3 3M9 19l3 3 3-3"/></svg>';
-  const orbitIcon = '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><ellipse cx="12" cy="12" rx="11" ry="6" transform="rotate(-32 12 12)"/></svg>';
-  dock.innerHTML = (canOrbit ?
-    '<button type="button" class="lf-orbit" title="Drag to rotate the view">' + orbitIcon + 'Orbit</button>' +
-    '<button type="button" class="lf-move" title="Drag to move the composition">' + moveIcon + 'Move</button>' :
-    '<span class="lf-move-hint">' + moveIcon + 'Drag to move</span>') +
+  dock.setAttribute('aria-label', 'Turn or move the drawing');
+  const spinTip = tilts ? 'Drag sideways to spin, up or down to tilt. Shift-drag to adjust Angle.'
+    : spatial ? 'Drag sideways to turn the globe on its axis.' : 'Drag sideways to spin around the centre.';
+  dock.innerHTML =
+    '<button type="button" class="lf-orbit" title="' + spinTip + '">' +
+    '<svg viewBox="0 0 24 24"><ellipse cx="12" cy="12" rx="5" ry="10"/><path d="M16 7c4 1 6 2.7 6 5 0 3-4.5 5-10 5S2 15 2 12c0-1.4 1.1-2.7 3-3.6M2 7l3.6.9L5 11.5"/></svg>Spin</button>' +
+    '<button type="button" class="lf-move" title="Drag to move the composition">' +
+    '<svg viewBox="0 0 24 24"><path d="M12 2v20M2 12h20M9 5l3-3 3 3M5 9l-3 3 3 3M19 9l3 3-3 3M9 19l3 3 3-3"/></svg>Move</button>' +
     '<span class="lf-coordinates"></span>' +
-    '<button type="button" class="lf-center" title="Reset position only (Home)" aria-label="Reset position">' +
+    '<button type="button" class="lf-front" title="Return to the starting angle">' +
+    '<svg viewBox="0 0 24 24"><path d="M4 10a8 8 0 1 1 1 7M4 4v6h6"/></svg>Front</button>' +
+    '<button type="button" class="lf-center" title="Reset position only">' +
     '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="7"/><path d="M12 2v6m0 8v6M2 12h6m8 0h6"/></svg>Center</button>';
-  const hint = dock.querySelector('.lf-move-hint');
+  const spin = dock.querySelector('.lf-orbit');
+  const move = dock.querySelector('.lf-move');
+  const front = dock.querySelector('.lf-front');
   const center = dock.querySelector('.lf-center');
   const coords = dock.querySelector('.lf-coordinates');
   const guides = document.createElement('div');
@@ -108,72 +143,90 @@ export function mountFraming({ canvas, values, setValue, persist, canOrbit }) {
   guides.className = 'lf-guides';
   guides.hidden = true;
   document.body.append(dock, guides);
-
-  let orbit = canOrbit;
+  const angles = Number.isFinite(values.rotZ) ? ['rotZ']
+    : ['rotX', 'rotY', 'angle'].filter(key => Number.isFinite(defaults[key]));
+  const home = {};
+  // A preset may have an authored in-plane angle or camera of its own.
+  function setHome(reference) {
+    for (const key of angles) home[key] = reference[key];
+  }
+  setHome(defaults);
+  let mode = 'spin';
   canvas.tabIndex = 0;
   function setMode(next) {
-    orbit = next;
-    if (canOrbit) {
-      dock.querySelector('.lf-orbit').setAttribute('aria-pressed', String(orbit));
-      dock.querySelector('.lf-move').setAttribute('aria-pressed', String(!orbit));
-    }
-    canvas.setAttribute('aria-description', (orbit ? 'Drag to orbit.' : 'Drag to move.') +
-      ' Use arrow keys to move, Shift for larger steps and Home to reset position.');
+    mode = next;
+    spin.setAttribute('aria-pressed', String(mode === 'spin'));
+    move.setAttribute('aria-pressed', String(mode === 'move'));
+    const action = mode === 'spin' ? spinTip : 'Drag to move.';
+    canvas.setAttribute('aria-description', action + ' Use arrows for small changes, Shift for larger steps, or Home to reset.');
   }
-  if (canOrbit) {
-    dock.querySelector('.lf-orbit').onclick = () => setMode(true);
-    dock.querySelector('.lf-move').onclick = () => setMode(false);
-  }
-  setMode(orbit);
+  spin.onclick = () => setMode('spin');
+  move.onclick = () => setMode('move');
+  setMode(mode);
 
   function update() {
-    const { offsetX: x, offsetY: y } = values;
+    const { offsetX: x, offsetY: y, rotX, rotY, angle } = values;
     center.disabled = !x && !y;
+    front.disabled = angles.every(key => home[key] === values[key]);
     const moving = isReframing(canvas);
+    const turning = canvas.getAttribute('data-lf-turning');
     guides.hidden = !moving;
-    if (hint) hint.hidden = moving;
-    coords.hidden = !moving;
+    coords.hidden = !(moving || turning);
     if (moving) {
       coords.textContent = 'X ' + x.toFixed(1) + '%   Y ' + y.toFixed(1) + '%';
       guides.style.left = (50 + x) + '%';
       guides.style.top = (50 + y) + '%';
+    } else if (turning) {
+      coords.textContent = turning === 'spin'
+        ? 'Spin ' + rotY + '°' + (tilts ? '   Tilt ' + rotX + '°' : '')
+        : Number.isFinite(values.rotZ) ? 'Spin ' + values.rotZ + '°' : 'Angle ' + angle + '°';
     }
   }
-  const place = (x, y) => {
-    if (values.offsetX !== x) setValue('offsetX', x, { persist: false });
-    if (values.offsetY !== y) setValue('offsetY', y, { persist: false });
-  };
-  function recenter() {
-    place(0, 0);
+  function apply(patch) {
+    for (const [key, value] of Object.entries(patch)) {
+      if (values[key] !== value) setValue(key, value, { persist: false });
+    }
+    update();
+  }
+  function reset(turn) {
+    apply(turn ? home : { offsetX: 0, offsetY: 0 });
     persist();
     canvas.focus({ preventScroll: true });
   }
-  center.onclick = recenter;
+  front.onclick = () => reset(true);
+  center.onclick = () => reset(false);
   const drag = bindDrag(canvas, {
-    enabled: () => !orbit, values, place,
+    mode: () => mode, values, apply,
     settle(cancel) {
       if (!cancel) persist();
       update();
-      // Even a final pointerup at the same coordinates must let a paused
-      // renderer finish its full-resolution redraw.
       window.dispatchEvent(new Event('linefield:change'));
     },
   });
   canvas.addEventListener('dblclick', e => {
-    if (!orbit && !drag.active() && !drag.moved() && e.button === 0) recenter();
+    if (!drag.active() && !drag.moved() && e.button === 0) reset(mode === 'spin');
   });
   canvas.addEventListener('keydown', e => {
     if (drag.active() || e.defaultPrevented || e.ctrlKey || e.metaKey || e.altKey) return;
-    if (e.key === 'Home') { e.preventDefault(); recenter(); return; }
+    if (e.key === 'Home') { e.preventDefault(); reset(mode === 'spin'); return; }
     const dx = Number(e.key === 'ArrowRight') - Number(e.key === 'ArrowLeft');
     const dy = Number(e.key === 'ArrowDown') - Number(e.key === 'ArrowUp');
     if (!dx && !dy) return;
     e.preventDefault();
     const step = e.shiftKey ? 10 : 1;
-    const rect = canvas.getBoundingClientRect();
-    place(values.offsetX + 100 * step * dx / rect.width, values.offsetY + 100 * step * dy / rect.height);
+    if (mode === 'move') {
+      const rect = canvas.getBoundingClientRect();
+      apply({ offsetX: values.offsetX + 100 * step * dx / rect.width,
+        offsetY: values.offsetY + 100 * step * dy / rect.height });
+    } else if (spatial) {
+      const patch = { rotY: wrapDegrees(values.rotY + step * (tilts ? dx : dx - dy), -180) };
+      if (tilts) patch.rotX = values.rotX + step * dy;
+      apply(patch);
+    } else if (Number.isFinite(values.rotZ)) {
+      apply({ rotZ: wrapDegrees(values.rotZ + step * (dx - dy), -180) });
+    } else apply({ angle: wrapDegrees(values.angle + step * (dx - dy), 0) });
     persist();
   });
   update();
-  return { dock, update };
+  return { dock, update, setHome, home };
 }

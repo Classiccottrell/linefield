@@ -6,6 +6,7 @@ import { readFileSync } from 'node:fs';
 import vm from 'node:vm';
 import { hslToRgb, paletteHsl } from '../shared/color.js';
 import { frameOffset } from '../shared/framing.js';
+import { turnView } from '../shared/turn.js';
 
 let currentPath = [], strokes = [];
 const ctx = {
@@ -25,7 +26,7 @@ const ctx = {
   },
 };
 const canvas = { getContext: () => ctx };
-const sandbox = { hslToRgb, paletteHsl, frameOffset,
+const sandbox = { hslToRgb, paletteHsl, frameOffset, turnView,
   window: { innerWidth: 1280, innerHeight: 800, addEventListener() {} },
   document: { getElementById: id => id === 'canvas' ? canvas : null },
   createControlPanel: ({ defaults, extraControls = [] }) => ({ values: {
@@ -55,4 +56,9 @@ const shallow = frame(0, 4);
 sandbox.values.lens = 1;
 const deep = frame(0, 4);
 assert(shallow !== stopped && deep !== stopped && shallow !== deep, 'Lens depth must bend stationary lanes');
-console.log('Parallax passed independent Speed, stationary geometry, gradient and Lens depth checks.');
+Object.assign(sandbox.values, { rotX: 27, rotY: 90 });
+const side = frame(0, 4);
+assert.notEqual(side, deep, 'Turning the lens should expose the different lane depths');
+Object.assign(sandbox.values, { rotX: 0, rotY: 0 });
+assert.equal(frame(0, 4), deep, 'Front should recover the original lane coordinates');
+console.log('Parallax passed independent Speed, stationary geometry, gradient, lens depth and rotation checks.');
