@@ -238,7 +238,10 @@ try {
   }
 
   await page.goto(`${base}/interactions/wake/`, { waitUntil: 'load' });
-  assert.equal(await page.locator('[data-lf-wake]').count(), 1, 'Wake overlay missing');
+  const trail = page.locator('[data-lf-wake]');
+  assert.equal(await trail.count(), 1, 'Wake overlay missing');
+  assert.equal(await trail.getAttribute('aria-hidden'), 'true', 'The decorative trail should stay out of the reading order');
+  assert.equal(await page.getByLabel('Draw over the contour lines').count(), 1, 'The drawing lost its accessible name');
 
   const overlayVariance = () => page.locator('[data-lf-wake]').evaluate((canvas) => {
     const { data } = canvas.getContext('2d').getImageData(0, 0, canvas.width, canvas.height);

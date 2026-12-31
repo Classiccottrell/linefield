@@ -43,6 +43,8 @@ export function createWake({
   let lastSeed = null;
 
   overlay.dataset.lfWake = '';
+  // The drawing is labelled by its host. The trail is purely decorative.
+  overlay.setAttribute('aria-hidden', 'true');
   Object.assign(overlay.style, {
     position: 'fixed', pointerEvents: 'none', zIndex: '10',
   });

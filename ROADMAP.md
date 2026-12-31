@@ -224,7 +224,9 @@ starting another.
 **L3 is in review.** [Watch the same gesture on three drawings](docs/reviews/2026-12-31-current/README.md).
 In [Wake](interactions/wake/?field=funnel), move across Funnel, then try
 Flow Field and Grain Field. Download the drawing with its trail and open
-the resulting page offline. The original gallery files remain unchanged.
+the resulting page offline. Both trail layers stay out of the reading
+order. The original drawing retains its label. The gallery files remain
+unchanged by Wake.
 
 | Order | Named chunk | Done when |
 | --- | --- | --- |
