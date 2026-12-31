@@ -31,6 +31,8 @@ async function viewport(width, height, touch = false) {
 async function gallery() {
   const page = await viewport(1366, 900);
   await page.goto(base + '/');
+  assert.equal(await page.getByRole('link', { name: /^Download stills/ }).count(), 1,
+    'The stills link should have the same name on screen and in voice navigation');
   const cards = page.locator('.card:not([hidden])');
   assert.equal(await cards.count(), pieces.length);
   assert.equal(await page.locator('.chip').count(), collections.length + 1);
@@ -117,8 +119,10 @@ async function editor() {
   await page.tap('#playback');
   await page.waitForSelector('#screen iframe.loaded');
   await page.tap('#open');
-  const heading = page.locator('.lf-panel h3');
+  const heading = page.getByRole('button', { name: /^Controls/i });
   await heading.waitFor();
+  assert.equal(await page.getByRole('heading', { name: 'Lantern Bell', level: 1 }).count(), 1);
+  assert.equal(await page.locator('main canvas#canvas').count(), 1);
   assert.equal(await heading.getAttribute('aria-expanded'), 'false');
   assert.equal(await page.locator('.lf-playback').getAttribute('aria-label'), 'Play animation');
   await heading.tap();
@@ -138,7 +142,10 @@ async function editor() {
   assert.equal(await heading.getAttribute('aria-expanded'), 'false');
   await page.tap('.lf-export-toggle');
   assert.equal(await page.locator('.lf-export-row button:visible').count(), 6);
+  assert.equal(await page.locator('.lf-framing:visible, .lf-panel:visible').count(), 0, 'An export menu should not leave slivers of other buttons behind it');
   await page.keyboard.press('Escape');
+  assert.equal(await page.locator('.lf-export-toggle:focus').count(), 1);
+  assert.equal(await page.locator('.lf-framing:visible, .lf-panel:visible').count(), 2);
   assert.equal(await page.locator('.lf-export-row:visible').count(), 0);
   await page.tap('.lf-export-toggle');
   await page.tap('#btn-prompt');
@@ -150,6 +157,13 @@ async function editor() {
   await page.setViewportSize({ width: 320, height: 640 });
   assert.equal(await page.locator('.lf-focus:visible').count(), 1, 'Narrow screens need focus mode too');
   assert.ok(await page.evaluate(() => document.querySelector('.lf-export-toggle').getBoundingClientRect().right <= innerWidth));
+  await heading.press('Space');
+  assert.equal(await heading.getAttribute('aria-expanded'), 'true');
+  await page.tap('.lf-export-toggle');
+  assert.equal(await page.locator('.lf-orbit:visible, .lf-move:visible, .lf-heading:visible').count(), 0);
+  await page.keyboard.press('Escape');
+  assert.equal(await heading.getAttribute('aria-expanded'), 'true', 'Closing Export lost the open sheet');
+  await heading.press('Space');
   await page.setViewportSize({ width: 1280, height: 800 });
   await heading.focus();
   await page.keyboard.press('Enter');

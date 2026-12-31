@@ -98,6 +98,30 @@ a second line of categories at some desktop widths.
   Every file must differ from the original and match the settled result.
   This covers both PNG sizes and SVG on every drawing listed here.
 
+## Standalone drawings
+
+[See Export on a phone](export.webp). The first picture shows the
+narrow targets that remained behind the menu. Open Controls on a phone
+and tap Export. All six choices should be easy to reach. Press Escape
+to return to the previous sheet without changing the drawing. The
+Controls button also accepts Enter and Space.
+
+On Chromium 151, Firefox 153 and WebKit 26.5 the keyboard and touch
+checks covered widths of 320, 375, 390, 412, 768, 980, 981 and 1130
+CSS pixels. At the six narrower widths the check hit the centre of
+each option and verified that a change to the wide toolbar restored the
+controls. At the two wider widths it used both keys to toggle Controls.
+
+The 51 HTML downloads shrank from 5,239,989 to 1,837,320 bytes in
+total. Each saved 66,719 bytes by omitting the controls, toolbar and
+export code. All 51 still include the same drawing script, renderer
+modules and default settings as [the earlier review](https://github.com/Classiccottrell/linefield/tree/9c85fc4b/downloads).
+To compare the motion, advance each version with the [same clock and
+seed](../../../tools/deterministic.mjs) to frames 1, 2, 8, 22 and 42
+at 16 ms per frame. Compare RGBA pixels within each browser at 1280 ×
+800 and 390 × 844. The gallery test covers the menu and the fresh bake
+test also rejects editor modules in downloads.
+
 ## Old Road drawing speed
 
 On a phone the near ground extends far beyond the canvas. Each column has
@@ -129,8 +153,9 @@ the untouched Folded Distance thumbnail from 85,614 to 87,172 bytes
 and pushed Veil Current above the ink limit. Repeating the normal build
 restored the published images with no change to the limits.
 
-- Compared with `de4cbd38`, all 41 untouched pieces retain the same
-  editor, PNG and WebP thumbnails, square still and standalone HTML bytes.
+- Compared with `de4cbd38`, the 41 pieces outside the art revision retain
+  identical piece source, PNG and WebP thumbnails and square stills.
+  They share the new editor and smaller standalone export.
   Each of the 51 archive entries matches the 800 × 800 still on disk.
   The complete set of WebP thumbnails is 735,018 bytes. The PNG equivalents
   total 3,578,875 bytes.

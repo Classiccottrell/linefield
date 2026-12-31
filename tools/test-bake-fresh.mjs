@@ -96,10 +96,14 @@ try {
       continue;
     }
 
+    const fresh = animationScript(bakedPath);
+    if (!fresh || /@linefield editor-only|function (?:createControlPanel|mountEditor|bakeHtml)\(/.test(fresh)) {
+      failures.push(slug + ': expected a standalone drawing without the editor or the export builder');
+      continue;
+    }
     if (checkCommitted) {
-      const fresh = animationScript(bakedPath);
       const published = animationScript(join(ROOT, 'downloads', slug + '.html'));
-      if (!fresh || fresh !== published) {
+      if (fresh !== published) {
         failures.push(slug + ': downloads/' + slug + '.html has different code or defaults. Run npm run build.');
       }
     }

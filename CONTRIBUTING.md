@@ -288,14 +288,22 @@ wake.setEnabled(true);
 
 ## Baked HTML export
 
-`shared/export.js`'s `bakeHtml()` produces a fully standalone file: it
-strips the control panel, inlines all of `shared/*.js` into one
-`<script type="module">`, and hardcodes the current control values as
-`window.__LF_BAKED_VALUES__`. The output has zero external references and
-runs from anywhere, including outside this repo. Shared modules are derived
-from the piece's imports; no separate bake list is maintained. `exportSource()`
-fetches the current route without its query/hash and downloads those exact,
-unbaked bytes.
+`bakeHtml()` in `shared/export.js` strips the controls, sets
+`window.__LF_BAKED_VALUES__` and inlines the drawing's dependencies in
+one script. It follows imports from the piece and from other shared
+modules, placing each dependency before its first use. The downloaded
+file runs without a server.
+
+Use `// @linefield editor-only` on the first line of a module used
+exclusively by the editor. The export skips that module and any imports
+reachable only through it. A drawing that needs a helper at runtime must
+import it directly or through another runtime module. Guard calls to
+editor functions with the live panel or the absence of baked settings.
+`npm run test-bake-fresh -- --check-committed` opens a fresh file offline
+and checks its script and values against the committed download.
+
+`exportSource()` fetches the current route without the query or hash
+and downloads that exact unbaked source.
 
 ## 3D pieces
 

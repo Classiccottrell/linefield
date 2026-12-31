@@ -35,6 +35,13 @@ show where copy can sit. `npm run test-atmospheres` steps through a full
 cycle of every changed drawing and checks that the first and final frames
 match. It also follows the brightest details in Beacons across the phone
 screen and tests immediate printing. Old Road now [skips unseen ground](docs/reviews/2026-12-30-atmospheres/README.md#old-road-drawing-speed).
+
+**Taking a drawing with you · 31 December.** On a phone, open Export
+with Controls expanded. Spin, Move and Controls disappear together.
+Escape brings them back with the same sheet open. Download HTML takes
+the animation and its settings. The editor and export tools stay behind.
+[See how to check the files](docs/reviews/2026-12-30-atmospheres/README.md#standalone-drawings).
+
 Physical device review and the release version and date remain open.
 
 ---

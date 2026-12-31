@@ -1,6 +1,6 @@
 // Editor chrome is marked for removal by bakeHtml. Keep the existing export
 // buttons (and each piece's own handlers) intact when moving them into the bar.
-export function mountEditor(pieceId, panel, status, framing) {
+export function mountEditor(pieceId, panel, status, framing, canvas) {
   const exports = document.querySelector('.lf-export-row');
   if (!exports) return;
   const narrow = matchMedia('(max-width: 980px)');
@@ -13,14 +13,18 @@ export function mountEditor(pieceId, panel, status, framing) {
     }
   }
   back.hash = 'gallery';
-  const bar = document.createElement('div');
+  const main = document.createElement('main');
+  canvas.before(main);
+  main.append(canvas);
+  if (framing) main.append(framing);
+  const bar = document.createElement('header');
   bar.className = 'lf-toolbar';
   bar.setAttribute('data-lf-panel', '');
   bar.innerHTML = `
     <a class="lf-back" title="Back to gallery" aria-label="Back to gallery">
       <svg viewBox="0 0 24 24"><path d="M20 12H4m7-7-7 7 7 7"/></svg><span>Gallery</span>
     </a>
-    <span class="lf-work"></span>
+    <h1 class="lf-work"></h1>
     <button type="button" class="lf-playback"></button>
     <button type="button" class="lf-focus" title="Hide controls (H)" aria-label="Hide controls" aria-keyshortcuts="H">
       <svg viewBox="0 0 24 24"><path d="M9 4H4v5m11-5h5v5M4 15v5h5m11-5v5h-5"/></svg>
@@ -54,6 +58,10 @@ export function mountEditor(pieceId, panel, status, framing) {
   function setExportOpen(open) {
     toggle.setAttribute('aria-expanded', String(open));
     exports.classList.toggle('lf-open', open);
+    // On narrow screens the popover can leave just a sliver of Spin,
+    // Move or the controls sheet exposed. Restore the same view on close.
+    panel.hidden = bar.hidden || open;
+    if (framing) framing.hidden = bar.hidden || open;
   }
   toggle.addEventListener('click', () => setExportOpen(!exports.classList.contains('lf-open')));
   narrow.addEventListener('change', () => setExportOpen(false));
@@ -91,7 +99,7 @@ export function mountEditor(pieceId, panel, status, framing) {
   reveal.className = 'lf-reveal';
   reveal.textContent = 'Show controls';
   reveal.hidden = true;
-  document.body.appendChild(reveal);
+  main.appendChild(reveal);
   function setFocusMode(on) {
     setExportOpen(false);
     panel.hidden = bar.hidden = on;

@@ -1,3 +1,4 @@
+// @linefield editor-only
 // shared/export.js
 
 function download(filename, blobOrUrl, mime) {
@@ -148,6 +149,15 @@ async function inlineSharedModules(pieceScriptSrc) {
     const res = await fetch(path);
     if (!res.ok) throw new Error(`bakeHtml: could not fetch ${path} (${res.status})`);
     const src = await res.text();
+    // A baked drawing already has its settings. Modules reserved for
+    // the editor (and imports reachable only through them) can stay out.
+    // Mark the module itself, so new render dependencies still travel
+    // with the drawing without a parallel list of files to maintain.
+    if (/^\/\/ @linefield editor-only\r?\n/.test(src)) {
+      visiting.delete(path);
+      done.add(path);
+      return;
+    }
     srcByPath.set(path, src);
     // Normalise './foo.js' found INSIDE a shared module to the same
     // '../../shared/foo.js' form the piece-level regex produces, so a module

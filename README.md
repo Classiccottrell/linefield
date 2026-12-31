@@ -72,10 +72,10 @@ Three routes, in the order most people want them.
 ### 1. Bake it (recommended)
 
 Open a piece, tune it with the control panel, then click **Baked HTML**. You
-get a single self-contained `.html` file with your settings hardcoded, the
-control panel removed, and every shared module inlined. No dependencies, no
-build step, nothing else to copy. Paste its contents into a page, or serve
-the file as-is.
+get a single self-contained `.html` file with your settings and all the code
+needed to draw the animation. The controls and export tools stay in the
+editor. Open the file offline, paste its contents into a page or serve it
+as-is.
 
 This is the primary path and the one the project is designed around.
 

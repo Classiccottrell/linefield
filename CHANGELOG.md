@@ -176,6 +176,9 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Changed
 
+- Standalone drawings now leave the editor and export tools behind.
+  They keep the animation, settings and framing in one offline HTML file.
+
 - Refined the silhouettes, depth and highlights of thirteen earlier pieces.
   The [comparison sheets](docs/reviews/2026-12-23-field-studies/README.md)
   show the changes at card size.
@@ -250,6 +253,10 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   resets to that piece's defaults.
 
 ### Fixed
+
+- The phone Export menu hides the controls underneath it, then restores
+  the previous sheet when closed. The Controls button works with Enter
+  and Space. The gallery announces the same Download stills label it shows.
 
 - Copy embed now links to the standalone download. Preset swatches drive
   actual hues, and Rainfall SVGs include the selected angle.
