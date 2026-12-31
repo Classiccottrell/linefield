@@ -25,7 +25,7 @@ let spot = /^[0-8]$/.test(fragment.get('spot')) ? Number(fragment.get('spot')) :
 let manual = spot !== null;
 let shown = fragment.get('text') !== 'off';
 let mode = null;
-let paused = motion.matches, visible = true;
+let paused = motion.matches, held = false, visible = true;
 let drawing, frame, original, values, pendingView;
 let gallery = [], ready = false, timer, pendingURL, pendingLoad;
 const style = document.createElement('style');
@@ -156,8 +156,12 @@ function playback() {
   frame.contentWindow.dispatchEvent(new Event(hold ? 'linefield:pause' : 'linefield:play'));
 }
 
-$('playback').onclick = () => { paused = !paused; playback(); };
-motion.addEventListener('change', () => { paused = motion.matches; playback(); });
+$('playback').onclick = () => {
+  held = !paused;
+  paused = held;
+  playback();
+};
+motion.addEventListener('change', () => { paused = held || motion.matches; playback(); });
 document.addEventListener('visibilitychange', playback);
 new IntersectionObserver(([entry]) => {
   visible = entry.isIntersecting;
@@ -375,6 +379,11 @@ function show(piece, look, initialView = new URLSearchParams()) {
     const doc = next.contentDocument, win = next.contentWindow;
     const canvas = doc?.getElementById('canvas');
     if (!canvas || !win.__LF_VALUES__) return fail();
+    // Older drawings can restart themselves after the parent's preference
+    // event. Reapply the host's pause after the child handles its own event.
+    win.matchMedia(motion.media).addEventListener('change', () => {
+      if (frame === next && (held || !visible)) playback();
+    });
     const css = doc.createElement('style');
     css.textContent = '[data-lf-panel]{display:none!important}';
     doc.head.append(css);

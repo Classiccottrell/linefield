@@ -255,7 +255,41 @@ async function recover() {
   console.log('  catalogue and drawing retries, unchanged camera and manual link copy');
 }
 
+async function playback() {
+  const page = await pageAt(1280, 800);
+  await page.goto(base + '/layout/?piece=folded-distance');
+  await page.waitForSelector(ready);
+  const button = page.locator('#playback');
+  const sheet = page.frameLocator(frame).locator('#canvas');
+  const image = () => sheet.evaluate(c => c.toDataURL());
+  async function motion(reducedMotion) {
+    await page.emulateMedia({ reducedMotion });
+    await page.waitForFunction(reduce => document.querySelector('#ink iframe').contentWindow
+      .matchMedia('(prefers-reduced-motion: reduce)').matches === reduce, reducedMotion === 'reduce');
+    await sheet.evaluate(async c => {
+      const win = c.ownerDocument.defaultView;
+      for (let i = 0; i < 4; i++) await new Promise(done => win.requestAnimationFrame(done));
+    });
+  }
+  // A still requested by the OS can resume. A pose held by the viewer cannot.
+  const start = await image();
+  await motion('no-preference');
+  assert.ok(start !== await image(), 'The drawing did not resume with the system');
+  await button.click();
+  const held = await image();
+  for (const value of ['reduce', 'no-preference']) {
+    await motion(value);
+    assert.equal(await button.getAttribute('aria-label'), 'Play animation');
+    assert.ok(held === await image(), 'The paused layout moved after ' + value);
+  }
+  await button.click();
+  await page.waitForFunction(still => document.querySelector('#ink iframe').contentDocument
+    .querySelector('#canvas').toDataURL() !== still, held);
+  await page.close();
+}
+
 try {
+  await playback();
   for (const view of [{ angle: 312 }, { rotZ: -115 }, { rotY: 75 }, { rotY: 72, rotX: -6, angle: 17, offsetX: .25, offsetY: -12 }]) {
     assert.deepEqual(readView(new URLSearchParams(viewHash(view).slice(1)), view), view);
   }

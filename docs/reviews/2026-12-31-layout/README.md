@@ -59,6 +59,10 @@ the artwork even in the quietest position. Check text contrast separately.
 ## Checks
 
 Run `npm run test-layout`, `npm run test-gallery` and `npm run test-position`.
+Start with reduced motion, allow movement, then pause the layout yourself.
+Switch reduced motion on and off. The canvas should keep the exact frame
+until you select Play. The test compares the pixels and the button label.
+
 The layout check follows a keyboard turn from the gallery, changes the
 look, resizes the iframe, tests the copy link, opens both actual HTML
 downloads offline, and compares the editor's settings with the preview.
