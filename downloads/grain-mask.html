@@ -2,7 +2,7 @@
 <html lang="en"><head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>linefield — grain mask</title>
+<title>linefield — Bias Cut</title>
 <style>
   html, body { margin: 0; height: 100%; overflow: hidden; background: #0a0a0d; }
   canvas { display: block; width: 100vw; height: 100vh; }
@@ -1792,7 +1792,7 @@ function grainRandom(seed) {
 
 // The first N marks must be representative at every density. Keep ranks
 // independent of the location on the surface and of the animation clock.
-function createStipple({ pieceId, defaults, presets, extraControls, period, span, draw }) {
+function createStipple({ pieceId, title, defaults, presets, extraControls, period, span, draw }) {
   const canvas = document.querySelector('#canvas');
   const baked = window.__LF_BAKED_VALUES__;
   const panel = baked ? null : createControlPanel({
@@ -1932,6 +1932,9 @@ function createStipple({ pieceId, defaults, presets, extraControls, period, span
   loop.start();
   if (baked) return;
 
+  // A public title can differ from the stable URL and saved-settings key.
+  const label = document.querySelector('.lf-work');
+  if (title && label) label.textContent = title;
   for (const factor of [2, 4]) {
     document.getElementById('btn-png-' + factor + 'x').onclick = () => {
       const print = document.createElement('canvas');
@@ -1958,7 +1961,7 @@ function createStipple({ pieceId, defaults, presets, extraControls, period, span
     bakeHtml({ sourceHtml: document.documentElement.outerHTML, values: v }).catch(console.error);
   };
   document.getElementById('btn-source').onclick = () => exportSource().catch(console.error);
-  document.getElementById('btn-prompt').onclick = () => describeForAI({ pieceName: pieceId, values: v });
+  document.getElementById('btn-prompt').onclick = () => describeForAI({ pieceName: title || pieceId, values: v });
 }
 
 
@@ -2002,7 +2005,7 @@ function createStipple({ pieceId, defaults, presets, extraControls, period, span
   }
 
   createStipple({
-    pieceId: 'grain-mask', period: 24, span: 971,
+    pieceId: 'grain-mask', title: 'Bias Cut', period: 24, span: 971,
     defaults: { hue: 41, hueB: 7, saturation: 0, scale: 0.95, density: 0.74, colorMode: 'gradient', colorA: '#ffcb56', colorB: '#ff6854' },
     extraControls: [
       { name: 'opening', label: 'Cut width', type: 'range', min: 0, max: 1, step: 0.01, default: 0.51 },

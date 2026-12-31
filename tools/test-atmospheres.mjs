@@ -7,6 +7,7 @@ import { chromium } from 'playwright';
 import { DETERMINISTIC_INIT } from './deterministic.mjs';
 import { serveRepo } from './serve.mjs';
 
+const catalogue = JSON.parse(readFileSync(new URL('../pieces.json', import.meta.url), 'utf8'));
 const cycles = {
   'old-road': 60, beacons: 60, 'wireframe-lattice': 24, globe: 20,
   thunderhead: 32, 'fog-bank': 36, 'grain-mask': 24,
@@ -23,6 +24,8 @@ try {
   await page.addInitScript(DETERMINISTIC_INIT);
   for (const [slug, seconds] of Object.entries(cycles)) {
     await page.goto(base + '/pieces/' + slug + '/?preview=1');
+    const title = catalogue.find(piece => piece.slug === slug).title;
+    assert.equal(await page.locator('.lf-work').textContent(), title, slug + ' has a different editor title');
     const result = await page.evaluate(seconds => {
       const canvas = document.querySelector('#canvas');
       const context = canvas.getContext('2d');
