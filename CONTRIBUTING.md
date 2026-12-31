@@ -98,6 +98,7 @@ CI checks the following in order.
 | --- | --- |
 | `npm run verify` | The manifest agrees with the pieces and README. |
 | `npm run test-current` | The shared page current matches Forma’s contract. |
+| `npm run test-wake` | Only the active cursor can draw. Pause, reduced motion, offline export and teardown work on three backgrounds. |
 | `npm run test-drawings` | Parallax speed and lens geometry work. SVGs preserve strokes, dots, polygons and text. |
 | `npm run collection-check` | The committed thumbnails meet the ink and saturation limits. |
 | `node tools/test-presets.mjs relay` | Preset interaction works on Relay and preset values are valid across the collection. |
@@ -262,7 +263,28 @@ import { createWake } from './interactions/wake.js';
 
 const wake = createWake({ target: document.querySelector('canvas') });
 wake.setEnabled(true);
+// When the canvas is removed, call wake.destroy().
 ```
+
+For a page that already publishes a body, a cursor and a flow, use the
+[composed trail](interactions/current-wake.js) once inside the host's
+existing loop. Supply a positioned `host` above the drawing, the page's
+`current` and the exact `cursor` object the host publishes. Call
+`trail.step(dt)` with elapsed seconds after publishing the frame, then
+`trail.reset()` on pause and `trail.destroy()` before removing the host.
+
+```js
+import { createCurrentWake } from './interactions/current-wake.js';
+const trail = createCurrentWake({ host, current, cursor });
+```
+
+The active publisher sets `cursor.mode` to `wake`. The trail checks object
+identity because the last publisher owns a channel. It reads the pointer,
+field and palette. It never publishes a force, moves the object, joins as
+a third member or starts its own clock. In [the preview](interactions/wake/field.js)
+a small host supplies the resting point and cursor. A composed Forma scene
+already has both. Use the same file in Forma and update the two hash checks
+when changing its behaviour.
 
 ## Baked HTML export
 

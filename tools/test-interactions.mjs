@@ -29,6 +29,7 @@ const ORBIT_PIECES = ['funnel', 'wireframe-lattice'];
 const MIME = {
   '.html': 'text/html; charset=utf-8',
   '.js': 'text/javascript; charset=utf-8',
+  '.css': 'text/css; charset=utf-8',
   '.json': 'application/json; charset=utf-8',
   '.png': 'image/png',
 };
@@ -258,18 +259,27 @@ try {
   await page.evaluate(() => window.__LF_WAKE__.setStrength(0));
   await stepFrames(page, 1);
   assert.equal(await overlayVariance(), 0, 'zero-strength Wake drew pixels');
-  await page.evaluate(() => window.__LF_WAKE__.setStrength(0.65));
+  await page.evaluate(() => {
+    window.__LF_WAKE__.setStrength(0.65);
+    window.__LF_WAKE__.setStrands(1);
+  });
   for (let x = 100; x <= 200; x += 20) {
     await page.mouse.move(x, 500);
     await stepFrames(page, 1);
   }
-  await stepFrames(page, 12);
-  await stepFrames(page, 31);
-  const settledPulseInk = await page.locator('[data-lf-wake]').evaluate((canvas) => {
-    const { data } = canvas.getContext('2d').getImageData(196, 496, 9, 9);
+  // Sample just above the centre strand, where only the ring passes.
+  // The stage can now be offset from the viewport in either dimension.
+  const pulseInk = () => page.locator('[data-lf-wake]').evaluate(canvas => {
+    const rect = canvas.getBoundingClientRect();
+    const x = Math.round((200 - rect.left) * canvas.width / rect.width);
+    const y = Math.round((500 - rect.top) * canvas.height / rect.height);
+    const { data } = canvas.getContext('2d').getImageData(x - 4, y - 6, 9, 5);
     return data.reduce((sum, value, index) => sum + (index % 4 === 3 ? value : 0), 0);
   });
-  assert.equal(settledPulseInk, 0, 'Wake repeated a settled pulse');
+  await stepFrames(page, 12);
+  assert.ok(await pulseInk() > 0, 'Wake did not pulse at the end of the stroke');
+  await stepFrames(page, 31);
+  assert.equal(await pulseInk(), 0, 'Wake repeated a settled pulse');
 
   // Regression: once the history array fully emptied, the "did the pointer
   // move" check fell back to `points.at(-1)` being undefined and read that
@@ -281,7 +291,7 @@ try {
   // semi-transparent fill on a transparent canvas un-premultiplies back to
   // the same opaque-looking RGB in getImageData regardless of alpha, so
   // overlayVariance() can't see a fade in progress — sum the alpha channel
-  // instead, the way settledPulseInk above already does.
+  // instead, the way pulseInk above already does.
   const overlayInk = () => page.locator('[data-lf-wake]').evaluate((canvas) => {
     const { data } = canvas.getContext('2d').getImageData(0, 0, canvas.width, canvas.height);
     let sum = 0;

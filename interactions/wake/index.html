@@ -1,90 +1,87 @@
 <!doctype html>
 <html lang="en">
+<head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Wake — linefield</title>
-<style>
-  * { box-sizing: border-box; }
-  body { margin: 0; overflow: hidden; background: #101218; color: #cbd1d9; font: 14px/1.4 system-ui, sans-serif; }
-  #wake-stage { display: block; width: 100vw; height: 100vh; }
-  .panel {
-    position: fixed; top: 18px; left: 18px; width: 260px;
-    display: grid; gap: 14px; padding: 16px; background: #101218e6;
-    border: 1px solid #2b3039; border-radius: 4px;
-  }
-  .panel h1 { margin: 0; font-size: 15px; font-weight: 600; letter-spacing: -.01em; color: #eef1f5; }
-  .panel p { margin: 0; color: #8b92a0; font-size: 12.5px; line-height: 1.5; }
-  form { display: grid; gap: 10px; }
-  label { display: flex; gap: 8px; align-items: center; justify-content: space-between; }
-  label span:first-child { flex: none; }
-  label input[type="range"] { flex: 1; }
-  label .val { flex: none; width: 34px; text-align: right; font: 12px/1 ui-monospace, Menlo, monospace; color: #6fb4c9; }
-  a.back { color: #6fb4c9; text-decoration: none; font-size: 12.5px; }
-  a.back:hover { text-decoration: underline; }
-</style>
-<canvas id="wake-stage" aria-label="Wake interaction stage"></canvas>
-<div class="panel">
-  <a class="back" href="../../index.html">&larr; linefield</a>
-  <h1>Wake</h1>
-  <p>
-    A pointer-trail overlay, not a piece control. It draws on its own
-    transparent canvas above whatever you attach it to, so it can sit on
-    any of the pieces — or a plain shape like this one — without
-    touching that piece's own rendering or its exported HTML. Off by
-    default; opt in per canvas.
-  </p>
-  <form>
-    <label><span>Enable</span><input id="wake-enabled" type="checkbox"></label>
-    <label><span>Strength</span><input id="wake-strength" type="range" min="0" max="1.5" step=".01" value=".65"><span class="val" id="wake-strength-val">.65</span></label>
-    <label><span>Trail life</span><input id="wake-life" type="range" min="300" max="2400" step="50" value="900"><span class="val" id="wake-life-val">900</span></label>
-    <label><span>Strands</span><input id="wake-strands" type="range" min="1" max="5" step="2" value="3"><span class="val" id="wake-strands-val">3</span></label>
-    <label><span>Settle pulse</span><input id="wake-pulse" type="checkbox" checked></label>
-    <label><span>Color</span><input id="wake-color" type="color" value="#ffffff"></label>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Wake · Linefield</title>
+<meta name="description" content="Draw a temporary trail across a canvas. See the same gesture carried away by three moving Linefield drawings.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 32 32%27%3E%3Crect width=%2732%27 height=%2732%27 rx=%277%27 fill=%27%230a0a0d%27/%3E%3Cpath d=%27M4 22C10 8 16 26 28 10%27 fill=%27none%27 stroke=%27%23a9dfbf%27 stroke-width=%272.4%27 stroke-linecap=%27round%27/%3E%3C/svg%3E" />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Red+Hat+Display:ital,wght@0,400;0,500;0,700;0,900;1,400&family=Rosarivo:ital@0;1&display=swap" rel="stylesheet" />
+<link rel="stylesheet" href="wake.css">
+<script type="module" src="demo.js"></script>
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <a class="brand" href="../../" aria-label="Linefield home">
+      <svg class="mark" viewBox="0 0 40 32" aria-hidden="true">
+        <path d="M1 16C11-8 29 32 39 3M1 19C11-5 29 35 39 6M1 22C11-2 29 38 39 9M1 25C11 1 29 41 39 12M1 28C11 4 29 44 39 15"/>
+      </svg>
+      linefield
+    </a>
+    <span class="page">Interaction</span>
+    <nav aria-label="Main">
+      <a href="../../#gallery">Gallery</a>
+      <a href="../../docs/">Docs</a>
+    </nav>
+  </div>
+</header>
+<main class="wrap">
+  <section class="preview" aria-label="Wake preview">
+    <div id="stage">
+      <canvas id="wake-stage" aria-label="Draw over the contour lines"></canvas>
+      <div id="field"></div>
+      <div id="loading" role="status" hidden>Loading drawing…</div>
+      <span id="indicator">Still canvas</span>
+    </div>
+    <div class="caption">
+      <span id="hint" role="status">Enable Wake, then move across the canvas.</span>
+      <button id="play" class="action" aria-keyshortcuts="Space" hidden>Pause</button>
+    </div>
+  </section>
+  <aside>
+    <div class="heading">
+      <h1>Wake</h1>
+      <label class="switch"><input id="wake-enabled" type="checkbox"><span></span><b>Enable Wake</b></label>
+    </div>
+    <p class="intro" id="intro">Draw with light. Move quickly to separate the strands. Hold still to let them fade.</p>
+    <div class="modes" role="group" aria-label="Preview mode">
+      <button id="plain" type="button" aria-pressed="true">Canvas</button>
+      <button id="current" type="button" aria-pressed="false">Follow flow</button>
+    </div>
+    <div class="settings">
+      <label class="choice" id="background" hidden>
+        <span>Drawing</span>
+        <select id="piece">
+          <option value="funnel">Funnel</option>
+          <option value="flow-field">Flow Field</option>
+          <option value="grain-field">Grain Field</option>
+        </select>
+      </label>
+      <label><span>Strength</span><input id="wake-strength" type="range" min="0" max="1.5" step=".01" value=".65"><output for="wake-strength">0.65</output></label>
+      <label id="reach" hidden><span>Reach</span><input id="wake-reach" type="range" min="28" max="220" step="1" value="124"><output for="wake-reach">124 px</output></label>
+      <div id="ordinary">
+        <label><span>Trail life</span><input id="wake-life" type="range" min="300" max="2400" step="50" value="900"><output for="wake-life">900 ms</output></label>
+        <label><span>Strands</span><input id="wake-strands" type="range" min="1" max="5" step="2" value="3"><output for="wake-strands">3</output></label>
+        <label><span>Settle pulse</span><input id="wake-pulse" type="checkbox" checked></label>
+        <label><span>Colour</span><input id="wake-color" type="color" value="#b8f5d2"></label>
+      </div>
+    </div>
+    <div class="send">
+      <button class="primary" id="send">Copy setup</button>
+      <p id="description">Use this setup with the Wake module on any canvas. Your drawing stays independent.</p>
+    </div>
+  </aside>
+</main>
+<dialog id="copy">
+  <form method="dialog">
+    <label for="code">Wake setup</label>
+    <textarea rows="12" id="code" readonly></textarea>
+    <button class="primary">Close</button>
   </form>
-</div>
-<script type="module">
-  import { createWake } from '../wake.js';
-
-  const stage = document.querySelector('#wake-stage');
-  const enabled = document.querySelector('#wake-enabled');
-  const strength = document.querySelector('#wake-strength');
-  const life = document.querySelector('#wake-life');
-  const strands = document.querySelector('#wake-strands');
-  const pulse = document.querySelector('#wake-pulse');
-  const color = document.querySelector('#wake-color');
-  const drawStage = () => {
-    const ratio = devicePixelRatio || 1;
-    stage.width = innerWidth * ratio;
-    stage.height = innerHeight * ratio;
-    const context = stage.getContext('2d');
-    context.scale(ratio, ratio);
-    context.strokeStyle = '#252a34';
-    context.lineWidth = 1;
-    for (let x = 0; x < innerWidth; x += 40) { context.beginPath(); context.moveTo(x, 0); context.lineTo(x, innerHeight); context.stroke(); }
-    for (let y = 0; y < innerHeight; y += 40) { context.beginPath(); context.moveTo(0, y); context.lineTo(innerWidth, y); context.stroke(); }
-    context.fillStyle = '#7f8999';
-    context.font = '16px system-ui';
-    context.fillText('move slowly / move quickly', 18, innerHeight - 24);
-  };
-  drawStage();
-  addEventListener('resize', drawStage);
-  const wake = createWake({ target: stage, strength: 0.65, enabled: false });
-  window.__LF_WAKE__ = wake;
-
-  enabled.addEventListener('input', () => wake.setEnabled(enabled.checked));
-  strength.addEventListener('input', () => {
-    document.querySelector('#wake-strength-val').textContent = Number(strength.value).toFixed(2);
-    wake.setStrength(strength.value);
-  });
-  life.addEventListener('input', () => {
-    document.querySelector('#wake-life-val').textContent = life.value;
-    wake.setLife(life.value);
-  });
-  strands.addEventListener('input', () => {
-    document.querySelector('#wake-strands-val').textContent = strands.value;
-    wake.setStrands(strands.value);
-  });
-  pulse.addEventListener('input', () => wake.setPulse(pulse.checked));
-  color.addEventListener('input', () => wake.setColor(color.value));
-</script>
+</dialog>
+<noscript>Turn on JavaScript to try Wake.</noscript>
+</body>
 </html>

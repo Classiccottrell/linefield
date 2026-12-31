@@ -267,6 +267,15 @@ API (`createWake()` in `interactions/wake.js`) exposes `setEnabled`,
 width), `setPulse` (settle-pulse on/off), and `setColor`, all live-tunable
 on the demo page.
 
+In [Follow flow](interactions/wake/?field=funnel) the drawing itself
+carries the marks away. Move across Funnel, Flow Field or Grain Field.
+Try a short reach and a long one. **Download HTML** saves the drawing
+and this interaction together. Space pauses and resumes the saved page.
+
+The [comparison](docs/reviews/2026-12-31-current/README.md) covers the
+three backgrounds and the ownership rules for a page shared with Forma.
+Gallery downloads and the editor's own exports keep their original content.
+
 ## Adding a new piece
 
 See [CONTRIBUTING.md](CONTRIBUTING.md).
@@ -311,6 +320,7 @@ npm run build            # NOT run in CI — verify, then regenerate thumbs/ and
 # with no pass/fail gate — read their output yourself, nothing exits nonzero.
 npm run verify          # check pieces.json / pieces/ / README agree; no generation
 npm run test-current    # shared page current contract with Forma
+npm run test-wake       # trail ownership, bounded motion and offline files
 npm run test-drawings   # Parallax motion, lens geometry and SVG export formats
 npm run collection-check # house look: default sat ≤ 0.06, ink 0.03–0.15 (heroes ≤ 0.035), from committed thumbs/
 node tools/test-presets.mjs <slug>   # preset mechanism (one piece) + value/enum gate (all pieces, regardless of <slug>)
