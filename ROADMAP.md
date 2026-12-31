@@ -191,6 +191,17 @@ having.
 
 ---
 
+## Release review · Saved drawings · 2026-12-31
+
+**L5.** [Compare the same edit before and after the update](docs/reviews/2026-12-31-release/README.md).
+The combined preview restored 45 previous drawings and opened 255 preset
+links. To repeat this with two checkouts, run
+`node tools/test-upgrade.mjs "$PREVIOUS" "$CANDIDATE"`.
+This check uses a new browser profile and the earlier editor's own saves.
+Physical phone review and the release decision belong to the owner.
+
+---
+
 ## Delivery rules
 
 - **One named chunk at a time.** Each chunk ends with a preview, a short
