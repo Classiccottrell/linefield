@@ -195,6 +195,9 @@ async function phone() {
   await painted(page);
   const box = await page.locator('#overlay h1').boundingBox();
   assert.ok(box && box.width > 0 && box.y >= 0 && box.y + box.height < 844, 'Phone headline disappeared during an edit');
+  const pinned = await page.locator('#viewport').boundingBox();
+  const label = await page.locator('label[for=headline]').boundingBox();
+  assert.ok(pinned.y + pinned.height + 4 <= label.y, 'Pinned preview obscured the headline label');
   // Leave one clear corner so the result cannot come from the default hint.
   await page.locator(frame).evaluate(f => {
     const c = f.contentDocument.getElementById('canvas'), ctx = c.getContext('2d');
@@ -217,6 +220,41 @@ async function phone() {
   console.log('  gallery chip focus, touch scroll, headline visibility and placement');
 }
 
+async function recover() {
+  const page = await pageAt(1240, 810);
+  const unavailable = r => r.fulfill({ status: 503, contentType: 'text/plain', body: 'Unavailable' });
+  const title = 'A second look';
+  await page.route('**/pieces.json', unavailable, { times: 1 });
+  await page.goto(base + '/layout/?piece=folded-distance');
+  await page.waitForSelector('#failure');
+  await page.fill('#headline', title);
+  await page.click('#retry');
+  await page.waitForSelector(ready);
+  assert.equal(await page.locator('#overlay h1').textContent(), title);
+  assert.equal(new URL(await page.locator('#editor').evaluate(a => a.href)).hash, '');
+
+  await page.route('**/pieces/dark-nebula/**', unavailable, { times: 1 });
+  await page.selectOption('#drawing', 'dark-nebula');
+  await page.waitForSelector('#failure');
+  assert.ok(await page.locator('#download').isDisabled());
+  await page.click('#retry');
+  await page.waitForSelector(ready);
+  assert.equal(await page.inputValue('#drawing'), 'dark-nebula');
+  assert.equal(await page.locator('#overlay h1').textContent(), title);
+  assert.equal(await page.locator(frame).count(), 1);
+  assert.ok(await page.locator(frame).evaluate(f => !f.contentDocument.querySelector('canvas').hasAttribute('data-pending')));
+
+  // A browser without clipboard permission still offers the complete link.
+  await page.evaluate(() => Object.defineProperty(navigator, 'clipboard', { value: null }));
+  await page.click('#share');
+  await page.waitForSelector('#link-dialog[open]');
+  const url = new URL(await page.inputValue('#url'));
+  assert.equal(url.searchParams.get('piece'), 'dark-nebula');
+  assert.equal(new URLSearchParams(url.hash.slice(1)).get('headline'), title);
+  await page.close();
+  console.log('  catalogue and drawing retries, unchanged camera and manual link copy');
+}
+
 try {
   for (const view of [{ angle: 312 }, { rotZ: -115 }, { rotY: 75 }, { rotY: 72, rotX: -6, angle: 17, offsetX: .25, offsetY: -12 }]) {
     assert.deepEqual(readView(new URLSearchParams(viewHash(view).slice(1)), view), view);
@@ -231,6 +269,7 @@ try {
   assert.deepEqual(await page.evaluate(() => window.__LF_VALUES__), expected);
   await page.close();
   await phone();
+  await recover();
   assert.deepEqual(errors, []);
 } finally {
   await browser.close();

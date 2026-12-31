@@ -188,10 +188,10 @@ function place(patch) {
     detail: { ...pose, moving, turning },
   }));
   $('reset').disabled = !viewHash(pose, original);
-  // The selected preset supplies style. Include zeroes for the view so a
-  // previously saved offset cannot shift the composition on handoff.
+  // Match the gallery. An untouched preview must leave the editor's
+  // saved view alone. Only pass changes made here or in the shared link.
   const search = preset === 'default' ? '' : '?preset=' + preset;
-  $('editor').href = '../pieces/' + drawing.slug + '/' + search + viewHash(pose);
+  $('editor').href = '../pieces/' + drawing.slug + '/' + search + viewHash(pose, original);
   if (!moving && !turning) remember();
 }
 
@@ -239,6 +239,7 @@ function chooseSpot(index, measured = false) {
   remember();
 }
 function updatePosition(measured) {
+  if (!drawing) return;
   spotControls.forEach((b, i) => {
     press(b, spot === i);
     b.tabIndex = spot === i ? 0 : -1;
@@ -260,7 +261,7 @@ function typography() {
   const scale = Number($('scale').value);
   document.querySelector('output').value = scale + '%';
   title.hidden = !shown;
-  setHeadline(title, { text: text.value, font: $('font').value, spot, scale }, values?.invert);
+  setHeadline(title, { text: text.value, font: $('font').value, spot: spot ?? 0, scale }, values?.invert);
   press($('toggle'), shown);
   $('strike').toggleAttribute('hidden', shown);
   $('find').disabled = !ready || !shown || !text.value.trim();
@@ -441,5 +442,14 @@ async function start() {
     fail();
   }
 }
-$('retry').onclick = () => location.reload();
+$('retry').onclick = () => {
+  if (drawing) {
+    picker.focus({ preventScroll: true });
+    show(drawing, preset, pendingView);
+  } else {
+    // Leave the visitor's headline and type settings in place on a retry.
+    $('failure').hidden = true;
+    start();
+  }
+};
 start();

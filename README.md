@@ -175,8 +175,8 @@ on the current frame. Watch the movement to judge the result over time.
 
 **Copy link** includes the headline, format and framing. The headline stays
 in the URL fragment. The preview leaves saved editor work alone. **Open
-editor** carries the view and any selected preset to the regular editor.
-With Default selected, the editor retains your previous styling there.
+editor** carries any framing changes and selected preset into the editor.
+With Default selected and the view untouched, your saved drawing reopens.
 
 **Download HTML** saves the responsive animation. Select **Include headline
 in HTML** to make an offline page with editable text in an `h1` and system

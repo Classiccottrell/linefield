@@ -6,6 +6,28 @@ open [Folded Distance](../../../layout/?piece=folded-distance).
 The example links below work over HTTP. A downloaded page also runs
 without a server.
 
+![Folded Distance with a two-line headline on the left](wide.webp)
+
+## Choosing the position
+
+Both frames below come from downloaded pages at 1280 × 800. The first
+centres the heading over Manta Crossing. **Find space** moved it to
+the upper left, keeping the wings visible. The drawing underneath stayed
+pixel-identical to the paused preview in Chromium.
+
+| Centre | After Find space |
+| --- | --- |
+| ![Night swim placed on the manta](before.webp) | ![Night swim moved clear of the wing](after.webp) |
+
+[Save the second page](night-swim.html) and open it locally. The animation
+respects reduced motion. [See the controls used for this export](compare.webp).
+
+| Phone gallery | Edit a wide drawing | Check a portrait with text |
+| --- | --- | --- |
+| ![Scenery on a phone](gallery-390.webp) | ![Salt Meridian on a phone](phone.webp) | ![Lantern Bell above the text controls](pinned.webp) |
+
+[Desktop gallery](gallery-1280.webp) · [Square](square.webp) · [Portrait](portrait.webp) · [Expanded preview](expanded.webp)
+
 ## A five-minute review
 
 1. Turn the featured drawing, then open **Try a layout**. The camera follows.
@@ -42,7 +64,9 @@ look, resizes the iframe, tests the copy link, opens both actual HTML
 downloads offline, and compares the editor's settings with the preview.
 It includes a literal closing tag in the headline and checks that the
 text never runs as a script. A phone check paints a known clear corner
-and verifies that Find space picks it.
+and verifies that Find space picks it. The test also interrupts the catalogue
+and drawing requests separately, checks that Retry keeps the headline,
+and verifies manual link copying when clipboard access is unavailable.
 
 The gallery uses WebP where supported and lazy PNG fallbacks. The test
 reports their total on-disk sizes. The 45-piece base used 616,802 bytes
