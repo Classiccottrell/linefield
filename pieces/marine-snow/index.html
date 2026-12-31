@@ -1,0 +1,140 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>linefield — marine snow</title>
+<style>
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #0a0a0d; }
+  canvas { display: block; width: 100vw; height: 100vh; }
+  .lf-export-row { position: fixed; top: 12px; right: 12px; display: flex; gap: 6px; z-index: 9999; }
+  .lf-export-row button { background: #222; color: #eee; border: 1px solid #444; border-radius: 4px;
+    padding: 4px 8px; font: 11px -apple-system, sans-serif; cursor: pointer; }
+</style>
+</head>
+<body>
+<canvas id="canvas" aria-label="Slow flakes of marine snow catch a slanted shaft of light beneath the rippling surface."></canvas>
+<div class="lf-export-row" data-lf-panel>
+  <button id="btn-baked">Baked HTML</button>
+  <button id="btn-source">Source</button>
+  <button id="btn-png-2x">PNG 2x</button>
+  <button id="btn-png-4x">PNG 4x</button>
+  <button id="btn-svg">SVG</button>
+  <button id="btn-prompt">Copy AI Prompt</button>
+</div>
+<script type="module">
+  import { createLinework } from '../../shared/linework.js';
+
+  // Suspended flecks settle through a pool of refracted light. The
+  // world moves down, while the shaft of sunlight moves across it.
+  // Text-safe zone: lower right. Anchor: the break in the surface.
+  const { sin, cos, exp, abs, PI, floor, max, min } = Math;
+  const tau = PI * 2;
+  const fract = x => x - floor(x);
+  const seed = i => fract(58391.148 * sin(101.37 * i + 7.2));
+  const particles = Array.from({ length: 9200 }, (_, i) => {
+    const near = seed(i + 1352);
+    return {
+      x: (seed(i + 88) - 0.5) * (i % 4 ? 710 : 1230), z: (i % 3 ? 525 : 773) * (near - 0.5),
+      phase: seed(i + 963), laps: seed(i + 960) > 0.84 ? 2 : 1,
+      skew: tau * seed(i + 310), size: 0.68 + 0.99 * near + 1.89 * seed(i + 23) ** 8,
+      light: 0.52 + 0.75 * seed(i + 521) ** 2,
+    };
+  });
+
+  createLinework({
+    pieceId: 'marine-snow', period: 64, span: 803,
+    defaults: { hue: 194, hueB: 234, saturation: 0, colorMode: 'gradient', colorA: '#62daff', colorB: '#5364ff' },
+    extraControls: [
+      { name: 'aperture', label: 'Light width', type: 'range', min: 0, max: 1, step: 0.01, default: 0.44 },
+      { name: 'slant', label: 'Refraction', type: 'range', min: -1, max: 1, step: 0.01, default: -0.69 },
+    ],
+    presets: {
+      whisper: { aperture: 0.25, slant: 0.29, density: 0.53, scale: 0.87, speed: 0.6 },
+      ink: { slant: -0.12, aperture: 0.21, density: 1.22, stroke: 1.24, angle: 352 },
+      neon: { colorA: '#89fffc', colorB: '#5468ff', saturation: 0.91, aperture: 0.7, glow: 1.18 },
+      drift: { scale: 1.2, slant: 0.9, motion: 1.8, speed: 0.51, aperture: 0.52, phase: 1.67 },
+      dense: { density: 1.82, stroke: 0.93, scale: 1.24, aperture: 0.82, slant: -0.87 },
+    },
+    draw({ v, view, time, dot, line, curve }) {
+      const top = -302, height = 735, across = 481 * v.slant;
+      const tide = 42 * sin(time * 2) * v.motion;
+      const root = 44 - 0.4 * across + tide;
+      const opening = 36 + 142 * v.aperture;
+      const width = p => opening + p * (125 + 93 * v.aperture);
+      const shift = across + 66 * v.motion * sin(3 * time);
+      const axis = p => root + p * shift;
+      const surface = (x, z) => top + z * 0.29 + (11 * sin(x / 43 + z / 52 - time * 4)
+        + 3.2 * cos(x / 16 - z / 22 + 5 * time) + 1.8 * sin(x / 7 + z / 27 - 7 * time)) * (0.54 + 0.46 * v.motion);
+
+      // Broken horizontal glints seen from below the water.
+      for (let i = 0; i < 238 * v.density; i++) {
+        const z = (seed(721 + i) - 0.5) * 353;
+        const start = root * 0.64 + (seed(i + 2) + seed(i + 483) - 1) * 740;
+        const length = 22 + 250 * seed(i + 66) ** 2;
+        const mid = start - root, glint = exp(-((mid / 164) ** 2 + (z / 117) ** 2));
+        const wave = sin(mid / 47 - time * 4 + z / 70);
+        curve(19, t => {
+          const x = start + (t - 0.5) * length;
+          return view.point(x, surface(x, z), z);
+        }, (0.165 + 0.83 * glint) * (0.7 + 0.3 * wave), 0.18 * seed(i), 0.85);
+      }
+
+      // A sharp rim in broken arcs. The angle advances slowly around
+      // the patch of light while the surface waves pass through it.
+      for (let i = 0; i < 119 * v.density; i++) {
+        const u = seed(i + 674);
+        const radius = 18 + (99 + 0.75 * opening) * u;
+        const start = tau * seed(i + 838) + v.motion * sin(time);
+        const arc = 0.44 + 2.2 * seed(i + 43);
+        curve(28, t => {
+          const a = start + arc * t;
+          const ripple = 1 + 0.13 * sin(4 * a + 3 * u + 2 * time) + 0.08 * sin(7 * a - time * 4);
+          const x = root + 1.61 * radius * cos(a) * ripple;
+          const z = radius * sin(a) * ripple;
+          return view.point(x, surface(x, z) - 2.1 * cos(5 * a), z);
+        }, 0.14 + 0.84 * (1 - u) ** 2, 0.04 + 0.24 * u, 0.92);
+      }
+
+      // Each glint illuminates a narrow path. Fragmenting the lower
+      // ends in depth lets the illuminated water fall away to black.
+      for (let i = 0; i < 192 * v.density; i++) {
+        const a = (seed(i + 944) - 0.5) * 1.92;
+        const z = 133 * (seed(i + 551) - 0.5);
+        const off = surface(root + opening * a, z) - top;
+        const length = 0.24 + 0.76 * seed(i + 246);
+        const focus = 0.4 + 0.6 * cos(13 * a + 2 * time) ** 4;
+        const ray = p => view.point(axis(p) + width(p) * a, top + off * (1 - p) + height * p, z * (1 + p));
+        let from = ray(0);
+        for (let j = 1; j <= 6; j++) {
+          const p = length * j / 6, to = ray(p);
+          line([from, to], (0.07 + 0.31 * focus ** 2) * (1 - p) * (1 - 0.57 * abs(a)), p, 0.91);
+          from = to;
+        }
+      }
+
+      const n = floor(4600 * v.density);
+      for (let i = 0; i < n; i++) {
+        const flake = particles[i];
+        const p = fract(flake.phase + time * flake.laps / tau);
+        const a = flake.skew + 2 * time + p * 3;
+        const x = flake.x + (sin(a) * 23 + 47 * cos(time + p * 6)) * v.motion;
+        const z = flake.z + 33 * v.motion * cos(a);
+        const dx = (x - axis(p)) / width(p);
+        const falloff = dx * dx + (z / (148 + 185 * p)) ** 2;
+        const beam = exp(-falloff * 1.42) * (2.12 + 0.94 * cos(dx * 13 + 2 * time) ** 2);
+        const light = flake.light * (0.098 + beam) * (1 - p ** 2) * min(1, 19 * p);
+        const [u, w] = view.point(x, top + p * height, z);
+        dot(u, w, flake.size, light, p);
+        if (flake.size > 1.97 && light > 0.08) {
+          // A near floc turns gently, shedding a few smaller grains.
+          const c = cos(a), s = sin(a);
+          dot(u + 2.8 * c, w + 3.2 * s, 0.85, 0.75 * light, p);
+          dot(u - 3.7 * s, w + 4.4 * c, 0.72, 0.59 * light, p);
+        }
+      }
+    },
+  });
+</script>
+</body>
+</html>

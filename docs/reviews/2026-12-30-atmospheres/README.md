@@ -1,0 +1,155 @@
+# Atmospheres
+
+[Play all ten drawings](atmospheres.html) · [Watch a six-second excerpt](motion.webp) · [Compare four revisions](revisions.webp) · [See all 51 drawings](collection.webp)
+
+Download the HTML review and open it locally. It holds this round of
+artwork, including the previous four versions, in one file. Spin a drawing,
+try a second look, then press Compare on a revision. Drag the divider
+across the moving picture. The two versions share a clock and follow
+the same turn. Download HTML saves the current drawing with your settings.
+
+For the full editor, serve the repository root and open `pieces/<slug>/`.
+The links below lead to the standalone animations. The
+[square PNG collection](../../../stills.zip) includes each one at rest.
+
+## What to watch
+
+| Drawing | Loop | Try this |
+| --- | ---: | --- |
+| [Thunderhead](../../../downloads/thunderhead.html) | 32 s | Turn the cloud through 90°. Reverse Wind shear and follow a bright patch from deep inside it out to the anvil. |
+| [Fog Bank](../../../downloads/fog-bank.html) | 36 s | Shorten the fall until the mist catches at the crest, then stretch it down into the valley. Eddies pull the streams apart. |
+| [Bias Cut](../../../downloads/grain-mask.html) | 24 s | Close Cut width completely. Open the slits again as you bow the paper with Camber. The openings turn with the sheet. |
+| [Vent Plume](../../../downloads/vent-plume.html) | 28 s | Set Crosscurrent to the opposite extreme. The source stays rooted to the seabed while the outer threads curl back over the column. |
+| [Marine Snow](../../../downloads/marine-snow.html) | 64 s | Narrow the beam and change Refraction. A sinking fleck is visible for only the time it spends in the moving light. |
+| [Siphonophore](../../../downloads/siphonophore.html) | 36 s | Set Bend low to see a contraction travel along the bells. Raise it and look for the lag in the fine threads. |
+| [Old Road](../../../downloads/old-road.html) | 60 s | Raise Relief. Follow one pair of wheel tracks over successive rises and look for the road picking up on the far side. |
+| [Beacons](../../../downloads/beacons.html) | 60 s | On a narrow screen raise Fires from one to six. Watch a summit catch and the last embers leave the previous fire. |
+| [Wireframe Lattice](../../../downloads/wireframe-lattice.html) | 24 s | Change Tension. Light follows the diagonal crease as opposite corners pull apart. |
+| [Globe](../../../downloads/globe.html) | 20 s | Lower Belt and the lines spread across the globe. Raise it and watch the narrow band cross the lit rim. |
+
+Durations use Speed 1. The excerpt starts all six additions together,
+samples the running canvases every 67 ms and restarts after 90 frames.
+The complete periods differ. Compare the quarter turns of the clock for
+the [six additions](cycles-1.webp) and [four revisions](cycles-2.webp).
+
+## Art direction
+
+[Four before and after pairs](revisions.webp) compare the gallery captures
+at [the published starting point](https://github.com/Classiccottrell/linefield/tree/de4cbd38)
+with the new defaults. In Old Road and Beacons the first question is where
+the eye goes in a small card. The road has two tracks, a higher horizon
+on either side of the pass and grain that falls behind the foreground.
+The beacons throw light onto the mountain beneath each fire. In Globe and
+Wireframe Lattice the subject control changes where the lines gather,
+which changes the shape of the highlight.
+
+[Compare the six additions with their neighbours](neighbours.webp).
+Thunderhead holds a mass of light above the rain. Fog Bank breaks over
+an unseen edge. The sheet in Bias Cut gets its silhouette from openings
+cut before projection. Its moving crease and three tapered voids separate
+it from Pleat and Fracture. The additions to Deep Sea follow a rising
+column, a slow fall and one continuous stem.
+
+[Controls at minimum, default and maximum](controls-1.webp) ·
+[More controls](controls-2.webp) ·
+[Five looks for each new piece](looks-1.webp) ·
+[Five looks for each revision](looks-2.webp)
+
+The control strips hold the rest of the drawing at its defaults.
+After each pair of extremes I restored the original value and compared
+the resulting pixels to the starting frame. In Siphonophore the original
+Ink framing clipped the first bell. The revised view gives it space
+above the bend.
+
+## Using the drawings on a page
+
+[Wide layouts with the new pieces](wide-1.webp) · [Wide layouts with the revisions](wide-2.webp) · [Phone layouts](portrait.webp)
+
+On a wide screen, set a short headline at lower left for Thunderhead and
+lower right for Marine Snow. Most other drawings leave room at upper left.
+The phone examples put the copy above the drawing. These are separate
+390 × 844 renders, with the type drawn over the image for review. The HTML
+exports contain only the animation.
+
+| Collection | Gallery at 1280 px | Gallery at 390 px |
+| --- | --- | --- |
+| Weather | [Thunderhead](gallery-thunderhead.webp) | [Thunderhead on a phone](gallery-thunderhead-phone.webp) |
+| Surfaces | [Bias Cut](gallery-grain-mask.webp) | [Bias Cut on a phone](gallery-grain-mask-phone.webp) |
+| Deep Sea | [Siphonophore](gallery-siphonophore.webp) | [Siphonophore on a phone](gallery-siphonophore-phone.webp) |
+
+The gallery captures use reduced motion and local fallback fonts. Each
+of the ten featured drawings and its gallery card fit at 320, 360, 390,
+620, 740, 845, 960, 1080 and 1280 CSS pixels. The new Weather filter adds
+a second line of categories at some desktop widths.
+
+## Printing and taking a copy
+
+- The six additions redraw at 2× and 4× for PNG. PNG includes the paper,
+  colour, grain and glow. The four revisions still enlarge the canvas.
+- For SVG, the three Deep Sea drawings retain editable strokes. Thunderhead,
+  Fog Bank and Bias Cut take a repeatable sample of up to 24,000 visible
+  points. The sample includes dots from the layers drawn last.
+- A quick print after a slider change exposed the previous PNG frame on
+  all four revisions. Globe and Wireframe Lattice also reused the previous
+  SVG paths. The print now redraws at the current time. Old Road finishes
+  the pending terrain rebuild before printing.
+- [The regression check](../../../tools/test-atmospheres.mjs) freezes the
+  clock, edits one subject control and downloads before the next frame.
+  Every file must differ from the original and match the settled result.
+  This covers both PNG sizes and SVG on every drawing listed here.
+
+## Old Road drawing speed
+
+On a phone the near ground extends far beyond the canvas. Each column has
+its own view of the hills in front of it. Projecting the four screen
+corners back onto the drawing lets the renderer skip whole columns
+and test individual marks against the crop before shading them.
+
+| Canvas | Look | Before culling | After culling |
+| --- | --- | ---: | ---: |
+| 390 × 844 | Default | 39.9 ms | 24.0 ms |
+| 390 × 844 | Dense | 73.2 ms | 45.0 ms |
+| 1280 × 800 | Default | 50.3 ms | 35.7 ms |
+| 1280 × 800 | Dense | 84.8 ms | 65.5 ms |
+
+These are medians over 45 manually advanced frames per version in
+headless Chromium 151 on Linux, with software Canvas 2D. Both versions
+use the revised artwork. The test alternated between them in batches
+of 15 after warmup. At each size and density it compared 20 matching
+frames with different angles, offsets, scales, stroke weights, glow,
+phase and inversion. All 80 pairs had identical pixels.
+
+## How to verify
+
+Run the [delivery checks](../../../ROADMAP.md#delivery-rules) and
+`npm run test-atmospheres`. Use the Chromium shipped with the project's
+Playwright dependency. A software rendering check on Linux identified
+SwiftShader in both runs, yet turning off accelerated Canvas 2D changed
+the untouched Folded Distance thumbnail from 85,614 to 87,172 bytes
+and pushed Veil Current above the ink limit. Repeating the normal build
+restored the published images with no change to the limits.
+
+- Compared with `de4cbd38`, all 41 untouched pieces retain the same
+  editor, PNG and WebP thumbnails, square still and standalone HTML bytes.
+  Each of the 51 archive entries matches the 800 × 800 still on disk.
+  The complete set of WebP thumbnails is 735,018 bytes. The PNG equivalents
+  total 3,578,875 bytes.
+- All ten first and last frames match exactly at 1280 × 800 and 390 × 800.
+  The phone test samples every second. Beacons retained at least 1,346
+  bright pixels throughout its cycle, with a peak of 2,186.
+- All 51 pieces animated in Chromium 151, Firefox 153 and WebKit 26.5.
+  The three engines each exercised the gallery, a narrow editor and
+  all five download formats on the ten changed pieces after a turn.
+  The offline pages retained the editor settings. In WebKit, even a blank
+  local page failed with Playwright's offline switch. The check instead
+  blocked all HTTP and HTTPS requests and opened the local files.
+- The [position test](../../../tools/test-position.mjs) checks a paused
+  turn, return to the same pixels and a separate move on all 51 drawings.
+  The [gallery test](../../../tools/test-gallery.mjs) checks the published
+  presets and editor, including printed dimensions and vector geometry.
+
+## Remaining review
+
+Review the art at full size and on a physical phone, especially Old Road
+with high Density. The measurements cover software rendering and emulated
+viewports. The owner's visual decision, version and release date are open.

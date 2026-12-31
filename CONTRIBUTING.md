@@ -53,6 +53,28 @@ first frame asynchronously can put `data-pending` on the canvas, remove
 it after painting and dispatch `linefield:ready` on the canvas. The gallery
 keeps showing the poster until then.
 
+### Drawing a volume in grain
+
+For a mass of fine marks, see [Thunderhead](pieces/thunderhead/index.html)
+and [Bias Cut](pieces/grain-mask/index.html). `createStipple` works in the
+same 1,000-unit field as `createLinework`. Its `dot(x, y, z, light, size)`
+accepts unprojected points. The renderer turns them around the origin,
+accumulates light and applies the palette after exposure.
+
+Seed the points once with `grainRandom`. Give the first few thousand
+points the same distribution as the full set. The renderer supplies a
+density adjusted to the viewport, so iterate through that fraction of
+the possible marks. Include enough points for Density 2. Keep every
+term in the motion periodic over one full turn of `time`. This lets
+a print replay the same frame at 2× or 4×. SVG exports a deterministic
+sample of up to 24,000 visible marks.
+
+Run `npm run test-atmospheres` for a full cycle of all ten compositions
+in this release at 390 × 800. The test compares resting pixels across the
+seam and looks for a lost focal point in Beacons. It also compares both
+PNG sizes and SVG downloaded immediately after a change with those
+downloaded after the drawing settles.
+
 ## Adding a piece to the gallery
 
 1. Build the piece as described above.
@@ -141,7 +163,7 @@ Every piece gets these controls for free via `createControlPanel()`
 `invert`, `density`.
 
 The editor handles pointer and keyboard input for Spin and Move. `createLinework()`
-applies the offset for you. In a custom renderer call
+and `createStipple()` apply the offset for you. In a custom renderer call
 `frameOffset(values, width, height)` from `shared/framing.js` with the
 backing dimensions of your canvas. Add its `dx` and `dy` after projecting
 to screen space so rotation and scale leave the pointer aligned. Apply the

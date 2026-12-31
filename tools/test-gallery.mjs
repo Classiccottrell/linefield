@@ -108,7 +108,9 @@ async function gallery() {
 async function editor() {
   const page = await viewport(390, 844, true);
   await page.goto(base + '/?collection=deep-sea');
-  assert.equal(await page.locator('.card:not([hidden])').count(), 2);
+  const deepSea = collections.find(c => c.id === 'deep-sea').slugs;
+  assert.deepEqual(await page.locator('.card:not([hidden])').evaluateAll(cards =>
+    cards.map(card => card.dataset.slug).sort()), [...deepSea].sort());
   assert.equal(await page.locator('iframe').count(), 0, 'Reduced motion should start on the poster');
   const bounds = await page.locator('#screen').boundingBox();
   assert.ok(bounds.y + bounds.height < 844 && bounds.height > 210);
@@ -217,8 +219,9 @@ async function artworkExports() {
     await file.delete();
     return content;
   };
-  const drawings = collections.filter(c => ['scenery', 'deep-sea', 'architecture', 'botanicals'].includes(c.id));
-  for (const slug of drawings.flatMap(c => c.slugs)) {
+  const drawings = collections.filter(c => ['scenery', 'weather', 'deep-sea', 'architecture', 'botanicals'].includes(c.id));
+  const grain = new Set(['thunderhead', 'fog-bank', 'grain-mask']);
+  for (const slug of [...drawings.flatMap(c => c.slugs), 'grain-mask']) {
     await page.goto(base + '/pieces/' + slug + '/?preset=neon');
     for (const factor of [2, 4]) {
       const png = await download('png-' + factor + 'x');
@@ -228,11 +231,15 @@ async function artworkExports() {
     }
     const svg = (await download('svg')).toString();
     assert.ok(!/NaN|Infinity|undefined/.test(svg), slug + ' invalid vector geometry');
-    const valid = await page.evaluate(source => {
+    const valid = await page.evaluate(({ source, stipple }) => {
       const doc = new DOMParser().parseFromString(source, 'image/svg+xml');
-      return !doc.querySelector('parsererror') && doc.querySelectorAll('polyline[opacity]').length > 50;
-    }, svg);
-    assert.ok(valid, slug + ' is missing editable paths');
+      if (doc.querySelector('parsererror, image')) return false;
+      if (!stipple) return doc.querySelectorAll('polyline[opacity]').length > 50;
+      const marks = doc.querySelectorAll('circle');
+      return marks.length > 1000 && marks.length <= 24000 &&
+        [...marks].every(mark => +mark.getAttribute('r') > 0);
+    }, { source: svg, stipple: grain.has(slug) });
+    assert.ok(valid, slug + ' is missing editable geometry');
 
     // The two wings reuse one mesh until the density changes. Check the
     // paths in the export so a change to just the speckles cannot pass.

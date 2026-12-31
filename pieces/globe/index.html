@@ -36,19 +36,12 @@
   import { exportPng, exportSvg, bakeHtml, exportSource, describeForAI } from '../../shared/export.js';
   import { createOrbit } from '../../shared/pointer.js';
 
-  // globe — a tilted sphere described only by parallel latitude slices,
-  // whose hairlines crowd and brighten toward the limb.
+  // Parallel slices crowd into a moving belt and catch a second, thinner
+  // light at the limb. End the lines before either pole and fade the
+  // smallest circles, so the pole never becomes a bright dot.
   //
-  // There are no longitude lines and no pole marker: the slices are spaced
-  // evenly along the axis (not evenly in latitude angle, which would bunch
-  // them at the poles), stop short of both poles, and fade as they shrink,
-  // so neither pole ever collects light.
-  //
-  // Text-safe zone: the left third of the frame. The sphere sits in the
-  // central square, nudged right of centre.
-  // Anchor: the brightest limb arc, upper right. It is not drawn as a glow:
-  // a screen-fixed rim weight lifts the slices where they turn edge-on on
-  // that side, and they stack there additively.
+  // Text-safe zone: left quarter, above the sphere in portrait.
+  // Anchor: the belt as it turns up into the bright right limb.
   //
   // Latitude slices are rotationally symmetric about their own axis, so a
   // spin about the pole would be invisible. The axis therefore leans at a
@@ -66,23 +59,24 @@
   resize();
 
   // Slice count derives per frame from density — no persistent array.
-  const BASE_SLICES = 54;
+  const BASE_SLICES = 49;
   const SEG = 144;            // segments per slice
   const Y_MAX = 0.94;         // slices stop short of the poles
-  const OBLIQUITY = 0.3;      // radians the axis leans off its mean direction
+  const OBLIQUITY = 0.43;      // radians the axis leans off its mean direction
   const PRECESS_PERIOD = 20;  // seconds per precession turn at speed 1
-  const NOD_PERIOD = 13;      // seconds per nod cycle (Motion's gesture)
-  const BUCKETS = 8;          // alpha levels a slice's runs are stroked in
+  const NOD_PERIOD = 10;      // seconds per nod cycle (Motion's gesture)
+  const BUCKETS = 12;          // alpha levels a slice's runs are stroked in
   // Screen direction of the rim light, pointing away from the left-third
   // safe zone (canvas y runs down, so this is up and to the right).
   const LX = 0.78, LY = -0.62;
   let paths = [];
+  let clock = 0;
 
   const PRESETS = {
-    whisper: { opacity: 1, stroke: 1, density: 0.6, glow: 0, motion: 0.5 },
-    ink:     { opacity: 1, stroke: 1.5, density: 0.75, glow: 0 },
+    whisper: { opacity: 1, stroke: 1, density: 0.6, glow: 0, motion: 0.5, belt: 0.15, rotX: 16 },
+    ink:     { opacity: 1, stroke: 1.5, density: 0.75, glow: 0, rotX: 56, belt: 0.68 },
     neon:    { opacity: 0.9, stroke: 0.9, density: 1.05, saturation: 0.9, glow: 1.1 },
-    drift:   { opacity: 0.75, stroke: 0.8, density: 0.8, speed: 0.4, motion: 1.8, phase: 0.8 },
+    drift:   { opacity: 0.75, stroke: 0.8, density: 0.8, speed: 0.4, motion: 1.8, phase: 0.55, belt: 0.28, rotY: -27 },
     dense:   { opacity: 0.9, stroke: 0.9, density: 1.5, glow: 0.4, rotX: 26 },
   };
 
@@ -92,7 +86,8 @@
     presets: PRESETS,
     onChange: () => {},
     extraControls: [
-      { name: 'rotX', label: 'Pitch', type: 'range', min: -90, max: 90, step: 1, default: 34, category: 'interaction' },
+      { name: 'belt', label: 'Belt', type: 'range', min: 0, max: 1, step: 0.01, default: 0.94, category: 'form' },
+      { name: 'rotX', label: 'Pitch', type: 'range', min: -90, max: 90, step: 1, default: 23, category: 'interaction' },
       { name: 'rotY', label: 'Yaw', type: 'range', min: -180, max: 180, step: 1, default: 0, category: 'interaction' },
     ],
     // Monochrome by default (house look §1). The hue pair is what the neon
@@ -165,13 +160,14 @@
     const slices = Math.max(8, Math.round(BASE_SLICES * values.density));
     const light = values.invert ? 0.14 : 0.88 - 0.26 * values.saturation;
     const lineWidth = 0.5 + values.stroke * 0.4;
-    const peak = values.opacity * (values.invert ? 0.76 : 0.81);
+    const peak = values.opacity * (values.invert ? 0.85 : 1);
 
     // Speed is the tempo of everything (Speed 0 is a still frame). The axis
     // precesses once per PRECESS_PERIOD; Motion is the amplitude of a
     // separate slow nod of its lean, so Motion 0 keeps the precession and
     // loses the nod.
-    const t = elapsed * values.speed;
+    clock += dt * values.speed;
+    const t = clock;
     // Starts half a turn in, so the opening frames show the slices open.
     const precess = (t / PRECESS_PERIOD + 0.5) * Math.PI * 2;
     const lean = OBLIQUITY + values.motion * 0.1 * Math.sin((t / NOD_PERIOD) * Math.PI * 2);
@@ -188,11 +184,19 @@
     const cy = placement.dy + H / 2;
     camera.set({ ...view, fov, cx, cy });
 
-    // Phase restructures the slicing: identity at 0, and increasingly
-    // bunches slices toward the equator. Monotonic in v, so slices never
-    // cross.
-    const warp = (v) => Math.sign(v) * Math.pow(Math.abs(v), 1 + values.phase * 0.9);
+    // A narrow belt of close parallels travels about the pole with the
+    // light. Its spacing stays ordered even at maximum Belt and Phase.
+    // The end correction pins both poles as the band moves.
+    const centreY = -0.28 + 0.14 * Math.sin(precess + 1.35 + values.phase * Math.PI);
+    const band = v => 0.28 * Math.tanh((v - centreY) / 0.28);
+    const lo = band(-1), hi = band(1);
+    const warp = v => {
+      const latitude = Math.sign(v) * Math.abs(v) ** (1 + values.phase * 0.65);
+      const w = values.belt * 0.97;
+      return 2 * (latitude + 1 - w * (band(latitude) - lo)) / (2 - w * (hi - lo)) - 1;
+    };
 
+    const beltY = warp(centreY);
     for (let k = 0; k < slices; k++) {
       const f = slices === 1 ? 0.5 : k / (slices - 1);
       const y = warp(f * 2 - 1) * Y_MAX;
@@ -221,14 +225,13 @@
         const limb = 1 - Math.abs(facing);
         const nl = Math.hypot(n.x, n.y) || 1;
         const rim = Math.max(0, (n.x * LX + n.y * LY) / nl);
-        const back = facing > 0 ? 0.36 : 1;
-        // Toward the lit side the limb brightens; away from it the limb is
-        // held down, since the slices' envelope already crowds there.
-        const lit = rim ** 2;
-        // A grazing band sweeps over the latitudes as the pole turns.
-        // Keep the back half dim enough for the raised edge to read.
-        const sheen = Math.exp(-((f - 0.54 - 0.24 * sp) ** 2) / 0.021);
-        weights.push(back * ((0.34 + 0.29 * sheen) * (1 - 0.65 * limb * (1 - rim)) + 1.31 * limb ** 2 * lit));
+        // A raking light skims the front, leaving a thin echo on the
+        // far side. Keep enough negative space for the belt to turn.
+        const back = facing > 0 ? 0.34 : 1;
+        const raking = Math.max(0, n.x * 0.82 - n.y * 0.41 - n.z * 0.38);
+        const sheen = Math.exp(-(((y - beltY) / 0.135) ** 2));
+        const face = 0.32 + 0.66 * raking ** 2 + 0.85 * sheen;
+        weights.push(back * (face * (1 - 0.65 * limb * (1 - rim)) + 2.1 * limb ** 1.65 * rim ** 2));
       }
 
       const pts = camera.projectPath(model);
@@ -298,9 +301,18 @@
   });
   loop.start();
 
-  document.getElementById('btn-png-2x')?.addEventListener('click', () => exportPng(canvas, { multiplier: 2 }));
-  document.getElementById('btn-png-4x')?.addEventListener('click', () => exportPng(canvas, { multiplier: 4 }));
-  document.getElementById('btn-svg')?.addEventListener('click', () => exportSvg(paths, { width: canvas.width, height: canvas.height }));
+  // A slider can change after the last animation frame, even while paused.
+  // Redraw at the same instant so the print contains the current settings.
+  for (const multiplier of [2, 4]) {
+    document.getElementById('btn-png-' + multiplier + 'x')?.addEventListener('click', () => {
+      drawFrame(0, 0, currentValues);
+      exportPng(canvas, { multiplier });
+    });
+  }
+  document.getElementById('btn-svg')?.addEventListener('click', () => {
+    drawFrame(0, 0, currentValues);
+    exportSvg(paths, { width: canvas.width, height: canvas.height });
+  });
   document.getElementById('btn-baked')?.addEventListener('click', () => {
     bakeHtml({ sourceHtml: document.documentElement.outerHTML, values: panel.values })
       .catch((err) => console.error('bakeHtml failed', err));

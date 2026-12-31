@@ -29,6 +29,60 @@ A circle emerges from a horizon of broken strokes. The current pulls its lower h
 - **Anchor:** the seam where the circle meets the horizon
 - **Controls:** Spin, Tilt, Scale, Position X, Position Y, Speed, Stroke, Opacity, Saturation, Color Mode, Color A, Color B, Hue, Hue B, Invert, Glow, Angle, Motion, Phase, Density, Elevation, Surface drift
 
+## Thunderhead
+
+A tower of cloud gathers over thin curtains of rain. Light wells up inside the cloud and fades into the anvil.
+
+- **Tags:** weather, cloud, storm, sky, rain, light, grain
+- **Text-safe zone:** lower left, above the cloud in portrait
+- **Anchor:** the light inside the rising tower
+- **Controls:** Spin, Tilt, Scale, Position X, Position Y, Speed, Stroke, Opacity, Saturation, Color Mode, Color A, Color B, Hue, Hue B, Invert, Glow, Angle, Motion, Phase, Density, Inner light, Wind shear
+
+## Fog Bank
+
+Mist spills through a saddle in the rock. A crosswind pulls the falling streams apart.
+
+- **Tags:** weather, fog, grain, landscape, mist, mountains
+- **Text-safe zone:** upper left
+- **Anchor:** the lit saddle where the mist spills over
+- **Controls:** Spin, Tilt, Scale, Position X, Position Y, Speed, Stroke, Opacity, Saturation, Color Mode, Color A, Color B, Hue, Hue B, Invert, Glow, Angle, Motion, Phase, Density, Fall length, Eddies
+
+## Bias Cut
+
+Three tapered cuts open through a sheet of grain. Light slides along the crease as the paper bows.
+
+- **Tags:** grain, mask, paper, fold, geometric, abstract
+- **Text-safe zone:** upper left
+- **Anchor:** the hinge at the ends of the cuts
+- **Controls:** Spin, Tilt, Scale, Position X, Position Y, Speed, Stroke, Opacity, Saturation, Color Mode, Color A, Color B, Hue, Hue B, Invert, Glow, Angle, Motion, Phase, Density, Cut width, Camber
+
+## Vent Plume
+
+A bright vent sends mineral traces up from the seabed. A crosscurrent rolls them into a loose spiral.
+
+- **Tags:** deep sea, ocean, hydrothermal, current, lines, smoke
+- **Text-safe zone:** upper left
+- **Anchor:** the bright opening at the foot of the plume
+- **Controls:** Spin, Tilt, Scale, Position X, Position Y, Speed, Stroke, Opacity, Saturation, Color Mode, Color A, Color B, Hue, Hue B, Invert, Glow, Angle, Motion, Phase, Density, Pressure, Crosscurrent
+
+## Marine Snow
+
+A shaft of light moves beneath the rippling surface. Sinking flecks flare briefly as they cross it.
+
+- **Tags:** deep sea, ocean, water, underwater, particles, light, snow
+- **Text-safe zone:** lower right
+- **Anchor:** the break in the surface above the shaft of light
+- **Controls:** Spin, Tilt, Scale, Position X, Position Y, Speed, Stroke, Opacity, Saturation, Color Mode, Color A, Color B, Hue, Hue B, Invert, Glow, Angle, Motion, Phase, Density, Light width, Refraction
+
+## Siphonophore
+
+A pulse travels down a chain of transparent bells. Fine threads unfurl below the last bend.
+
+- **Tags:** deep sea, ocean, life, colony, organic, 3d
+- **Text-safe zone:** upper left
+- **Anchor:** the row of bells on the first bend
+- **Controls:** Spin, Tilt, Scale, Position X, Position Y, Speed, Stroke, Opacity, Saturation, Color Mode, Color A, Color B, Hue, Hue B, Invert, Glow, Angle, Motion, Phase, Density, Bend, Contraction
+
 ## Lantern Bell
 
 A jellyfish contracts its glassy bell. A wave travels down four folded arms and a fringe of fine tentacles.
@@ -130,12 +184,12 @@ A cloud of fine grain drifts through a dark field, leaving a quiet stretch of sk
 
 ## Wireframe Lattice
 
-A floating grid flexes. Light gathers along the fold that turns edge-on.
+Opposite corners pull a floating grid into a saddle. Light runs along a single crease.
 
 - **Tags:** geometric, 3d
 - **Text-safe zone:** left quarter and top band
-- **Anchor:** fold crest, upper right, travelling across the sheet
-- **Controls:** Scale, Position X, Position Y, Speed, Stroke, Opacity, Saturation, Color Mode, Color A, Color B, Hue, Hue B, Invert, Glow, Angle, Motion, Phase, Density, Pitch, Yaw
+- **Anchor:** the bright crease crossing the middle of the sheet
+- **Controls:** Scale, Position X, Position Y, Speed, Stroke, Opacity, Saturation, Color Mode, Color A, Color B, Hue, Hue B, Invert, Glow, Angle, Motion, Phase, Density, Tension, Pitch, Yaw
 
 ## Longwave
 
@@ -238,12 +292,12 @@ Two folded bands of ivory marks move on either side of a narrow gap.
 
 ## Globe
 
-Parallel lines wrap a tilted globe, closing into a silver edge as the sphere turns.
+A belt of close parallels turns across a tilted sphere and meets a silver rim.
 
 - **Tags:** 3d, geometric
-- **Text-safe zone:** left third
-- **Anchor:** limb arc, upper right
-- **Controls:** Scale, Position X, Position Y, Speed, Stroke, Opacity, Saturation, Color Mode, Color A, Color B, Hue, Hue B, Invert, Glow, Angle, Motion, Phase, Density, Pitch, Yaw
+- **Text-safe zone:** left quarter, above the sphere in portrait
+- **Anchor:** belt turning into the right rim
+- **Controls:** Scale, Position X, Position Y, Speed, Stroke, Opacity, Saturation, Color Mode, Color A, Color B, Hue, Hue B, Invert, Glow, Angle, Motion, Phase, Density, Belt, Pitch, Yaw
 
 ## Dune
 
@@ -349,7 +403,7 @@ A dark seam of dust cuts across the bright centre of a rotating galaxy seen almo
 Fires catch from summit to summit. Each flame briefly reveals the ridges of its mountain.
 
 - **Tags:** grain, depth, kinetic, landscape, mountains
-- **Text-safe zone:** the sky above the range, top quarter; the bottom fifth
+- **Text-safe zone:** the sky in the top quarter and the bottom fifth
 - **Anchor:** the newest fire, just right of centre, stepping right along the chain
 - **Controls:** Scale, Position X, Position Y, Speed, Stroke, Opacity, Saturation, Color Mode, Color A, Color B, Hue, Hue B, Invert, Glow, Angle, Motion, Phase, Density, Fires
 
@@ -367,7 +421,7 @@ Wind drives snow up a steep mountain face and tears a plume from the crest.
 A pale road winds across moonlit moorland. The track disappears behind each rise and returns in the distance.
 
 - **Tags:** grain, depth, kinetic, landscape
-- **Text-safe zone:** the sky above the horizon, the top 40%
+- **Text-safe zone:** the sky in the top quarter
 - **Anchor:** the near road at the foot of the frame, lower centre
 - **Controls:** Scale, Position X, Position Y, Speed, Stroke, Opacity, Saturation, Color Mode, Color A, Color B, Hue, Hue B, Invert, Glow, Angle, Motion, Phase, Density, Relief
 

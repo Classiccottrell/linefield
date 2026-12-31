@@ -1,0 +1,195 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>linefield — siphonophore</title>
+<style>
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #0a0a0d; }
+  canvas { display: block; width: 100vw; height: 100vh; }
+  .lf-export-row { position: fixed; top: 12px; right: 12px; display: flex; gap: 6px; z-index: 9999; }
+  .lf-export-row button { background: #222; color: #eee; border: 1px solid #444; border-radius: 4px;
+    padding: 4px 8px; font: 11px -apple-system, sans-serif; cursor: pointer; }
+</style>
+</head>
+<body>
+<canvas id="canvas" aria-label="A row of translucent swimming bells contracts along a curved stem. The fine threads below it drift out of step."></canvas>
+<div class="lf-export-row" data-lf-panel>
+  <button id="btn-baked">Baked HTML</button>
+  <button id="btn-source">Source</button>
+  <button id="btn-png-2x">PNG 2x</button>
+  <button id="btn-png-4x">PNG 4x</button>
+  <button id="btn-svg">SVG</button>
+  <button id="btn-prompt">Copy AI Prompt</button>
+</div>
+<script type="module">
+  import { createLinework } from '../../shared/linework.js';
+
+  // A travelling contraction links the swimming bells. Separate threads
+  // drift from the feeding end, each with its own slack and buoyancy.
+  // Text-safe zone: upper left. Anchor: the lit row of bells on the bend.
+  const { sin, cos, hypot, PI, floor, ceil, min, max } = Math;
+  const tau = 2 * PI;
+  const frac = n => n - floor(n);
+  const seed = i => frac(sin(i * 289.147 + 2.93) * 12811.33);
+
+  // Resample by distance along the stem. A turn or a tighter bend
+  // shouldn't send the bells sliding into a heap on the inside curve.
+  function stemAt(time, v) {
+    const path = [], distance = [0], n = 250;
+    const swell = 0.3 * v.motion * sin(time);
+    const reach = 147 + 214 * v.bend;
+    for (let i = 0; i <= n; i++) {
+      const t = i / n, a = 6.29 * t + 0.43 + swell;
+      const x = 116 - 178 * t + reach * cos(a) + 24 * v.motion * sin(1.47 * a - time);
+      const y = -352 + 572 * t + 34 * sin(a * 2) + 21 * sin(a - time) * v.motion;
+      const z = 133 * sin(a - 0.58) + 55 * v.motion * sin(5 * t + time);
+      if (i) {
+        const p = path[i - 1];
+        distance.push(distance[i - 1] + hypot(p[0] - x, p[1] - y, p[2] - z));
+      }
+      path.push([x, y, z]);
+    }
+    function at(t) {
+      const d = min(1, max(0, t)) * distance[n];
+      let a = 0, b = n;
+      while (b > a + 1) {
+        const k = (a + b) >> 1;
+        if (distance[k] > d) b = k;
+        else a = k;
+      }
+      const f = (d - distance[a]) / (distance[b] - distance[a]);
+      return path[a].map((p, k) => p + (path[b][k] - p) * f);
+    }
+    return { at, length: distance[n] };
+  }
+
+  createLinework({
+    pieceId: 'siphonophore', period: 36, span: 932,
+    defaults: { hue: 179, hueB: 258, saturation: 0, colorMode: 'gradient', colorA: '#4afffc', colorB: '#8a59ff' },
+    extraControls: [
+      { name: 'bend', label: 'Bend', type: 'range', min: 0, max: 1, step: 0.01, default: 0.66 },
+      { name: 'pulse', label: 'Contraction', type: 'range', min: 0, max: 1, step: 0.01, default: 0.57 },
+    ],
+    presets: {
+      whisper: { scale: 0.84, density: 0.56, pulse: 0.24, bend: 0.32, speed: 0.71 },
+      ink: { scale: 0.88, density: 0.83, pulse: 0.83, bend: 0.76, stroke: 1.34, angle: 342 },
+      neon: { saturation: 0.88, glow: 0.88, pulse: 0.78, colorA: '#a0ffea', colorB: '#9771ff' },
+      drift: { speed: 0.54, scale: 0.73, angle: 29, motion: 1.8, pulse: 0.49, bend: 0.72, phase: 0.63 },
+      dense: { scale: 1.01, stroke: 0.77, density: 1.7, pulse: 0.37, bend: 0.43, phase: 1.24 },
+    },
+    draw({ view, time, v, line, curve, dot }) {
+      const { at, length } = stemAt(time, v);
+      const beat = 4 * time, density = v.density, mo = v.motion;
+      const project = view.point;
+      const pulse = t => (0.5 + 0.5 * cos(12.6 * t - beat)) ** 4;
+      const spacing = length / 27;
+      const unit = 0.34 + 0.66 * spacing / 50;
+      // Build an orthogonal frame at each bell, with its long axis
+      // tangent to the stem and two radii across the opening.
+      function frame(t) {
+        const [x, y, z] = at(t);
+        const a = at(t - 0.007), b = at(t + 0.007);
+        const dx = b[0] - a[0], dy = b[1] - a[1], dz = b[2] - a[2];
+        const l = hypot(dx, dy, dz), w = hypot(dx, dy);
+        const tx = dx / l, ty = dy / l, tz = dz / l, nx = -dy / w, ny = dx / w;
+        return (h, u, r) => project(x + tx * h + nx * u - tz * ny * r,
+          y + ty * h + ny * u + tz * nx * r, z + tz * h + w / l * r);
+      }
+
+      const stem = [];
+      for (let i = 0; i <= 186; i++) stem.push(project(...at(i / 186)));
+      line(stem, 0.66, 0.12, 1.22);
+      // Narrow canals spiral around the central stem.
+      const joins = Array.from({ length: 148 }, (_, i) => frame(i / 147));
+      for (let j = 0; j < ceil(7 * density); j++) {
+        line(joins.map((joint, i) => {
+          const a = i / 5 + j * 2.39 - time;
+          const radius = 3 + 6 * pulse(i / 147);
+          return joint(0, radius * cos(a), radius * sin(a));
+        }), 0.29, j / 14, 0.76);
+      }
+      for (let i = 0; i < 17; i++) {
+        const t = (0.4 + i) / 27, local = frame(t), beat = pulse(t);
+        const turnIn = Math.exp(-(((t - 0.48) / 0.086) ** 2));
+        const size = unit * (0.77 + 0.38 * sin(PI * (i + 1) / 18)) * (1 - 0.34 * turnIn);
+        const squeeze = v.pulse * (0.14 + (0.8 + 0.25 * mo) * beat);
+        const radius = (43 - 15 * squeeze) * size;
+        const tall = spacing * (1.28 + 0.22 * squeeze) * (1 - 0.23 * turnIn);
+        const side = i % 2 ? -1 : 1;
+        const turn = 0.86 * sin(5 * t + 0.58) + 0.41 * mo * sin(time - 3 * t);
+        const c = cos(turn), s = sin(turn);
+        const level = 0.69 + 0.31 * beat;
+        function bell(u, a) {
+          const profile = Math.sqrt(u) * (1.86 - 0.9 * u);
+          const r = radius * profile * (1 + u * 0.06 * cos(7 * a));
+          const lean = side * radius * (0.21 + 0.9 * u);
+          const d = r * cos(a) + lean, e = r * sin(a);
+          return local(tall * (u - 0.42) + u * r * (0.23 * side * cos(a) + 0.09 * cos(7 * a)),
+            d * c - e * s, d * s + e * c);
+        }
+        const ribs = ceil(29 * density);
+        for (let k = 0; k < ribs; k++) {
+          const a = tau * k / ribs;
+          curve(14, t => bell(t * t, a), level * (0.24 + 0.45 * cos(a + turn) ** 6), t, 0.85);
+        }
+        const hoops = ceil(12 * density);
+        for (let j = 1; j <= hoops; j++) {
+          const u = j / hoops;
+          curve(42, a => bell(u, tau * a), j === hoops ? 0.95 : level * (0.14 + 0.17 * u), t, 0.9);
+        }
+        // A smaller cup is visible through each transparent bell.
+        for (let k = 0; k < ceil(8 * density); k++) {
+          const a = k * 2.39996;
+          curve(12, u => {
+            const h = tall * (0.77 * u - 0.35);
+            const d = radius * (side * (0.23 + u * 0.72) + 0.58 * Math.sqrt(u) * cos(a));
+            const e = radius * 0.42 * u * sin(a);
+            return local(h, d * c - e * s, d * s + e * c);
+          }, level * 0.29, t * 0.61, 0.8);
+        }
+        const canal = side * 0.54 * radius;
+        for (let j = 0; j < 3; j++) {
+          curve(18, u => local((u - 0.4) * 0.74 * tall, (c * canal + j - 1) * (1 + 0.5 * u), s * canal),
+            level * 0.64, t, 0.83);
+        }
+        const [x, y] = local(0, 0, 0);
+        dot(x, y, size * (1.6 + 2.43 * beat), 0.95, t);
+      }
+
+      // Fine lateral branches hang free, with a greater lag at their tips.
+      const count = ceil(74 * density);
+      for (let i = 0; i < count; i++) {
+        const t = 0.56 + 0.44 * (i + 1) / count, a = i * 2.39996;
+        const [x, y, z] = at(t), reach = (0.33 + seed(i + 17) * 0.71) * (308 - 184 * (t - 0.58));
+        const lean = cos(a), depth = sin(a);
+        const tone = 0.51 + 0.49 * seed(i + 30);
+        function thread(u, branch = 0) {
+          const ripple = mo * sin(2 * time + 8 * u - 7 * t + 0.65 * depth);
+          const drift = -u * u * (189 + 59 * sin(time + a));
+          return project(x + lean * (12 + 73 * u) + drift + u * 26 * ripple + branch * 3.4 * sin(11 * u + a) * u,
+            y + u * (reach + 2.6 * branch) + 16 * cos(a + 8 * u - time) * u,
+            z + depth * (16 + 103 * u) + u * 42 * ripple + branch * u * 5);
+        }
+        const light = 0.22 + 0.34 * seed(i + 275);
+        curve(40, thread, light, tone, 0.91);
+        if (i % 2 === 0) {
+          for (let j = 1; j <= 2; j++) {
+            curve(32, q => thread(q, j), light * 0.44, tone, 0.75);
+          }
+        }
+        const [u, w] = thread(0);
+        line([project(x, y, z), [u, w]], 0.4, tone);
+        dot(u, w, 1.5 + seed(i + 12) * 1.87, 0.8, tone);
+        if (i % 3 === 0) {
+          for (let j = 1; j <= 11; j++) {
+            const [qx, qy] = thread(j / 11);
+            dot(qx, qy, 1.18, 0.82 * (1 - j / 16), tone);
+          }
+        }
+      }
+    },
+  });
+</script>
+</body>
+</html>

@@ -5,9 +5,14 @@
     "slugs": ["folded-distance", "veil-current", "salt-meridian"]
   },
   {
+    "id": "weather",
+    "title": "Weather",
+    "slugs": ["thunderhead", "fog-bank"]
+  },
+  {
     "id": "deep-sea",
     "title": "Deep Sea",
-    "slugs": ["lantern-bell", "manta-crossing"]
+    "slugs": ["lantern-bell", "manta-crossing", "siphonophore", "vent-plume", "marine-snow"]
   },
   {
     "id": "architecture",
@@ -37,7 +42,7 @@
   {
     "id": "surfaces",
     "title": "Surfaces",
-    "slugs": ["contour-grid", "pleat", "grain-field", "swell", "fracture"]
+    "slugs": ["grain-mask", "contour-grid", "pleat", "grain-field", "swell", "fracture"]
   },
   {
     "id": "codes",

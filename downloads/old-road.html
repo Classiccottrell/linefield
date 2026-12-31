@@ -22,7 +22,7 @@
   moorland, all in stipple: it drops out of sight behind each rise and comes
   back in fragments toward the horizon, on a 60 s walk up the road.
 
-  Text-safe zone: the sky above the horizon, the top ~40% of the frame.
+  Text-safe zone: the sky above the horizon, the top quarter of the frame.
   Faint distant folds trace the lowest edge of the sky.
   Anchor: the near stretch of the road at the foot of the frame, where it is
   widest and palest (lower centre). The walker drifts after the road's
@@ -1880,7 +1880,7 @@ function describeForAI({ pieceName, values }) {
   const PW = 1280, PH = 800, YH = 0.4 * PH, F = 760, F2 = F * F;
   const ZP = 136; // the moor and the road repeat every ZP units of depth
   const ZN = 3, ZNEAR = 6, ZFAR = 260, CAM = 5.5, CURVE = 0.018;
-  const LAND = 0.4, RW = 0.38, LX = 0.62, LY = 0.55, LZ = -0.56; // L: the moon's direction
+  const LAND = 0.4, RW = 0.48, LX = 0.62, LY = 0.55, LZ = -0.56; // L: the moon's direction
   // Margins round the design frame where the moor thins out, so a zoomed-out
   // or turned view ends in a soft edge, never a cut.
   const MX = 192, MY = 160;
@@ -2134,7 +2134,8 @@ function describeForAI({ pieceName, values }) {
   for (let s = 0; s < NS; s++) ZS[s] = ZN * RSTEP ** s;
   const HM = new Float32Array(NCOL * NS); // nearest-terrain horizon in front of each depth step
   function march(Zc, camx) {
-    for (let c = 0; c < NCOL; c++) {
+    const first = Math.floor((fLeft + MX) / 2), end = Math.ceil((fRight + MX) / 2);
+    for (let c = first; c < end; c++) {
       const dir = (2 * c + 1 - MX - PW / 2) / F, o = c * NS;
       let m = 1e9;
       for (let s = 0; s < NS; s++) {
@@ -2249,6 +2250,57 @@ function describeForAI({ pieceName, values }) {
   let fZc = 0, fCamx = 0, fS = 1, fKA = 1, fDS = 1;
   let m00 = 1, m01 = 0, m10 = 0, m11 = 1, fOX = 0, fOY = 0, fOut = null;
 
+  // The canvas sees only part of the moor on a phone. Project the four
+  // corners back into the unrotated drawing. Each column casts its own
+  // visibility ray, so skipping a hidden column cannot change its neighbours.
+  let fLeft, fRight, fTop, fBottom;
+  function viewBounds(z, dx, dy) {
+    const inv = 1 / (z * z);
+    const x = PW / 2 - (m00 * dx + m10 * dy) * inv;
+    const y = PH / 2 - (m01 * dx + m11 * dy) * inv;
+    const rx = (Math.abs(m00) * W + Math.abs(m10) * H) * inv / 2 + 1;
+    const ry = (Math.abs(m01) * W + Math.abs(m11) * H) * inv / 2 + 1;
+    fLeft = Math.max(-MX, x - rx);
+    fRight = Math.min(PW + MX, x + rx);
+    fTop = Math.max(0, y - ry);
+    fBottom = Math.min(PH + MY, y + ry);
+  }
+
+  // Fixed seeds separate the far escarpments from the ground generator.
+  // The higher they rise at either side of the saddle, the colder they get.
+  const hills = [], gravel = [];
+  {
+    const grain = rng(163);
+    for (let layer = 0; layer < 2; layer++) {
+      for (let x = -MX; x < PW + MX; x += 0.75) {
+        const a = x * 0.008 + layer * 1.8;
+        const slope = 0.31 * Math.sin(a) + 0.25 * Math.cos(2.9 * a)
+          + 0.11 * Math.sin(5.1 * a) + 0.06 * Math.sin(12 * a) + 0.035 * Math.cos(35 * a);
+        const opening = Math.exp(-((x - 632) ** 2) / 53500);
+        const ridge = YH - 5 - (layer ? 36 : 73) * (1.1 + slope) * (1 - 0.85 * opening);
+        const light = (0.14 + 0.10 * Math.cos(a * 2.2) + 0.18 * opening) * (layer ? 1 : 0.69);
+        for (let j = 0; j < 8; j++) {
+          const depth = grain() ** 2;
+          const y = ridge + depth * (YH - ridge) + 2.1 * grain();
+          hills.push(x + grain(), y, light * (1 - depth) * (0.25 + grain()), layer ? 2.7 : 1.15);
+        }
+      }
+    }
+    for (let i = 0; i < ZP * 28; i++) {
+      for (const side of [-1, 1]) {
+        const zw = (i + grain()) / 28;
+        const width = RW * (0.85 + 0.3 * wN(zw * 122 / ZP, 7));
+        const x = RX(zw) + side * width * (0.41 + 0.16 * grain());
+        gravel.push(zw, x, 0.19 + grain() ** 2 * 0.74);
+      }
+    }
+  }
+
+  function place(x, y, light) {
+    const X = fOX + m00 * x + m01 * y, Y = fOY + m10 * x + m11 * y;
+    if (light > 0 && splat3(acc, W, H, X, Y, fDS, light / fDS) && fOut) fOut.push(X, Y, light);
+  }
+
   // One frame of light at time `time` into acc. With `collect`, also lists
   // every dot drawn (screen x, y, weight) and the skyline for SVG export.
   function render(time, values, collect) {
@@ -2271,7 +2323,10 @@ function describeForAI({ pieceName, values }) {
     let t = time + values.phase * PERIOD / 2;
     t = Math.round((((t % PERIOD) + PERIOD) % PERIOD) * 1e6) / 1e6;
     fZc = ZP * t / PERIOD;
-    fCamx = (FOLLOW0 + FOLLOW1 * values.motion) * RX(fZc + 9);
+    const follow = FOLLOW0 + FOLLOW1 * values.motion;
+    const narrow = 1 - smooth(0.45, 1.1, W / H);
+    fCamx = (follow + (0.9 - follow) * 0.65 * narrow) * RX(fZc + 9);
+    viewBounds(z, placement.dx, placement.dy);
     march(fZc, fCamx);
 
     for (let j = 0; j < NZ; j++) {
@@ -2292,27 +2347,28 @@ function describeForAI({ pieceName, values }) {
       }
     }
 
-    // Two distant folds catch the moon just below the clear sky. Their
-    // silhouettes shift less than the foreground as the walker turns.
-    const grain = rng(163);
-    for (let layer = 0; layer < 2; layer++) {
-      const base = layer ? 13 : 22;
-      for (let sx = -MX; sx < PW + MX; sx += 0.84) {
-        const x = sx + fCamx * (layer ? 2.7 : 1.15);
-        const a = x * 0.008 + layer * 1.5;
-        const slope = 0.45 * Math.sin(a) + 0.33 * Math.cos(2.9 * a) +
-          0.12 * Math.sin(5.1 * a) + 0.07 * Math.sin(12 * a) + 0.03 * Math.cos(35 * a);
-        const valley = 1 - Math.exp(-((x - 580) ** 2) / 61000);
-        const ridge = YH - 3 - base * (1.1 + slope) * (0.23 + 0.77 * valley);
-        const light = (0.24 + 0.22 * Math.cos(a * 2.2)) * edge(sx, ridge);
-        for (let j = 0; j < 4; j++) {
-          const depth = grain() ** 2;
-          const sy = ridge + depth * (YH - ridge) + 1.7 * grain();
-          const X = fOX + m00 * sx + m01 * sy, Y = fOY + m10 * sx + m11 * sy;
-          const weight = light * (1 - depth) * (layer ? 0.46 : 0.34) * Math.min(1.35, values.density);
-          if (splat3(acc, W, H, X, Y, fDS, weight / fDS) && fOut) fOut.push(X, Y, weight);
-        }
-      }
+    // A pair of worn tracks holds the eye round the distant turns. The
+    // gravel belongs to the ground, so each rut vanishes behind a rise.
+    for (let i = 0; i < gravel.length; i += 3) {
+      const depth = (gravel[i] - fZc - ZN + 2 * ZP) % ZP + ZN;
+      if (depth > 98) continue;
+      const x = gravel[i + 1];
+      const sx = PW / 2 + (x - fCamx) * F / depth;
+      if (sx < fLeft || sx >= fRight) continue;
+      const sy = YH + (CAM - hAt(x, gravel[i]) - CURVE * depth) * F / depth;
+      const step = Math.ceil(Math.log(depth / ZN) / LNRS);
+      if (sy > HM[((sx + MX) >> 1) * NS + step] + 1) continue;
+      const light = gravel[i + 2] * (1 - smooth(35, 91, depth)) * Math.min(1, 18 / depth) * Math.min(1.25, z * values.density);
+      place(sx, sy, light * edge(sx, sy));
+    }
+
+    // The two far passes turn less than the land, with a pale opening
+    // between them. Grain stays locked to the silhouettes during a turn.
+    const haze = Math.min(1.3, z * values.density);
+    for (let i = 0; i < hills.length; i += 4) {
+      const sx = hills[i] - fCamx * hills[i + 3], sy = hills[i + 1];
+      if (sx < fLeft || sx >= fRight) continue;
+      place(sx, sy, hills[i + 2] * edge(sx, sy) * haze);
     }
     // The far skyline only, faintly.
     const sky = collect ? collect.sky : null, step = 2 / z, zf = 250;
@@ -2333,9 +2389,9 @@ function describeForAI({ pieceName, values }) {
       const z = Z[i] + dz;
       if (z < ZN || z > ZFAR) continue;
       const iz = 1 / z, sx = PW / 2 + (X[i] - camx) * F * iz;
-      if (sx < -MX || sx >= PW + MX) continue;
+      if (sx < fLeft || sx >= fRight) continue;
       const hh = Hh[i], sy = YH + (CAM - hh - CURVE * z) * F * iz;
-      if (sy < 0 || sy >= PH + MY) continue;
+      if (sy < fTop || sy >= fBottom) continue;
       const J = F2 * (CAM - hh + T[i] * z) * iz * iz * iz;
       if (J <= 0) continue;
       const fade = Math.exp(-z / 160);
@@ -2344,7 +2400,7 @@ function describeForAI({ pieceName, values }) {
       if (sx < 0 || sx > PW || sy > PH) { ratio *= edge(sx, sy); if (ratio <= 1) continue; }
       const s = Math.ceil(Math.log(z / ZN) / LNRS), col = (sx + MX) >> 1;
       if (sy > HM[col * NS + (s < NS ? s : NS - 1)] + 1) continue;
-      const a = (0.113 + 0.37 * Aa[i]) * (ratio > 1.35 ? 1 : (ratio - 1) / 0.35) * kA;
+      const a = (0.123 + 0.73 * Aa[i]) * (ratio > 1.35 ? 1 : (ratio - 1) / 0.35) * kA;
       const Xs = fOX + m00 * sx + m01 * sy, Ys = fOY + m10 * sx + m11 * sy;
       const ok = big ? splat3(buf, w, h, Xs, Ys, ds, a) : splat2(buf, w, h, Xs, Ys, ds, a);
       if (ok && out) out.push(Xs, Ys, a * ds);
@@ -2362,9 +2418,9 @@ function describeForAI({ pieceName, values }) {
       const dr = P[i] / (1 + z / 160);
       if (dr >= 1) continue;
       const iz = 1 / z, sx = PW / 2 + (X[i] - camx) * F * iz;
-      if (sx < -MX || sx >= PW + MX) continue;
+      if (sx < fLeft || sx >= fRight) continue;
       const hh = Hh[i], sy = YH + (CAM - hh - CURVE * z) * F * iz;
-      if (sy < 0 || sy >= PH + MY) continue;
+      if (sy < fTop || sy >= fBottom) continue;
       const J = F2 * (CAM - hh + T[i] * z) * iz * iz * iz;
       if (J <= 0) continue;
       // The broken stretches cross-fade to pattern B far out, so the two
@@ -2379,7 +2435,7 @@ function describeForAI({ pieceName, values }) {
       const fade = Math.exp(-z / 160);
       // Weathered wheel tracks follow the same turns as the existing road bed.
       const rut = Math.exp(-(((dr - 0.48) / 0.19) ** 2));
-      const a = (0.13 + (0.61 + 1.19 * rut) * Aa[i] * (0.58 + 0.42 * fade)) * (ratio > 1.35 ? 1 : (ratio - 1) / 0.35) * kA;
+      const a = (0.115 + (0.43 + 1.95 * rut) * Aa[i] * (0.82 + 0.28 * fade)) * (ratio > 1.35 ? 1 : (ratio - 1) / 0.35) * kA;
       const Xs = fOX + m00 * sx + m01 * sy, Ys = fOY + m10 * sx + m11 * sy;
       const ok = big ? splat3(buf, w, h, Xs, Ys, ds, a) : splat2(buf, w, h, Xs, Ys, ds, a);
       if (ok && out) out.push(Xs, Ys, a * ds);
@@ -2454,11 +2510,11 @@ function describeForAI({ pieceName, values }) {
   // px of the default. A change keeps the current marks and rebuilds once it
   // has held for 150 ms, so a drag doesn't stall on every input.
   let worldKey = '', pendingKey = '', pendingSince = 0, refreshTimer;
-  function ensureWorld(values) {
+  function ensureWorld(values, immediate = false) {
     const cover = Math.max(W / PW, H / PH);
     const relief = values.relief ?? 1, gmax = values.density * cover * cover > 1.5 ? 2 : 1, key = `${relief}|${gmax}`;
     if (key === worldKey) return;
-    if (worldKey) {
+    if (worldKey && !immediate) {
       const now = performance.now();
       if (pendingKey !== key) {
         pendingKey = key;
@@ -2474,13 +2530,15 @@ function describeForAI({ pieceName, values }) {
     if (!worldKey || relief !== +worldKey.split('|')[0]) buildGround(relief);
     buildMarks(gmax);
     worldKey = key;
+    pendingKey = '';
+    clearTimeout(refreshTimer);
   }
 
   let clock = 0;
-  function drawFrame(dt, elapsed, values) {
+  function drawFrame(dt, elapsed, values, immediate = false) {
     clock += dt * values.speed;
     if (canvas.width !== W || canvas.height !== H) resize();
-    ensureWorld(values);
+    ensureWorld(values, immediate);
     render(clock, values, null);
     buildLut(values);
     toPixels(acc, pixels, lut, values.opacity * LN * 228 / 224);
@@ -2498,7 +2556,7 @@ function describeForAI({ pieceName, values }) {
 
   function svgExport(values) {
     const got = { dots: [], sky: [] };
-    ensureWorld(values);
+    ensureWorld(values, true);
     render(clock, values, got);
     buildLut(values);
     const ds = 0.55 + 0.45 * values.stroke;
@@ -2512,8 +2570,14 @@ function describeForAI({ pieceName, values }) {
     return { paths: got.sky.length > 1 ? [got.sky] : [], circles };
   }
 
-  document.getElementById('btn-png-2x')?.addEventListener('click', () => exportPng(canvas, { multiplier: 2 }));
-  document.getElementById('btn-png-4x')?.addEventListener('click', () => exportPng(canvas, { multiplier: 4 }));
+  // A slider can change after the last animation frame, even while paused.
+  // Redraw at the same instant so the print contains the current settings.
+  for (const multiplier of [2, 4]) {
+    document.getElementById('btn-png-' + multiplier + 'x')?.addEventListener('click', () => {
+      drawFrame(0, 0, currentValues, true);
+      exportPng(canvas, { multiplier });
+    });
+  }
   document.getElementById('btn-svg')?.addEventListener('click', () => {
     const { paths, circles } = svgExport(currentValues);
     exportSvg(paths, { width: canvas.width, height: canvas.height, circles });

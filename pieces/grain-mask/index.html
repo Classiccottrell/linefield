@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>linefield — grain mask</title>
+<style>
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #0a0a0d; }
+  canvas { display: block; width: 100vw; height: 100vh; }
+  .lf-export-row { position: fixed; top: 12px; right: 12px; display: flex; gap: 6px; z-index: 9999; }
+  .lf-export-row button { background: #222; color: #eee; border: 1px solid #444; border-radius: 4px;
+    padding: 4px 8px; font: 11px -apple-system, sans-serif; cursor: pointer; }
+</style>
+</head>
+<body>
+<canvas id="canvas" aria-label="Light moves across a single folded sheet. Three tapered cuts open through the grain."></canvas>
+<div class="lf-export-row" data-lf-panel>
+  <button id="btn-baked">Baked HTML</button>
+  <button id="btn-source">Source</button>
+  <button id="btn-png-2x">PNG 2x</button>
+  <button id="btn-png-4x">PNG 4x</button>
+  <button id="btn-svg">SVG</button>
+  <button id="btn-prompt">Copy AI Prompt</button>
+</div>
+<script type="module">
+  import { createStipple, grainRandom } from '../../shared/stipple.js';
+
+  // A sheet of light folds against the grain. Three cuts leave the
+  // paper joined at the spine and expose black slivers as it opens.
+  // Text-safe zone: upper left. Anchor: the central hinge.
+  const r = grainRandom(361);
+  const { sin, cos, abs, max, min, floor, PI } = Math;
+  const outline = [[-462, -63], [-100, -306], [415, -154], [316, 262], [14, 363], [-318, 168]];
+  function inside(x, y) {
+    for (let i = 0; i < outline.length; i++) {
+      const a = outline[i], b = outline[(i + 1) % outline.length];
+      if ((x - a[0]) * (b[1] - a[1]) > (y - a[1]) * (b[0] - a[0])) return false;
+    }
+    return true;
+  }
+
+  // Clip a square noise field in the paper's coordinates. Distance to
+  // the closest cut controls both the moving mask and its lighting.
+  const count = 82000, paper = new Float32Array(count * 2 * 9);
+  for (let i = 0; i < paper.length;) {
+    const x = 928 * r() - 464, y = 696 * r() - 320;
+    if (!inside(x, y)) continue;
+    const h = x + 53 - 0.47 * y;
+    const y0 = y + 0.097 * x;
+    const slot = min(1, max(-1, Math.round(y0 / 133)));
+    const distance = y0 - slot * 133;
+    const reach = max(0, (x + 248 - 0.74 * abs(y) + 0.24 * y) / 615);
+    const plane = floor(y0 / 133);
+    const fold = Math.tanh(h / 110);
+    paper[i] = x; paper[i + 1] = y;
+    paper[i + 2] = distance; paper[i + 3] = reach;
+    paper[i + 4] = (0.29 + r() ** 2 * 1.72) * (0.91 + 0.09 * cos(y * 0.65 + x * 0.37));
+    paper[i + 5] = 0.5 + 0.5 * fold;
+    paper[i + 6] = abs(h);
+    paper[i + 7] = min(3, max(0, plane + 2));
+    paper[i + 8] = sin(PI * min(1, max(0, abs(distance) / 133)));
+    i += 9;
+  }
+
+  createStipple({
+    pieceId: 'grain-mask', period: 24, span: 971,
+    defaults: { hue: 41, hueB: 7, saturation: 0, scale: 0.95, density: 0.74, colorMode: 'gradient', colorA: '#ffcb56', colorB: '#ff6854' },
+    extraControls: [
+      { name: 'opening', label: 'Cut width', type: 'range', min: 0, max: 1, step: 0.01, default: 0.51 },
+      { name: 'camber', label: 'Camber', type: 'range', min: 0, max: 1, step: 0.01, default: 0.74 },
+    ],
+    presets: {
+      whisper: { density: 0.52, opening: 0.82, camber: 0.3, scale: 0.8, opacity: 0.83, speed: 0.56 },
+      ink: { opening: 0.33, camber: 0.95, angle: 320, scale: 1.2, stroke: 1.35, phase: 1.24 },
+      neon: { colorA: '#ffce6a', colorB: '#ff532d', saturation: 0.9, opening: 0.88, glow: 1.28 },
+      drift: { angle: 29, speed: 0.47, scale: 1.05, opening: 0.97, camber: 0.72, motion: 1.63 },
+      dense: { scale: 1.21, density: 1.92, camber: 0.15, opening: 0.51, stroke: 0.85, phase: 0.57 },
+    },
+    draw({ time, v, density, dot }) {
+      const flex = v.camber * (0.77 + 0.21 * v.motion * sin(time));
+      const sweep = 28 * cos(time) * v.motion;
+      const bend = v.camber * (0.58 + 0.2 * v.motion * cos(time - 0.45));
+      const panels = Array.from({ length: 4 }, (_, i) => {
+        const phase = time - i * 0.74;
+        return {
+          width: 76 * v.opening * (0.88 + 0.12 * v.motion * cos(phase)),
+          angle: flex * (0.5 + 0.46 * sin(phase)),
+          shade: 0.32 + 0.64 * (0.5 + 0.5 * cos(phase + 0.6)),
+        };
+      });
+      const open = Math.sqrt(v.opening);
+      const limit = floor(count * density) * 9;
+      for (let i = 0; i < limit; i += 9) {
+        const x = paper[i], y = paper[i + 1], d = paper[i + 2], reach = paper[i + 3];
+        const { width, angle, shade } = panels[paper[i + 7]];
+        const edge = abs(d) - width * reach;
+        if (edge < 0) continue;
+        const hinge = paper[i + 6], front = paper[i + 5];
+        const lip = 1 / (1 + (edge / 17) ** 2);
+        const ridge = 1 / (1 + ((x - 0.47 * y + 53 - sweep) / 38) ** 2);
+        const wrap = 207 * open * angle * reach * (1 - paper[i + 8]);
+        const camber = bend * (0.00185 * (x + 54) ** 2 - 128);
+        const reflected = 0.36 / (1 + ((y + 0.33 * x + 112) / 42) ** 2);
+        const light = (0.081 + reflected * (1 - front) + 1.58 * ridge + reach * shade * (0.25 + 1.48 * lip * open))
+          * (0.65 + 0.41 * front + 0.47 * front * shade);
+        const tip = (paper[i + 7] - 1.5) * open * 1.28;
+        dot(x - 0.31 * flex * hinge - 0.22 * wrap + 32 + 37 * tip * reach,
+          y - 0.19 * x - 0.1 * flex * hinge + (d > 0 ? 0.33 : -0.25) * wrap + camber * (0.93 - 0.29 * tip * reach),
+          flex * hinge - 89 + (d > 0 ? wrap : -wrap) + tip * 68 * reach,
+          paper[i + 4] * light);
+      }
+    },
+  });
+</script>
+</body>
+</html>

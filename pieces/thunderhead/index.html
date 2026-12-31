@@ -1,0 +1,160 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>linefield — thunderhead</title>
+<style>
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #0a0a0d; }
+  canvas { display: block; width: 100vw; height: 100vh; }
+  .lf-export-row { position: fixed; top: 12px; right: 12px; display: flex; gap: 6px; z-index: 9999; }
+  .lf-export-row button { background: #222; color: #eee; border: 1px solid #444; border-radius: 4px;
+    padding: 4px 8px; font: 11px -apple-system, sans-serif; cursor: pointer; }
+</style>
+</head>
+<body>
+<canvas id="canvas" aria-label="A rising tower of cloud lights from within. High wind pulls the crown across a dark shelf of rain."></canvas>
+<div class="lf-export-row" data-lf-panel>
+  <button id="btn-baked">Baked HTML</button>
+  <button id="btn-source">Source</button>
+  <button id="btn-png-2x">PNG 2x</button>
+  <button id="btn-png-4x">PNG 4x</button>
+  <button id="btn-svg">SVG</button>
+  <button id="btn-prompt">Copy AI Prompt</button>
+</div>
+<script type="module">
+  import { createStipple, grainRandom } from '../../shared/stipple.js';
+
+  // A buried light reveals the tower one fold at a time.
+  // Text-safe zone: lower left, above the cloud on a phone.
+  // Anchor: the pocket of light just below the plumes.
+  const random = grainRandom(9547);
+  const { cos, sin, sqrt, floor, exp, PI } = Math;
+  const tau = 2 * PI;
+  const field = Float32Array.from({ length: 32768 }, () => random() - 0.5);
+  function noise(x, y, z) {
+    const i = floor(x), j = floor(y), k = floor(z);
+    let u = x - i, v = y - j, w = z - k;
+    u *= u * (3 - 2 * u); v *= v * (3 - 2 * v); w *= w * (3 - 2 * w);
+    const row = (a, b) => {
+      const index = ((a & 31) << 5) | ((b & 31) << 10);
+      return field[index | (i & 31)] * (1 - u) + field[index | ((i + 1) & 31)] * u;
+    };
+    return (row(j, k) * (1 - v) + row(j + 1, k) * v) * (1 - w)
+      + (row(j, k + 1) * (1 - v) + row(j + 1, k + 1) * v) * w;
+  }
+
+  // The anvil, rising column and ragged base share a continuous field.
+  // Sample it only when building the volume. Each tuple is a centre,
+  // three radii and the mass of a cell in the updraft.
+  const cells = [
+    [34, -284, -21, 295, 65, 130, 10], [270, -316, 22, 237, 42, 95, 5],
+    [-120, -253, 12, 123, 79, 118, 6], [49, -288, 28, 125, 111, 129, 9],
+    [136, -219, -37, 166, 73, 144, 6], [8, -140, -52, 171, 169, 112, 11],
+    [-34, -159, 91, 96, 105, 88, 8], [100, -112, 48, 99, 115, 90, 11],
+    [175, -35, 39, 101, 123, 101, 8], [53, -4, -22, 154, 158, 127, 14],
+    [-74, 30, 17, 119, 73, 110, 6], [51, 113, 50, 210, 74, 173, 9],
+    [205, 105, -16, 167, 77, 126, 5], [-165, 116, 68, 108, 56, 93, 4],
+    [8, 159, -30, 358, 37, 145, 7], [327, 155, 38, 133, 28, 115, 2],
+  ];
+  const mass = cells.reduce((n, c) => n + c[6], 0);
+  const count = 71500, cloud = new Float32Array(count * 2 * 6);
+  for (let i = 0; i < cloud.length; i += 6) {
+    let pick = random() * mass, cell = 0;
+    while (pick > cells[cell][6]) pick -= cells[cell++][6];
+    const [cx, cy, cz, rx, ry, rz] = cells[cell];
+    const a = tau * random(), v = 2 * random() - 1;
+    const r = random() ** 0.22, u = sqrt(1 - v * v) * cos(a), d = sqrt(1 - v * v) * sin(a);
+    const x = cx + rx * u * r, y = cy + ry * v * r, z = cz + rz * d * r;
+    const eddy = noise(x / 71, y / 60, z / 83) + 0.56 * noise(x / 34, y / 31, z / 40)
+      + 0.26 * noise(x / 14, y / 13, z / 21) + 0.13 * noise(x / 5, y / 7, z / 9);
+    const shape = 56 * eddy + random() * 7;
+    cloud[i] = x + shape * u;
+    cloud[i + 1] = y + shape * v + 10 * sin(x / 87);
+    cloud[i + 2] = z + shape * d;
+    const edge = Math.max(0, -v * 0.77 - u * 0.42 + 0.2 * d);
+    cloud[i + 3] = (0.27 + 1.45 * random() ** 2) * (0.25 + 1.8 * Math.max(0, eddy + 0.26));
+    cloud[i + 4] = 0.02 + 0.26 * edge ** 3 * r;
+    cloud[i + 5] = exp(-(((x - 57) / 128) ** 2 + ((y + 25) / 122) ** 2 + (z / 176) ** 2));
+  }
+  // Cast a grazing light from behind the ice. Bin particles along
+  // parallel rays and integrate their optical depth from the top down.
+  // A second cloud in front of the light casts a real shadow. The
+  // resulting lighting travels with the wind and survives a full turn.
+  function rimLight() {
+    const row = 160, layer = row * 80;
+    const shadow = new Float32Array(72 * layer);
+    const bin = i => {
+      const y = cloud[i + 1];
+      const x = floor(76 + (cloud[i] - 0.92 * y) / 14);
+      const z = floor(36 + (cloud[i + 2] - 0.52 * y) / 14);
+      return x + z * row + floor((y + 512) / 12) * layer;
+    };
+    for (let i = 0; i < cloud.length; i += 6) shadow[bin(i)] += 0.049;
+    for (let i = layer; i < shadow.length; i++) shadow[i] += shadow[i - layer];
+    for (let i = 0; i < cloud.length; i += 6) {
+      const k = bin(i);
+      const depth = 0.5 * shadow[k]
+        + 0.125 * (shadow[k - 1] + shadow[k + 1] + shadow[k - row] + shadow[k + row]);
+      const ice = 0.85 - 0.0016 * cloud[i + 1];
+      cloud[i + 4] += 1.12 * ice * exp(-1.14 * depth);
+    }
+  }
+  rimLight();
+  // Cache the spatial part of each wave. The hot loop only rotates
+  // those basis vectors, even in the dense preset.
+  const wave = new Float32Array(cloud.length);
+  for (let i = 0; i < cloud.length; i += 6) {
+    const a = cloud[i] / 104 + cloud[i + 2] / 97, b = cloud[i + 1] / 67, c = cloud[i + 1] / 59;
+    wave[i] = sin(a); wave[i + 1] = cos(a);
+    wave[i + 2] = sin(b); wave[i + 3] = cos(b);
+    wave[i + 4] = sin(c); wave[i + 5] = cos(c);
+  }
+  const rain = Float32Array.from({ length: 20000 * 4 }, random);
+  createStipple({
+    pieceId: 'thunderhead', period: 32, span: 1010,
+    defaults: { hue: 207, hueB: 267, saturation: 0, scale: 0.84, density: 0.86, colorMode: 'gradient', colorA: '#45abff', colorB: '#9150ff' },
+    extraControls: [
+      { name: 'charge', label: 'Inner light', type: 'range', min: 0, max: 1, step: 0.01, default: 0.67 },
+      { name: 'shear', label: 'Wind shear', type: 'range', min: -1, max: 1, step: 0.01, default: 0.38 },
+    ],
+    presets: {
+      whisper: { scale: 0.83, density: 0.65, charge: 0.24, shear: -0.22, speed: 0.72 },
+      ink: { scale: 1.24, stroke: 1.4, charge: 0.78, shear: -0.86, angle: 351, phase: 0.5 },
+      neon: { saturation: 0.85, charge: 0.94, glow: 1.32, colorA: '#9dffed', colorB: '#6d55ff' },
+      drift: { scale: 0.93, shear: 0.92, motion: 1.65, speed: 0.52, phase: 0.41, charge: 0.43 },
+      dense: { scale: 1.26, density: 1.78, shear: -0.26, charge: 0.61, stroke: 0.85 },
+    },
+    draw({ time, v, density, dot }) {
+      // Three slow pulses, with a weaker echo in the ice. The crown
+      // spreads faster than the low deck. No full-screen flash.
+      const pulse = (0.5 + 0.5 * cos(3 * time - 2.05)) ** 9;
+      const echo = (0.5 + 0.5 * cos(3 * time - 2.82)) ** 16;
+      const glow = v.charge * (0.74 + (2.78 * pulse + 1.44 * echo) * v.motion);
+      const shift = 165 * v.shear + 38 * v.motion * sin(time);
+      const breath = v.motion * (0.5 + 0.5 * sin(time * 2));
+      const s1 = sin(time), c1 = cos(time), s2 = sin(2 * time), c2 = cos(2 * time);
+      const s3 = sin(3 * time), c3 = cos(3 * time);
+      const limit = Math.floor(count * density) * 6;
+      for (let i = 0; i < limit; i += 6) {
+        const x = cloud[i], y = cloud[i + 1], z = cloud[i + 2];
+        const h = Math.max(0, (179 - y) / 585);
+        const curl = 8 * v.motion * (wave[i] * c1 + wave[i + 1] * s1);
+        const core = cloud[i + 5] * Math.max(0.18, 1 + 0.72 * (wave[i + 4] * c3 - wave[i + 5] * s3) + echo * x / 129);
+        const light = cloud[i + 3] * (cloud[i + 4] + glow * core);
+        dot(x + shift * (h * h - 0.25) + curl * (wave[i + 2] * c2 + wave[i + 3] * s2),
+          y - 25 * h * breath + curl, z + curl, 1.16 * light);
+      }
+      for (let i = 0; i < Math.floor(10000 * density) * 4; i += 4) {
+        const t = (rain[i] + 3 * time / tau) % 1;
+        const x = (rain[i + 1] - 0.5) * 408, z = (rain[i + 2] - 0.5) * 182;
+        const streak = 0.55 + 0.42 * sin(x * 0.082) + 0.29 * sin(x * 0.31);
+        const fade = (1 - t) ** 1.4 * Math.max(0, 1 - Math.abs(x) / 206) * Math.max(0.08, streak);
+        dot(40 + x - shift * 0.25 - 170 * t * v.shear + v.motion * 8 * sin(time + x / 47),
+          141 + t * 300, z, (0.16 + 0.86 * rain[i + 3]) * fade * (0.84 + 0.4 * glow));
+      }
+    },
+  });
+</script>
+</body>
+</html>

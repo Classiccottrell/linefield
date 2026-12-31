@@ -1,0 +1,128 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>linefield — fog bank</title>
+<style>
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #0a0a0d; }
+  canvas { display: block; width: 100vw; height: 100vh; }
+  .lf-export-row { position: fixed; top: 12px; right: 12px; display: flex; gap: 6px; z-index: 9999; }
+  .lf-export-row button { background: #222; color: #eee; border: 1px solid #444; border-radius: 4px;
+    padding: 4px 8px; font: 11px -apple-system, sans-serif; cursor: pointer; }
+</style>
+</head>
+<body>
+<canvas id="canvas" aria-label="Fine mist pours over a high saddle, separates into streams and dissolves on the lee side."></canvas>
+<div class="lf-export-row" data-lf-panel>
+  <button id="btn-baked">Baked HTML</button>
+  <button id="btn-source">Source</button>
+  <button id="btn-png-2x">PNG 2x</button>
+  <button id="btn-png-4x">PNG 4x</button>
+  <button id="btn-svg">SVG</button>
+  <button id="btn-prompt">Copy AI Prompt</button>
+</div>
+<script type="module">
+  import { createStipple, grainRandom } from '../../shared/stipple.js';
+
+  // A continuous current breaks into runnels at the lip of a pass.
+  // Text-safe zone: upper left. Anchor: the illuminated saddle.
+  const r = grainRandom(2254);
+  const { sin, cos, exp, abs, max, min, floor, PI } = Math;
+  const tau = 2 * PI;
+  const smooth = t => (t = max(0, min(1, t)), t * t * (3 - 2 * t));
+
+  // Set the crest once in 3D. From above the pass bends back on itself.
+  // Narrow notches channel the fog into separate streams.
+  function crest(u) {
+    const edge = 146 + 98 * sin(3.9 * u + 0.73) - 128 * u * u + 41 * cos(8 * u + 0.6);
+    const rib = 0.45 * sin(22 * u + 0.5) + 0.38 * sin(41 * u) + 0.17 * sin(107 * u);
+    const gap = exp(-(((u - 0.095) / 0.31) ** 2));
+    return [u * 548, -edge + 22 * rib + 76 * gap + 43 * cos(7 * u + 0.38), 156 * sin(3.8 * u - 1.1), rib, gap];
+  }
+  const count = 51000, mist = new Float32Array(count * 2 * 9);
+  for (let i = 0; i < mist.length; i += 9) {
+    const u = r() < 0.57 ? 0.09 + 0.37 * (r() + r() - 1) : r() * 2 - 1;
+    const [x, y, z, rib, gap] = crest(u);
+    mist[i] = x; mist[i + 1] = y; mist[i + 2] = z;
+    mist[i + 3] = r();
+    mist[i + 4] = r() + r() + r() - 1.5;
+    mist[i + 5] = (0.24 + 1.85 * r() ** 2) * smooth(5 * (1 - abs(u))) * (0.38 + 0.71 * gap);
+    mist[i + 6] = 0.54 + 0.47 * rib + 0.07 * sin(u * 130);
+    mist[i + 7] = r() - 0.5;
+    mist[i + 8] = 0.6 * gap + 0.4 * cos(11 * u - 0.7);
+  }
+
+  // Along a streamline, the wind and rotation both advance linearly.
+  // Factor out the spatial terms so only two waves advance per frame.
+  const waves = new Float32Array(2 * count * 4);
+  for (let j = 0, i = 0; i < mist.length; i += 9, j += 4) {
+    const p = (mist[i + 3] - 0.29) / 0.71;
+    const wind = mist[i] * 0.014 + 6 * p;
+    const arc = mist[i] * 0.007 + 0.47 * mist[i + 7] + 9.4 * p;
+    waves[j] = sin(wind); waves[j + 1] = cos(wind);
+    waves[j + 2] = sin(arc); waves[j + 3] = cos(arc);
+  }
+
+  const rock = new Float32Array(41000 * 5);
+  for (let i = 0; i < rock.length; i += 5) {
+    const u = 2 * r() - 1, [x, y, z, rib, gap] = crest(u);
+    const t = r() ** 1.9, shoulder = t * (174 + 62 * cos(14 * u));
+    rock[i] = x + t * (126 * u - 72);
+    rock[i + 1] = y + shoulder + 7 * r();
+    rock[i + 2] = z + t * 157;
+    rock[i + 3] = (0.21 + 0.82 * r()) * (1 - t) * (0.56 - 0.42 * rib) * smooth(5 * (1 - abs(u)));
+    rock[i + 4] = gap;
+  }
+  createStipple({
+    pieceId: 'fog-bank', period: 36, span: 1150,
+    defaults: { hue: 166, hueB: 217, saturation: 0, scale: 0.87, density: 0.92, colorMode: 'gradient', colorA: '#6bffdc', colorB: '#367fff' },
+    extraControls: [
+      { name: 'spill', label: 'Fall length', type: 'range', min: 0, max: 1, step: 0.01, default: 0.66 },
+      { name: 'eddy', label: 'Eddies', type: 'range', min: 0, max: 1, step: 0.01, default: 0.45 },
+    ],
+    presets: {
+      whisper: { density: 0.65, spill: 0.32, eddy: 0.09, speed: 0.67, scale: 0.85 },
+      ink: { spill: 0.94, stroke: 1.2, angle: 17, eddy: 0.22, scale: 1.22, phase: 0.33 },
+      neon: { colorA: '#aefff8', colorB: '#6f56ff', saturation: 0.86, glow: 1.37, eddy: 0.81 },
+      drift: { spill: 0.93, motion: 1.55, angle: 348, speed: 0.46, scale: 0.97, eddy: 0.98 },
+      dense: { scale: 1.31, density: 1.76, eddy: 0.69, spill: 0.54, phase: 0.8, stroke: 0.82 },
+    },
+    draw({ time, v, density, dot }) {
+      const limit = floor(20500 * density) * 5;
+      for (let i = 0; i < limit; i += 5) {
+        dot(rock[i], rock[i + 1], rock[i + 2], rock[i + 3] * (1 - 0.75 * rock[i + 4]));
+      }
+      const fall = 282 + 368 * v.spill;
+      const end = floor(count * density) * 9;
+      const advance = (time * 2 / tau) % 1;
+      const phase = [advance, advance - 1].map(s => {
+        const wind = 6 * s / 0.71 - 2 * time, arc = 9.4 * s / 0.71 + time;
+        return { cw: cos(wind), sw: sin(wind), ca: cos(arc), sa: sin(arc) };
+      });
+      for (let i = 0, j = 0; i < end; i += 9, j += 4) {
+        const x = mist[i], y = mist[i + 1], z = mist[i + 2], channel = mist[i + 6];
+        const age = mist[i + 3] + advance, lap = age >= 1 ? 1 : 0;
+        const t = age - lap;
+        const p = (t - 0.29) / 0.71, down = max(0, p), up = min(0, p);
+        const spread = mist[i + 8], path = 0.5 + 0.3 * channel + 0.36 * spread;
+        const { cw, sw, ca, sa } = phase[lap];
+        const wind = waves[j] * cw + waves[j + 1] * sw;
+        const roll = waves[j + 2] * ca + waves[j + 3] * sa;
+        const curl = waves[j + 3] * ca - waves[j + 2] * sa;
+        const swirl = v.eddy * (23 + 191 * down) * (0.88 + 0.23 * wind * v.motion);
+        const depth = 438 * up + 315 * down + mist[i + 7] * 47;
+        const tail = down * (0.56 + 0.44 * down) * fall * path;
+        const height = (32 + 58 * abs(up) + 62 * down * down) * mist[i + 4];
+        const veil = (0.36 + 1.22 * channel) * (0.84 + 0.17 * v.motion * wind);
+        const light = mist[i + 5] * smooth(t * 7) * (1 - down * down) * veil;
+        dot(x + 144 * up - 270 * down * down + 48 * p * spread
+            + swirl * curl + height * (0.24 + 0.56 * down),
+          y - 13 + height + tail + 122 * up + swirl * roll + v.motion * wind * 9,
+          z + depth + 30 * roll, light);
+      }
+    },
+  });
+</script>
+</body>
+</html>

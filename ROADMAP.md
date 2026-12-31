@@ -12,6 +12,33 @@ work it describes. Work goes one named chunk at a time (see
 
 ---
 
+## Atmospheres · 2026-12-30
+
+**[Play all ten drawings](docs/reviews/2026-12-30-atmospheres/atmospheres.html)**
+in one downloadable file. [Open the review](docs/reviews/2026-12-30-atmospheres/README.md)
+to compare four revisions, six new compositions, their five looks and the
+full [51-piece sheet](docs/reviews/2026-12-30-atmospheres/collection.webp).
+The 45 existing pieces keep their addresses and preset choices. Weather
+brings the collection count to 12. All six new compositions turn and tilt.
+
+| Collection | Try this |
+| --- | --- |
+| Weather | Drag through **Thunderhead**, then reverse Wind shear. In **Fog Bank**, lengthen the fall and follow the mist over the saddle. |
+| Surfaces | In **Bias Cut**, close all three cuts, increase Camber and reopen them. Turn the paper edge-on to see the folds. |
+| Deep Sea | Lean **Vent Plume** against the current. Bend the shaft of light in **Marine Snow** and follow one contraction along **Siphonophore**. |
+| Old Roads | Follow the wheel tracks between two rises in **Old Road**. Watch all six possible summits on a phone in **Beacons**. |
+| Volumes | Draw the corners of **Wireframe Lattice** apart with Tension. Lift Belt in **Globe** to gather the parallels into one moving band. |
+
+**Review in motion.** The [new drawings](docs/reviews/2026-12-30-atmospheres/wide-1.webp),
+[revisions](docs/reviews/2026-12-30-atmospheres/wide-2.webp) and [phone views](docs/reviews/2026-12-30-atmospheres/portrait.webp)
+show where copy can sit. `npm run test-atmospheres` steps through a full
+cycle of every changed drawing and checks that the first and final frames
+match. It also follows the brightest details in Beacons across the phone
+screen and tests immediate printing. Old Road now [skips unseen ground](docs/reviews/2026-12-30-atmospheres/README.md#old-road-drawing-speed).
+Physical device review and the release version and date remain open.
+
+---
+
 ## Axis spin · 2026-12-28
 
 [Watch Manta Crossing turn](docs/reviews/2026-12-28-spin-axis/spin-manta-crossing.webp)
@@ -213,18 +240,16 @@ having.
 
 ---
 
-## Production queue (reconciled 2026-12-05)
+## Production queue (reconciled 2026-12-30)
 
-This queue starts from the published 33-piece `main`, not the 18-piece
-snapshot in the historical gap analysis above. The external research
-sample informs craft and presentation; the originality rule above governs
-every piece. Finish one named chunk and review its actual renders before
-starting another.
+The 33-piece quality review led to the changes below. The current art
+review covers all 51 drawings. Preserve the original catalogue and use
+the delivery rules for each subsequent change.
 
 | Order | Named chunk | Done when |
 | --- | --- | --- |
-| L1 (in review) | **Catalog quality review.** [PR #35](https://github.com/Classiccottrell/linefield/pull/35) captures all 33 default cards and five weak-piece preset sheets. [Lacuna #37](https://github.com/Classiccottrell/linefield/pull/37) strengthens its off-center sweep, and [Contour Grid #38](https://github.com/Classiccottrell/linefield/pull/38) gives the island a clearer summit and slope. [PR #36](https://github.com/Classiccottrell/linefield/pull/36) fixes archive building without `zip`. | Owner reviews Lacuna and Contour Grid in motion. Old Road, Beacons, Wireframe Lattice and Globe are the next ranked visual candidates. |
-| L2 | **Masking material study (Phase 4.3).** Explore an original shape for `grain-mask` after the existing grain and halftone families. Reject concepts too close to the reference or existing pieces before implementation. | A preview in the collection sheet holds up in motion, all controls have a visible purpose, the house-look and full delivery gates pass, and the generated still, thumbnail and bake are current. |
+| L1 (in review) | **Catalog quality review.** [First sheet](https://github.com/Classiccottrell/linefield/pull/35), [Lacuna](https://github.com/Classiccottrell/linefield/pull/37) and [Contour Grid](https://github.com/Classiccottrell/linefield/pull/38). The [next four comparisons](docs/reviews/2026-12-30-atmospheres/revisions.webp) cover Old Road, Beacons, Wireframe Lattice and Globe. | Review the paired images and the full loops on desktop and phone. |
+| L2 (in review) | **Masking material study (Phase 4.3).** Bias Cut opens three tapered slits across a folded sheet of grain. [Control comparisons](docs/reviews/2026-12-30-atmospheres/controls-1.webp) include the continuous sheet at minimum Cut width. | Compare with Fracture and Pleat and judge the silhouette in motion. |
 | L3 | **Wake and Forma integration.** Define Wake cursor-mode ownership on a composed page, then add a bounded response without altering standalone pieces. Expand flow publication only when a specific scene benefits. | Standalone captures stay byte-identical; a composed scene proves pointer, flow, pause/reduced motion and teardown, including a baked offline page. |
 | L4 | **Gallery and export hardening.** Review mobile navigation, image cost, keyboard/focus, source versus baked guidance, and transparent-PNG demand using the shipped gallery. PRs #32 and #33 already cover navigation/favicons and WebP thumbnails; review those before duplicating work. | Phone/desktop screenshots and keyboard checks pass; each export opens as promised. Any transparency work has a separately approved render design because Phase 5 found it is not a small export switch. |
 | L5 | **Release review.** Re-run the complete gate suite, compare the current 33-piece sheet and hero at shipping sizes, review offline downloads and document known limitations. | Owner accepts the visual collection and chooses the version/date; CHANGELOG is ready for that cut. |
@@ -451,7 +476,10 @@ review) before merge, not after.
     angle. Scale sizes the swell, because screen frequency and pitch would
     be one control twice. SVG exports each dot as a `<circle>` via
     `exportSvg()`'s additive `circles` option.
-- **4.3 Masking** (`grain-mask`, with a shape of our own) comes next.
+- [x] **4.3 Masking.** In [Bias Cut](pieces/grain-mask/index.html),
+  three tapered openings remove marks in the local coordinates of a
+  flexing paper sheet. The openings follow the sheet through a turn.
+  Cut width at zero recovers the continuous surface.
 - **"Radial fibre" is dropped.** Every stub it held matched a reference
   piece (see INSPIRATION's audit).
 - **Growth is by quality, not a count.** There is no target count. Every new
@@ -598,16 +626,12 @@ review) before merge, not after.
       time cut from about 3 s to half a second.
     - **Still candidates:** *Hachure*, *Marsh lights*, *Cloud sea* and *Fog
       fall* have motion prototypes and can be built later.
-  - **Weather:** *Aurora* (hairline curtains hanging from one slow fold,
-    seen from below; they must hang, not wave like `longwave`),
-    *Thunderhead* (a cloud tower in `dune`'s film grain, lit from inside by
-    flickers, never a visible bolt) and *Fog bank* (a bank of fine dots
-    pouring over a crest and dissolving downhill).
-  - **Deep sea:** *Vent plume* (a plume rising and curling from one bright
-    vent on the sea floor), *Marine snow* (sparse specks sinking through a
-    single shaft of light; slower than `rainfall`, and lit by the shaft)
-    and *Siphonophore* (a long chain of small see-through bells drifting in
-    a slow S; segmented, never a trail like `contrail`).
+  - [x] **Weather.** Thunderhead uses a slowly shifting centre of light
+    within an anvil. Fog Bank pours across a saddle and loses its shape
+    as it falls. Retire the proposed hanging curtain study. Its name
+    overlaps the reference and Veil Current already explores that gesture.
+  - [x] **Deep Sea.** Vent Plume, Marine Snow and Siphonophore join Lantern
+    Bell and Manta Crossing. [Compare the different paths and silhouettes](docs/reviews/2026-12-30-atmospheres/neighbours.webp).
 - **Publishing `shared/` to npm.** Declined for v1.0.0. It's six small
   dependency-free modules that pieces already inline. Weighed against
   permanent version discipline and a second install path, for an audience
@@ -624,7 +648,7 @@ review) before merge, not after.
 Every row is **generated**, not hand-recorded. Run `npm run collection-metrics`
 and paste its output here verbatim; it prints this exact table, already
 sorted by ink. Rebuild thumbnails (`npm run build`) first, because it
-measures the committed PNGs. Refreshed 2026-12-28 for Moving scenery.
+measures the committed PNGs. Refreshed 2026-12-30 for Atmospheres.
 
 **Hue is no longer a useful column, and that's success, not a gap.** Every
 piece now reports hue 240 — that's not a real colour, it's the ground's own
@@ -635,32 +659,35 @@ Ink, not hue, is now the axis that tells pieces apart.
 |---:|---:|---:|---:|---|
 | 240 | 0.11 | 0.00 | 0.020 | `rainfall` |
 | 240 | 0.09 | 0.00 | 0.028 | `grain-field` |
-| 240 | 0.03 | 0.00 | 0.036 | `beacons` |
 | 240 | 0.11 | 0.00 | 0.049 | `contrail` |
 | 240 | 0.05 | 0.00 | 0.056 | `mooring` |
 | 240 | 0.03 | 0.00 | 0.060 | `dune` |
 | 240 | 0.05 | 0.00 | 0.064 | `relay` |
 | 240 | 0.06 | 0.00 | 0.069 | `funnel` |
 | 240 | 0.04 | 0.00 | 0.071 | `swell` |
+| 240 | 0.04 | 0.00 | 0.083 | `beacons` |
 | 240 | 0.06 | 0.00 | 0.084 | `bristle` |
 | 240 | 0.14 | 0.00 | 0.091 | `fracture` |
-| 240 | 0.11 | 0.00 | 0.093 | `wireframe-lattice` |
 | 240 | 0.06 | 0.00 | 0.095 | `manta-crossing` |
 | 240 | 0.08 | 0.00 | 0.097 | `magnetosphere` |
 | 240 | 0.07 | 0.00 | 0.098 | `orbitals` |
 | 240 | 0.09 | 0.00 | 0.099 | `salt-meridian` |
 | 240 | 0.12 | 0.00 | 0.101 | `louvre` |
-| 240 | 0.05 | 0.00 | 0.101 | `old-road` |
+| 240 | 0.07 | 0.00 | 0.101 | `vent-plume` |
 | 240 | 0.06 | 0.00 | 0.102 | `lacuna` |
 | 240 | 0.13 | 0.00 | 0.109 | `high-pass` |
 | 240 | 0.09 | 0.00 | 0.110 | `flow-field` |
+| 240 | 0.08 | 0.00 | 0.114 | `wireframe-lattice` |
 | 240 | 0.08 | 0.00 | 0.115 | `cipher-bloom` |
+| 240 | 0.07 | 0.00 | 0.115 | `siphonophore` |
 | 240 | 0.09 | 0.00 | 0.117 | `rift-survey` |
 | 240 | 0.05 | 0.00 | 0.118 | `pleat` |
 | 240 | 0.08 | 0.00 | 0.120 | `contour-grid` |
 | 240 | 0.06 | 0.00 | 0.129 | `night-bloom` |
 | 240 | 0.07 | 0.00 | 0.130 | `spiral-court` |
 | 240 | 0.12 | 0.00 | 0.131 | `borrowed-velocity` |
+| 240 | 0.05 | 0.00 | 0.131 | `old-road` |
+| 240 | 0.11 | 0.00 | 0.132 | `marine-snow` |
 | 240 | 0.12 | 0.00 | 0.132 | `signal-sphere` |
 | 240 | 0.08 | 0.00 | 0.135 | `infall` |
 | 240 | 0.05 | 0.00 | 0.135 | `seed-clock` |
@@ -669,12 +696,15 @@ Ink, not hue, is now the axis that tells pieces apart.
 | 240 | 0.10 | 0.00 | 0.136 | `tidal-bridge` |
 | 240 | 0.07 | 0.00 | 0.137 | `docking-approach` |
 | 240 | 0.03 | 0.00 | 0.138 | `dust-lane` |
-| 240 | 0.11 | 0.00 | 0.140 | `globe` |
+| 240 | 0.09 | 0.00 | 0.139 | `fog-bank` |
+| 240 | 0.09 | 0.00 | 0.140 | `globe` |
 | 240 | 0.08 | 0.00 | 0.141 | `driftwork` |
 | 240 | 0.11 | 0.00 | 0.141 | `folded-distance` |
 | 240 | 0.08 | 0.00 | 0.141 | `moire` |
 | 240 | 0.11 | 0.00 | 0.142 | `dark-nebula` |
+| 240 | 0.08 | 0.00 | 0.142 | `thunderhead` |
 | 240 | 0.05 | 0.00 | 0.142 | `terminator` |
+| 240 | 0.08 | 0.00 | 0.143 | `grain-mask` |
 | 240 | 0.12 | 0.00 | 0.144 | `veil-current` |
 | 240 | 0.07 | 0.00 | 0.144 | `tidal-arcade` |
 | 240 | 0.07 | 0.00 | 0.146 | `lantern-bell` |

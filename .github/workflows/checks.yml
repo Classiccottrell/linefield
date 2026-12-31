@@ -49,6 +49,9 @@ jobs:
       - name: Verify preset mechanism
         run: node tools/test-presets.mjs relay
 
+      - name: Check full loops and phone framing
+        run: npm run test-atmospheres
+
       # The new download should render and carry the same animation code
       # and defaults that the gallery offers for download.
       - name: Verify fresh bakes against published scripts
