@@ -16,9 +16,9 @@
     "test-gallery": "node tools/test-gallery.mjs",
     "test-position": "node tools/test-position.mjs",
     "test-source": "node tools/test-source.mjs",
+    "test-wake": "node tools/test-wake.mjs",
     "test-interactions": "node tools/test-interactions.mjs",
     "test-current": "node tools/test-current.mjs",
-    "test-wake": "node tools/test-wake.mjs",
     "pack": "git archive --format=zip --prefix=linefield/ -o linefield-$npm_package_version.zip HEAD"
   },
   "devDependencies": {
