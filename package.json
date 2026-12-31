@@ -14,6 +14,7 @@
     "test-bake-fresh": "node tools/test-bake-fresh.mjs",
     "test-drawings": "node tools/test-parallax.mjs && node tools/test-svg-circles.mjs && node tools/test-svg-polygons.mjs && node tools/test-svg-text.mjs",
     "test-gallery": "node tools/test-gallery.mjs",
+    "test-layout": "node tools/test-layout.mjs",
     "test-position": "node tools/test-position.mjs",
     "test-source": "node tools/test-source.mjs",
     "test-interactions": "node tools/test-interactions.mjs",
