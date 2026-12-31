@@ -40,6 +40,9 @@ screen and tests immediate printing. Old Road now [skips unseen ground](docs/rev
 with Controls expanded. Spin, Move and Controls disappear together.
 Escape brings them back with the same sheet open. Download HTML takes
 the animation and its settings. The editor and export tools stay behind.
+Pause the gallery, editor or offline comparison and switch the system’s
+reduced motion preference on and off. The drawing holds that frame
+until you press Play.
 [See how to check the files](docs/reviews/2026-12-30-atmospheres/README.md#standalone-drawings).
 
 Physical device review and the release version and date remain open.

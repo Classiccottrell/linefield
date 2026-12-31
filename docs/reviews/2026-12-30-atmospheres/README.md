@@ -112,15 +112,25 @@ CSS pixels. At the six narrower widths the check hit the centre of
 each option and verified that a change to the wide toolbar restored the
 controls. At the two wider widths it used both keys to toggle Controls.
 
-The 51 HTML downloads shrank from 5,239,989 to 1,837,320 bytes in
-total. Each saved 66,719 bytes by omitting the controls, toolbar and
-export code. All 51 still include the same drawing script, renderer
-modules and default settings as [the earlier review](https://github.com/Classiccottrell/linefield/tree/9c85fc4b/downloads).
+The 51 HTML downloads shrank from 5,239,989 to 1,851,090 bytes in
+total. Each is 66,449 bytes smaller. The files omit the controls,
+toolbar and export code. The clock remembers a pause from the viewer
+or the surrounding page. All 51 keep the same drawing code and default
+settings as [the earlier review](https://github.com/Classiccottrell/linefield/tree/9c85fc4b/downloads).
 To compare the motion, advance each version with the [same clock and
 seed](../../../tools/deterministic.mjs) to frames 1, 2, 8, 22 and 42
 at 16 ms per frame. Compare RGBA pixels within each browser at 1280 ×
 800 and 390 × 844. The gallery test covers the menu and the fresh bake
 test also rejects editor modules in downloads.
+
+## Keep a pose
+
+Pause the feature or an editor. Switch reduced motion on, then off.
+The button should still say Play and the drawing should stay still.
+Press Play and repeat the preference changes. This time the drawing
+should resume. The [gallery test](../../../tools/test-gallery.mjs)
+checks the button and compares the pixels across both changes. The
+offline comparison also keeps a manual pause across a preference change.
 
 ## Old Road drawing speed
 

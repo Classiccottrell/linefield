@@ -391,7 +391,7 @@ function notify(text) {
 // The hero and every card share one live slot. Use the exact thumbnail
 // viewport for pieces that derive their geometry from the canvas size.
 let inView = false;
-let paused = reduce.matches;
+let paused = reduce.matches, held = false;
 let live = null;
 let hovered = null;
 let previewTimer;
@@ -591,8 +591,11 @@ function setPaused(state) {
   }
   syncPreview();
 }
-reduce.addEventListener('change', () => setPaused(reduce.matches));
-$('#playback').addEventListener('click', () => setPaused(!paused));
+reduce.addEventListener('change', () => setPaused(held || reduce.matches));
+$('#playback').addEventListener('click', () => {
+  held = !paused;
+  setPaused(held);
+});
 function showPiece(i) {
   featureDrag?.cancel();
   setMode(coarse.matches ? null : 'spin');

@@ -28,6 +28,26 @@ async function viewport(width, height, touch = false) {
   return page;
 }
 
+// Exercise an OS preference transition while a person is holding a pose.
+// Check pixels too. A paused button can still hide a running iframe.
+async function staysPaused(page, button, canvas) {
+  const frame = () => canvas.evaluate(c => c.toDataURL());
+  const first = await frame();
+  for (const reducedMotion of ['reduce', 'no-preference']) {
+    await page.emulateMedia({ reducedMotion });
+    await canvas.evaluate(async (c, reduced) => {
+      const win = c.ownerDocument.defaultView;
+      const query = win.matchMedia('(prefers-reduced-motion: reduce)');
+      if (query.matches !== reduced) {
+        await new Promise(done => query.addEventListener('change', done, { once: true }));
+      }
+      for (let i = 0; i < 4; i++) await new Promise(done => win.requestAnimationFrame(done));
+    }, reducedMotion === 'reduce');
+    assert.equal(await button.getAttribute('aria-label'), 'Play animation', 'Lost manual pause after ' + reducedMotion);
+    assert.ok(first === await frame(), 'A paused drawing moved after ' + reducedMotion);
+  }
+}
+
 async function gallery() {
   const page = await viewport(1366, 900);
   await page.goto(base + '/');
@@ -58,6 +78,7 @@ async function gallery() {
   await page.waitForSelector('#playback[aria-label="Play animation"]');
   const frame = page.frameLocator('#screen iframe').locator('#canvas');
   const frozen = await frame.evaluate(c => c.toDataURL());
+  await staysPaused(page, page.locator('#playback'), frame);
   await page.waitForTimeout(120);
   assert.ok(frozen === await frame.evaluate(c => c.toDataURL()), 'Featured animation kept running while paused');
   await page.click('#playback');
@@ -277,6 +298,16 @@ async function artworkExports() {
 
 try {
   await gallery();
+  const edit = await viewport(1100, 750);
+  await edit.goto(base + '/pieces/folded-distance/');
+  const button = edit.locator('.lf-playback');
+  await button.click();
+  const canvas = edit.locator('#canvas');
+  await staysPaused(edit, button, canvas);
+  const frozen = await canvas.evaluate(c => c.toDataURL());
+  await button.click();
+  await edit.waitForFunction(still => document.querySelector('#canvas').toDataURL() !== still, frozen);
+  await edit.close();
   await editor();
   await stills();
   await artworkExports();

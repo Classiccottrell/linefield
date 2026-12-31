@@ -74,7 +74,7 @@ export function mountEditor(pieceId, panel, status, framing, canvas) {
     if (e.relatedTarget && !bar.contains(e.relatedTarget)) setExportOpen(false);
   });
 
-  let frozen = motion.matches;
+  let frozen = motion.matches, held = false;
   function showPlayback(paused) {
     frozen = paused;
     const label = paused ? 'Play animation' : 'Pause animation';
@@ -86,10 +86,11 @@ export function mountEditor(pieceId, panel, status, framing, canvas) {
     status.innerHTML = '<span class="lf-dot"></span>' + (paused ? 'paused' : 'live');
     status.classList.toggle('lf-paused', paused);
   }
-  motion.addEventListener('change', e => showPlayback(e.matches));
+  motion.addEventListener('change', e => showPlayback(held || e.matches));
   showPlayback(frozen);
   playback.addEventListener('click', () => {
-    showPlayback(!frozen);
+    held = !frozen;
+    showPlayback(held);
     window.dispatchEvent(new Event(frozen ? 'linefield:pause' : 'linefield:play'));
   });
 
