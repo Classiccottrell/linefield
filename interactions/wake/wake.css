@@ -34,7 +34,7 @@ main { display: grid; grid-template-columns: minmax(0,1fr) clamp(300px,24vw,360p
   background: #0a0a0d; isolation: isolate; overflow: hidden; border-radius: 8px }
 #field:empty { display: none }
 #field, #field iframe, #wake-stage, #loading { position: absolute; inset: 0; width: 100%; height: 100%; border: 0 }
-#wake-stage { cursor: crosshair; touch-action: pinch-zoom }
+#wake-stage { cursor: crosshair; touch-action: pan-y pinch-zoom }
 #loading { display: grid; place-items: center; color: var(--muted); background: var(--bg); font-size: 14px }
 #indicator { position: absolute; top: 20px; left: 22px; display: flex; gap: 10px; align-items: center;
   pointer-events: none; user-select: none; color: #d5dfd9; text-transform: uppercase; letter-spacing: .11em;

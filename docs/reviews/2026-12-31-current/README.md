@@ -24,6 +24,13 @@ stroke. Try a narrow view and save the resulting HTML. Switch back to
 Canvas for a plain trail with its own colour, life, strand count and settle
 pulse. **Copy setup** gives you the corresponding module call.
 
+On a phone, draw a quick stroke and tap **Pause** as soon as you lift
+your finger. Swipe up over the paused drawing to reach the controls.
+Resume, turn off Wake and try the same swipe. An inactive preview leaves
+the gesture to the page. This also applies at zero Strength and with
+reduced motion. The browser test repeats the first tap and scroll on
+Canvas and each live field using touch input at 390 × 844.
+
 | Canvas | Follow flow |
 | --- | --- |
 | ![A simple trail above static guide lines](plain-1440.webp) | ![The trail crosses the bright rings](funnel-1440.webp) |

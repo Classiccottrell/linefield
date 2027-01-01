@@ -11,7 +11,19 @@ window.__LF_WAKE__ = wake;
 const slug = new URLSearchParams(location.search).get('field');
 const initial = [...piece.options].some(o => o.value === slug);
 let live = false, paused = false, player = null, markup = '', request = null, feedback;
-let standalone = false;
+let standalone = false, surface = canvas;
+
+// A fast stroke can leave the browser flinging, even on a fixed canvas.
+// Claim one finger only while a trail can be drawn. Paused or disabled
+// previews should let the user scroll down to the controls.
+function stroke(e) {
+  if (e.touches.length === 1 && e.cancelable) e.preventDefault();
+}
+function acceptStrokes(active) {
+  surface.style.touchAction = active ? 'pinch-zoom' : 'pan-y pinch-zoom';
+  if (active) surface.addEventListener('touchmove', stroke, { passive: false });
+  else surface.removeEventListener('touchmove', stroke);
+}
 
 // A still guide makes the stroke and its decay easy to see at any speed.
 function guide() {
@@ -62,6 +74,7 @@ function update() {
   wake.setEnabled(!live && state.enabled);
   player?.change(state);
   const active = state.enabled && state.strength > 0 && !motion.matches && (!live || player && !paused);
+  acceptStrokes(active);
   $('indicator').classList.toggle('on', Boolean(active));
   $('indicator').textContent = live ? piece.selectedOptions[0].text : 'Still canvas';
   $('play').disabled = !player || motion.matches;
@@ -106,6 +119,7 @@ async function openField() {
       if (signal.aborted) return;
       try {
         player = mountWakeField(frame.contentWindow, createCurrentWake, settings(), sync);
+        surface = frame.contentDocument.getElementById('canvas');
         markup = source;
         loading.hidden = true;
         update();
@@ -123,6 +137,8 @@ function selectMode(field) {
   }
   live = field;
   request?.abort();
+  acceptStrokes(false);
+  surface = canvas;
   player?.destroy();
   player = null;
   markup = '';

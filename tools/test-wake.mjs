@@ -176,6 +176,60 @@ async function download(page, slug) {
   console.log('  ' + slug + ' offline, pointer, flow, pause, resume and reduced motion');
 }
 
+// A native fling can swallow the first tap after a fast stroke. Use the
+// touch input path and lift immediately. Avoid a helper that waits for
+// the button to settle before tapping it.
+async function firstTap() {
+  const page = await browser.newPage({
+    viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true, reducedMotion: 'no-preference',
+  });
+  page.on('pageerror', err => errors.push(err.message));
+  await page.route('https://fonts.googleapis.com/**', route => route.abort());
+  const input = await page.context().newCDPSession(page);
+  const send = (type, ...touchPoints) => input.send('Input.dispatchTouchEvent', { type, touchPoints });
+  const center = async selector => {
+    const box = await page.locator(selector).boundingBox();
+    return { x: box.x + box.width / 2, y: box.y + box.height / 2 };
+  };
+  async function swipe({ x, y }, dx, dy) {
+    await send('touchStart', { x, y });
+    for (let i = 1; i <= 4; i++) await send('touchMove', { x: x + dx * i / 4, y: y + dy * i / 4 });
+    await send('touchEnd');
+  }
+  try {
+    for (const slug of ['', 'funnel', 'grain-field', 'flow-field']) {
+      await page.goto(base + '/interactions/wake/' + (slug ? '?field=' + slug : ''));
+      if (slug) await page.waitForSelector('#play:enabled');
+      else await page.check('#wake-enabled');
+      const surface = await center(slug ? '#field iframe' : '#wake-stage');
+      const button = await center(slug ? '#play' : '#wake-enabled');
+      // Software rendering may stretch the stroke until the tap would
+      // work by chance. Check that a trusted move was cancelled too.
+      const trace = await page.evaluateHandle(() => {
+        const win = document.querySelector('#field iframe')?.contentWindow ?? window;
+        const state = { claimed: false };
+        win.addEventListener('touchmove', e => {
+          if (e.isTrusted && e.defaultPrevented) state.claimed = true;
+        }, { passive: true });
+        return state;
+      });
+      await swipe(surface, 110, 4);
+      await send('touchStart', button);
+      await send('touchEnd');
+      await page.waitForFunction(live => live ? document.querySelector('#play').textContent === 'Play'
+        : !document.querySelector('#wake-enabled').checked, Boolean(slug), { timeout: 5000 });
+      assert.ok((await trace.jsonValue()).claimed, (slug || 'Canvas') + ' did not take the stroke');
+      await trace.dispose();
+      assert.equal(await page.evaluate(() => scrollY), 0);
+      await swipe(surface, 8, -96);
+      await page.waitForFunction(() => scrollY > 0, null, { timeout: 5000 });
+    }
+    console.log('  Canvas and all three live fields take the first tap and release scrolling when idle');
+  } finally {
+    await page.close();
+  }
+}
+
 try {
   const page = await open(1280, 800);
   await page.goto(base + '/interactions/wake/');
@@ -204,6 +258,7 @@ try {
   assert.equal(page.frames().length, 1);
   assert.equal(await page.isChecked('#wake-enabled'), false, 'Plain Wake should remain opt-in');
   await page.close();
+  await firstTap();
   assert.deepEqual(errors, []);
 } finally {
   await browser.close();
