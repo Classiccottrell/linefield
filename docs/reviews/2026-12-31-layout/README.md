@@ -8,6 +8,32 @@ without a server.
 
 ![Folded Distance with a two-line headline on the left](wide.webp)
 
+## Three frames in one file
+
+[Edit A small world](../../../layout/?piece=globe&preset=default&format=wide#font=mixed&headline=A+small%0Aworld&spot=5&scale=125&position=-20%2C0&spin=-8%2C46&angle=8&frames=1&include=1&squareFrame=spot%3D6%26scale%3D95%26position%3D14%252C-15%26spin%3D2%252C-4%26angle%3D14&phoneFrame=spot%3D7%26scale%3D135%26position%3D0%252C-11%26spin%3D2%252C-18%26angle%3D345) or
+[download the finished page](globe.html). Try changing the shape of the
+window while the globe turns.
+
+![One file puts the globe left of the title, opposite a corner title and above the title on a phone](sizes.webp)
+
+**Frame each size separately** starts all three sizes at the current
+view. Choose Phone, for example, and spin the globe or change the type
+size. Switch to Wide to see your earlier framing. Each size has its own
+angle, position, title placement and type size. The words, font and
+drawing preset stay the same. Reset view acts on the current size.
+
+Turn the switch off to compare one crop across all sizes. Switch it back
+on before editing that crop to restore your three views. While it is off,
+links and downloads contain just the common view. Changing the drawing
+keeps your type settings and starts with the new drawing's camera.
+
+The file uses Wide when the window is at least 1.25 times as wide as it
+is tall, Phone when it is at most 0.8 times as wide, and Square in between.
+It changes the camera and heading together without reloading the loop.
+You can leave the heading out for a page that already has its own text.
+Resize the page around those two transitions and check a full loop at the
+sizes your audience will see.
+
 ## Choosing the position
 
 Both frames below come from downloaded pages at 1280 × 800. The first
@@ -57,6 +83,12 @@ the suggested area. A long headline or a moving drawing can overlap
 the artwork even in the quietest position. Check text contrast separately.
 
 ## Checks
+
+The responsive test adjusts the three cameras on Globe, reopens their
+link and exports from Phone. It opens both files offline at Wide, then
+changes to Phone, Square and back to Wide. It compares the actual canvas
+pixels at each size. It also checks toggling back to separate frames and
+changing to a drawing with different controls.
 
 Run `npm run test-layout`, `npm run test-gallery` and `npm run test-position`.
 Start with reduced motion, allow movement, then pause the layout yourself.

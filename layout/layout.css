@@ -47,7 +47,18 @@ main { display: grid; grid-template-columns: minmax(0, 1fr) clamp(296px, 23.5vw,
 .top, .below, .row { justify-content: space-between }
 .measures { display: flex; align-items: center; gap: 12px }
 #expand { width: 38px; height: 38px; border: 1px solid var(--rule); border-radius: 50%; color: #c1c1c8 }
-.top { margin-bottom: 16px; gap: 8px }
+.top { margin-bottom: 16px; gap: 8px; flex-wrap: wrap }
+.separate { display: flex; gap: 8px; align-items: center; min-height: 38px;
+  color: #c1c1c8; font-weight: 500; font-size: 13px }
+.separate:has(:checked) { color: var(--accent) }
+#separate { appearance: none; flex: none; width: 28px; height: 16px; border-radius: 10px;
+  background: #303035; border: 1px solid #808087; display: grid; align-items: center; padding: 2px }
+#separate::after { content: ''; border-radius: 50%; width: 10px; height: 10px; background: var(--ink) }
+#separate:checked { border-color: var(--accent); background: var(--accent) }
+#separate:checked::after { justify-self: end; background: #0b2113 }
+@media (forced-colors: active) {
+  #separate { appearance: auto }
+}
 #formats { gap: 6px }
 #formats button, .gestures button, .round { min-height: 38px; padding: 8px 14px; color: #c1c1c8;
   border: 1px solid var(--rule); border-radius: 24px; font-size: 13px; gap: 7px }
@@ -134,6 +145,16 @@ noscript a { color: var(--accent) }
 }
 @media (min-width: 941px) {
   .view { position: sticky; top: 16px }
+}
+@media (min-width: 941px) and (max-width: 1130px) {
+  #formats svg { display: none }
+  #formats button { padding-inline: 10px }
+  .measures { gap: 6px }
+  #size { font-size: 11px }
+}
+@media (max-width: 740px) {
+  .top { row-gap: 3px }
+  .separate { order: 1; flex-basis: 100% }
 }
 @media (max-width: 940px) {
   .wrap { width: 92% }

@@ -47,6 +47,10 @@
         <button data-format="square" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="2"/></svg>Square</button>
         <button data-format="phone" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="2" width="12" height="20" rx="2"/><path d="M11 19h2"/></svg>Phone</button>
       </div>
+      <label class="separate" title="Set a different angle, position and type size for Wide, Square and Phone">
+        <input type="checkbox" id="separate" role="switch" aria-describedby="frame-hint" disabled>Frame each size separately
+      </label>
+      <span class="sr" id="frame-hint">Switch between Wide, Square and Phone to set each angle, position and type size.</span>
       <div class="measures">
         <span id="size" aria-live="polite"></span>
         <button id="expand" aria-pressed="false" aria-label="Expand preview" title="Expand preview">

@@ -61,3 +61,23 @@ export function keyView(event, mode, view, original, width, height) {
   const key = 'rotY' in view ? 'rotY' : 'rotZ' in view ? 'rotZ' : 'angle';
   return { [key]: turn(view[key] + (dx - dy) * step, key === 'angle' ? 0 : -180) };
 }
+
+// Save the difference from the preset. Switching looks can then supply
+// its own camera for any size that the designer left alone.
+export function frameParams({ view, spot, scale }, original) {
+  const params = new URLSearchParams(viewHash(view, original).slice(1));
+  params.set('spot', spot);
+  params.set('scale', scale);
+  return params;
+}
+
+export function readFrame(params, original, fallback) {
+  if (!params) return fallback;
+  const scale = Number(params.get('scale'));
+  const spot = params.get('spot');
+  return {
+    view: { ...original, ...readView(params, original) },
+    scale: scale >= 50 && scale <= 165 && scale % 5 === 0 ? scale : fallback.scale,
+    spot: /^[0-8]$/.test(spot) ? Number(spot) : fallback.spot,
+  };
+}

@@ -1,7 +1,7 @@
 import { PRESET_NAMES } from '../shared/controls.js';
 import { bindDrag } from '../shared/framing.js';
-import { keyView, viewOf, readView, viewHash } from './view.js';
-import { typeCSS, setHeadline, arrange, spots, findSpace, withHeadline } from './headline.js';
+import { keyView, viewOf, readView, viewHash, frameParams, readFrame } from './view.js';
+import { typeCSS, setHeadline, arrange, spots, findSpace, withLayout } from './headline.js';
 
 const $ = id => document.getElementById(id);
 const formats = { wide: [1280, 800], square: [800, 800], phone: [390, 844] };
@@ -18,6 +18,14 @@ const declared = (values, value) => values.includes(value) ? value : values[0];
 const formatControls = [...$('formats').children];
 const spotControls = [];
 const lookControls = [];
+const separate = $('separate');
+const frames = new Map();
+separate.checked = fragment.get('frames') === '1';
+if (separate.checked) {
+  for (const name of sizes) {
+    if (fragment.has(name + 'Frame')) frames.set(name, new URLSearchParams(fragment.get(name + 'Frame')));
+  }
+}
 const pose = {};
 let format = declared(sizes, query.get('format'));
 let preset = declared(looks, query.get('preset'));
@@ -39,6 +47,7 @@ if (document.referrer) {
     $('gallery').href = back.href;
   }
 }
+$('include').checked = fragment.get('include') === '1';
 if (fragment.has('headline')) text.value = fragment.get('headline').slice(0, text.maxLength);
 $('font').value = declared(faces, fragment.get('font'));
 if (fragment.has('scale')) $('scale').value = fragment.get('scale');
@@ -69,11 +78,19 @@ function link() {
   if (preset !== 'default') url.searchParams.set('preset', preset);
   if (format !== 'wide') url.searchParams.set('format', format);
   const hash = new URLSearchParams(viewHash(pose, original).slice(1));
-  if (manual) hash.set('spot', spot);
+  if (manual || separate.checked) hash.set('spot', spot);
   if (text.value !== text.defaultValue) hash.set('headline', text.value);
   if (!shown) hash.set('text', 'off');
+  if ($('include').checked) hash.set('include', '1');
   if ($('font').value !== 'mixed') hash.set('font', $('font').value);
   if ($('scale').value !== '100') hash.set('scale', $('scale').value);
+  const snapshots = captureFrames();
+  if (snapshots) {
+    hash.set('frames', '1');
+    for (const name of sizes) {
+      if (name !== format) hash.set(name + 'Frame', frameParams(snapshots[name], original));
+    }
+  }
   url.hash = hash.toString();
   return url;
 }
@@ -133,14 +150,67 @@ document.addEventListener('keydown', event => {
   if (event.key === 'Escape' && !event.defaultPrevented && document.body.classList.contains('expanded')) expand(false);
 });
 
+// Keep the visible size in the live controls. Read it at the instant of
+// sharing or downloading, even when the URL update is still pending.
+function currentFrame() {
+  return { view: { ...pose }, spot, scale: Number($('scale').value) };
+}
+function captureFrames() {
+  if (!separate.checked) return null;
+  const active = currentFrame();
+  const result = {};
+  for (const name of sizes) {
+    result[name] = name === format ? active : readFrame(frames.get(name), original, active);
+  }
+  return result;
+}
+
+function seedFrames() {
+  if (!separate.checked) return;
+  const initial = frameParams(currentFrame(), original);
+  for (const name of sizes) {
+    if (!frames.has(name)) frames.set(name, initial);
+  }
+}
+
+function applyFrame(snapshot) {
+  manual = true;
+  spot = snapshot.spot;
+  $('scale').value = snapshot.scale;
+  place(snapshot.view);
+}
+
+// Comparing a single crop across sizes should be reversible until
+// the visitor edits that crop or leaves the current drawing.
+let sharedFrame;
+separate.onchange = () => {
+  const current = frameParams(currentFrame(), original);
+  if (separate.checked && sharedFrame === current.toString()) {
+    applyFrame(readFrame(frames.get(format), original, currentFrame()));
+    typography();
+  } else {
+    seedFrames();
+    frames.set(format, current);
+  }
+  manual = true;
+  sharedFrame = separate.checked ? undefined : current.toString();
+  updatePosition(false);
+  exportLabel();
+  remember();
+  notify(separate.checked ? 'Switch sizes to set each angle, position and type size.' : 'Using this frame for every size');
+};
+
 function setFormat(next) {
   drag.cancel();
+  const snapshot = ready && separate.checked ? captureFrames()[next] : null;
+  if (snapshot) frames.set(format, frameParams(currentFrame(), original));
   format = next;
   document.querySelector('main').dataset.format = format;
   $('size').textContent = formats[format].join(' × ');
   for (const b of formatControls) press(b, b.dataset.format === next);
-  if (!manual && drawing) spot = suggested();
   fit();
+  if (snapshot) applyFrame(snapshot);
+  else if (!manual && drawing) spot = suggested();
   if (drawing) typography();
 }
 
@@ -250,16 +320,22 @@ function updatePosition(measured) {
   });
   $('suggestion').textContent = measured ? spots[spot] + ' has the least overlap in this frame.' :
     !shown ? 'Show the headline to check its position.' :
+    separate.checked ? formats[format].join(' × ') + ' · ' + spots[spot] :
     'Suggested area · ' + drawing.safeZone.replace(/;.*$/, '');
 }
 function exportLabel() {
   const include = $('include');
   include.disabled = !shown || !text.value.trim();
   if (include.disabled) include.checked = false;
-  $('description').textContent = include.checked ? 'Offline page with your drawing and headline.' :
+  $('description').textContent = separate.checked ?
+    (include.checked ? 'Three sizes with your headline in one page.' : 'Three sizes in one page without a headline.') :
+    include.checked ? 'Offline page with your drawing and headline.' :
     'Offline animation with your look and framing.';
 }
-$('include').onchange = exportLabel;
+$('include').onchange = () => {
+  exportLabel();
+  remember();
+};
 
 function typography() {
   const scale = Number($('scale').value);
@@ -307,6 +383,7 @@ $('download').onclick = async () => {
   const slug = drawing.slug;
   const settings = JSON.stringify(values).replace(/</g, '\\u003c');
   const heading = $('include').checked ? title.cloneNode(true) : null;
+  const snapshots = captureFrames();
   $('download').disabled = true;
   try {
     const response = await fetch('../downloads/' + slug + '.html');
@@ -317,7 +394,7 @@ $('download').onclick = async () => {
     if (!current) throw new Error('Missing drawing');
     JSON.parse(current[1]);
     let html = source.replace(block, () => 'window.__LF_BAKED_VALUES__ = ' + settings + ';');
-    if (heading) html = withHeadline(html, heading);
+    if (heading || snapshots) html = withLayout(html, heading, snapshots);
     const link = document.createElement('a');
     link.download = slug + (heading ? '-layout' : '') + '.html';
     link.href = URL.createObjectURL(new Blob([html], { type: 'text/html' }));
@@ -332,6 +409,9 @@ $('download').onclick = async () => {
 
 function enable(state) {
   ready = state;
+  if (ready) seedFrames();
+  separate.disabled = !ready;
+  for (const button of formatControls) button.disabled = !ready && separate.checked;
   stage.setAttribute('aria-busy', String(!ready));
   for (const name of ['share', 'download']) $(name).disabled = !ready;
   $('reset').disabled = !ready || !viewHash(pose, original);
@@ -350,6 +430,13 @@ function show(piece, look, initialView = new URLSearchParams()) {
   clearTimeout(pendingLoad);
   clearTimeout(pendingURL);
   const switched = drawing !== piece;
+  if (switched && drawing) {
+    sharedFrame = undefined;
+    // The new drawing supplies the cameras. Keep type edits for each size.
+    for (const [name, saved] of frames) {
+      frames.set(name, new URLSearchParams({ spot: saved.get('spot'), scale: saved.get('scale') }));
+    }
+  }
   pendingView = initialView;
   drawing = piece;
   preset = look;

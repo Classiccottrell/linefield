@@ -126,22 +126,41 @@ export function findSpace(canvas, box, preferred) {
   return best;
 }
 
-export function withHeadline(html, box) {
+// Include only the drawing's numeric view settings and type placement.
+// Changing the view in place keeps the same loop and the same pause state.
+function fitLayout(frames, box) {
+  const ratio = innerWidth / innerHeight;
+  const frame = ratio >= 1.25 ? frames.wide : ratio <= 0.8 ? frames.phone : frames.square;
+  Object.assign(window.__LF_BAKED_VALUES__, frame.view);
+  window.dispatchEvent(new Event('linefield:change'));
+  if (box) {
+    box.dataset.scale = frame.scale;
+    arrange(box, frame.spot);
+    fitHeadline(box);
+  }
+}
+
+export function withLayout(html, box, frames) {
   // Only markup constructed by setHeadline can reach the page. The visitor's
   // text stays in a text node, even for closing tags or replacement tokens.
-  const copy = box.cloneNode(true);
-  copy.removeAttribute('id');
-  copy.removeAttribute('aria-hidden');
+  const copy = box?.cloneNode(true);
+  copy?.removeAttribute('id');
+  copy?.removeAttribute('aria-hidden');
   const at = html.lastIndexOf('</body>');
   if (at === -1) throw new Error('Missing page body');
-  const extra = `<style>${typeCSS}</style>
-${copy.outerHTML}
-<script>
+  const markup = copy ? `<style>${typeCSS}</style>\n${copy.outerHTML}\n` : '';
+  const setup = frames ? `${copy ? arrange.toString() : ''}
+  ${fitLayout.toString()}
+  const frames = ${JSON.stringify(frames).replace(/</g, '\\u003c')};
+  fitLayout(frames, box);
+  window.addEventListener('resize', () => fitLayout(frames, box));` :
+    `fitHeadline(box);
+  window.addEventListener('resize', () => fitHeadline(box));`;
+  const extra = `${markup}<script>
 (() => {
-  ${fitHeadline.toString()}
+  ${copy ? fitHeadline.toString() : ''}
   const box = document.querySelector('.lf-type');
-  fitHeadline(box);
-  window.addEventListener('resize', () => fitHeadline(box));
+  ${setup}
 })();
 </script>\n`;
   return html.slice(0, at) + extra + html.slice(at);

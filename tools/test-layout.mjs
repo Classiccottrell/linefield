@@ -4,7 +4,7 @@ import { readFile, stat } from 'node:fs/promises';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { chromium } from 'playwright';
 import { serveRepo } from './serve.mjs';
-import { readView, viewHash } from '../layout/view.js';
+import { readView, viewHash, readFrame } from '../layout/view.js';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
 const pieces = JSON.parse(await readFile(root + 'pieces.json', 'utf8'));
@@ -26,6 +26,110 @@ async function pageAt(width, height, touch = false) {
 const settings = page => page.locator(frame).evaluate(f => f.contentWindow.__LF_VALUES__);
 const painted = page => page.evaluate(() => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r))));
 const dimensions = page => page.locator(frame).evaluate(f => [f.contentWindow.innerWidth, f.contentWindow.innerHeight]);
+
+async function responsive() {
+  const page = await pageAt(1320, 875);
+  const title = 'A small\nworld';
+  await page.goto(base + '/layout/?piece=globe#position=-18,0&spin=-8,46&scale=135&spot=5');
+  await page.waitForSelector(ready);
+  await page.fill('#headline', title);
+  assert.equal(await page.isChecked('#separate'), false);
+  await page.check('#separate');
+
+  // Use a different camera, type size and placement in each format.
+  const sizes = { wide: [1280, 800], square: [800, 800], phone: [390, 844] };
+  const capture = async () => {
+    await painted(page);
+    return {
+      values: await settings(page),
+      type: await page.locator('#overlay').evaluate(e => [e.dataset.scale, e.getAttribute('style')]),
+      pixels: await page.locator(frame).evaluate(f => f.contentDocument.querySelector('canvas').toDataURL()),
+    };
+  };
+  const expected = { wide: await capture() };
+  for (const [format, key, spot, scale] of [['square', 'ArrowUp', 0, 90], ['phone', 'ArrowRight', 7, 120]]) {
+    await page.click('[data-format=' + format + ']');
+    await page.click('#spin');
+    await page.locator('#paper').press('Shift+' + key);
+    await page.click('#move');
+    await page.locator('#paper').press('Shift+ArrowRight');
+    await page.locator('#positions button').nth(spot).click();
+    await page.fill('#scale', String(scale));
+    expected[format] = await capture();
+    const first = expected.wide.values;
+    const now = expected[format].values;
+    assert.equal(now.rotY, first.rotY + (format === 'phone' ? 10 : 0));
+    assert.equal(now.rotX, first.rotX + (format === 'square' ? -10 : 0));
+  }
+
+  // Include the current size in the link without waiting for the debounce.
+  await page.check('#include');
+  await page.evaluate(() => Object.defineProperty(navigator, 'clipboard', {
+    value: { writeText: async url => { window.urlCopy = url; } }, configurable: true,
+  }));
+  await page.click('#share');
+  const url = new URL(await page.evaluate(() => window.urlCopy));
+  assert.equal(url.searchParams.get('format'), 'phone');
+  assert.equal(new URLSearchParams(url.hash.slice(1)).get('headline'), title);
+  assert.equal(url.searchParams.has('wideFrame'), false);
+  await page.goto('about:blank');
+  await page.goto(url.href);
+  await page.waitForSelector(ready);
+  assert.equal(await page.isChecked('#separate'), true);
+  assert.equal(await page.isChecked('#include'), true);
+  for (const size of ['phone', 'wide', 'square', 'phone']) {
+    await page.click('[data-format=' + size + ']');
+    const now = await capture();
+    assert.deepEqual(now.values, expected[size].values);
+    assert.deepEqual(now.type, expected[size].type);
+    assert.ok(now.pixels === expected[size].pixels, size + ' changed after sharing');
+  }
+
+  // Save from Phone. A cold open in Wide must select the Wide camera.
+  for (const include of [false, true]) {
+    await page.setChecked('#include', include);
+    const [file] = await Promise.all([page.waitForEvent('download'), page.click('#download')]);
+    const path = (await file.path()) + '.html';
+    await file.saveAs(path);
+    const copy = await pageAt(...sizes.wide);
+    await copy.context().setOffline(true);
+    await copy.goto(pathToFileURL(path).href);
+    for (const size of ['wide', 'phone', 'square', 'wide']) {
+      const [width, height] = sizes[size];
+      await copy.setViewportSize({ width, height });
+      await painted(copy);
+      assert.deepEqual(await copy.evaluate(() => window.__LF_BAKED_VALUES__), expected[size].values);
+      const pixels = await copy.locator('canvas').evaluate(c => c.toDataURL());
+      assert.ok(pixels === expected[size].pixels, 'Offline drawing changed in ' + size);
+      assert.equal(await copy.locator('h1').count(), include ? 1 : 0);
+      if (include) {
+        assert.equal(await copy.textContent('h1'), title);
+        const type = await copy.locator('.lf-type').evaluate(e => [e.dataset.scale, e.getAttribute('style')]);
+        assert.deepEqual(type, expected[size].type);
+      }
+    }
+    await copy.close();
+  }
+  await page.uncheck('#separate');
+  await page.click('[data-format=wide]');
+  assert.deepEqual(await settings(page), expected.phone.values);
+  await page.check('#separate');
+  assert.deepEqual(await settings(page), expected.wide.values);
+  assert.deepEqual((await capture()).type, expected.wide.type);
+
+  // A new drawing has its own axes. Carry only the type treatment across.
+  await page.selectOption('#drawing', 'folded-distance');
+  await page.waitForSelector(ready);
+  const other = await settings(page);
+  for (const size of ['phone', 'wide', 'square']) {
+    await page.click('[data-format=' + size + ']');
+    const now = await capture();
+    assert.deepEqual(now.values, other);
+    assert.deepEqual(now.type, expected[size].type);
+  }
+  await page.close();
+  console.log('  separate framing, restored link and exact offline pixels at all three sizes');
+}
 
 async function gallery() {
   const page = await pageAt(1280, 800);
@@ -289,6 +393,12 @@ async function playback() {
 }
 
 try {
+  const broken = new URLSearchParams('scale=3000&spot=10&speed=0&roll=na&spin=42,4&position=-60,30');
+  const camera = { rotZ: 32, offsetX: 12, offsetY: 23 };
+  assert.deepEqual(readFrame(broken, camera, { scale: 95, spot: 3 }), {
+    view: { rotZ: 32, offsetX: -50, offsetY: 30 }, scale: 95, spot: 3,
+  });
+  await responsive();
   await playback();
   for (const view of [{ angle: 312 }, { rotZ: -115 }, { rotY: 75 }, { rotY: 72, rotX: -6, angle: 17, offsetX: .25, offsetY: -12 }]) {
     assert.deepEqual(readView(new URLSearchParams(viewHash(view).slice(1)), view), view);
