@@ -706,6 +706,13 @@ Sweep's carrier amplitude — the coupling's mechanism is gone, not just
 quieter. Treat this bullet as closed; if a new coupling surfaces, open a
 fresh one rather than reopening this text.
 
+**Repeatable openings · 2027-01-01.** Flow Field, Rainfall, Contrail,
+Bristle, Louvre and Fracture start from the gallery sequence when opened
+or exported. A paused High Pass finishes its snow on the first draw.
+[Compare four pairs and repeat the test](docs/reviews/2027-01-01-openings/README.md).
+An HTML file starts at the opening pose. It keeps the settings and
+does not store elapsed playback time.
+
 **Rainfall SVG rotation resolved in Field studies.** Each streak now
 records its two ends through the canvas transform, so the exported paths
 include the selected Angle. The radial head glow remains a canvas effect.

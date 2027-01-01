@@ -417,6 +417,53 @@ async function checkFeature() {
 
 // Loading a named preset must not consume an extra set of random
 // particles, or mark a newly baked sky as ready before its first frame.
+// The capture harness replaces Math.random. Leave it and the clock
+// untouched here, or two genuinely different downloads can look equal.
+async function checkOpeningFrames() {
+  const phone = { width: 390, height: 844 };
+  const wide = { width: 800, height: 480 };
+  const editor = await open(phone.width, phone.height);
+  const file = await open(phone.width, phone.height);
+  await file.context().setOffline(true);
+  const frame = async (page, size) => {
+    await page.waitForFunction(({ width, height }) => {
+      const c = document.querySelector('#canvas');
+      return c?.width === width && c.height === height && !c.hasAttribute('data-pending');
+    }, size);
+    await painted(page);
+    return page.locator('#canvas').evaluate(canvas => canvas.toDataURL());
+  };
+
+  for (const slug of ['flow-field', 'rainfall', 'bristle', 'contrail', 'louvre', 'fracture', 'high-pass']) {
+    const target = base + '/pieces/' + slug + '/?preset=' + (slug === 'high-pass' ? 'default' : 'neon');
+    await editor.goto(target);
+    const first = await frame(editor, phone);
+    await editor.reload();
+    assert.ok(first === await frame(editor, phone), slug + ' changed on reload');
+    await editor.setViewportSize(wide);
+    const landscape = await frame(editor, wide);
+    await editor.setViewportSize(phone);
+    assert.ok(first === await frame(editor, phone), slug + ' changed after resizing');
+
+    const [download] = await Promise.all([
+      editor.waitForEvent('download'),
+      editor.evaluate(() => document.querySelector('#btn-baked').click()),
+    ]);
+    const html = await readFile(await download.path(), 'utf8');
+    await download.delete();
+    await file.goto('about:blank');
+    await file.setContent(html);
+    assert.ok(first === await frame(file, phone), slug + ' changed in a fresh download');
+    await file.setViewportSize(wide);
+    assert.ok(landscape === await frame(file, wide), slug + ' changed at the wide size');
+    await file.setViewportSize(phone);
+    assert.ok(first === await frame(file, phone), slug + ' changed after resizing offline');
+  }
+  await editor.close();
+  await file.close();
+  console.log('  seven paused drawings repeat across reload, resize and fresh offline HTML');
+}
+
 async function checkStandaloneTurns() {
   const editor = await open(480, 640);
   await editor.addInitScript(DETERMINISTIC_INIT);
@@ -547,6 +594,7 @@ try {
   await checkFlowTurn();
   await checkNebulaStills();
   await checkFeature();
+  await checkOpeningFrames();
   await checkStandaloneTurns();
   await checkTouchAndExport();
   assert.deepEqual(errors, []);

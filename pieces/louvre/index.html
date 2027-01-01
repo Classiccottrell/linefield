@@ -45,8 +45,10 @@
   import { createLoop } from '../../shared/anim.js';
   import { hslToRgb, paletteHsl } from '../../shared/color.js';
   import { exportPng, exportSvg, bakeHtml, exportSource, describeForAI } from '../../shared/export.js';
+  import { createDrawingRandom } from '../../shared/scatter.js';
 
   const PIECE_ID = 'louvre';
+  const random = createDrawingRandom();
   const canvas = document.getElementById('canvas');
   const ctx = canvas.getContext('2d');
 
@@ -77,15 +79,15 @@
   // (along: fraction of the beam's run; across: in beam sigmas), so motes
   // stay inside the beam wherever it sweeps.
   const motes = Array.from({ length: MOTE_POOL }, () => ({
-    along: Math.random() * 2 - 1,
-    across: (Math.random() + Math.random() - 1) * 1.5,
-    vel: 0.004 + Math.random() * 0.012,               // fraction of unit per second
-    wob: 0.15 + Math.random() * 0.35,
-    wf: 0.15 + Math.random() * 0.35,
-    wp: Math.random() * Math.PI * 2,
-    r: 0.5 + Math.random() * 0.7,
-    bright: 0.45 + Math.random() * 0.55,
-    tw: 0.4 + Math.random() * 0.9,
+    along: random() * 2 - 1,
+    across: (random() + random() - 1) * 1.5,
+    vel: 0.004 + random() * 0.012,               // fraction of unit per second
+    wob: 0.15 + random() * 0.35,
+    wf: 0.15 + random() * 0.35,
+    wp: random() * Math.PI * 2,
+    r: 0.5 + random() * 0.7,
+    bright: 0.45 + random() * 0.55,
+    tw: 0.4 + random() * 0.9,
   }));
 
   let paths = [];

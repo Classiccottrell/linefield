@@ -36,6 +36,7 @@
   import { createCompanion } from '../../shared/companion.js';
   import { exportPng, exportSvg, bakeHtml, exportSource, describeForAI } from '../../shared/export.js';
   import { createResizeBatcher } from '../../shared/resize.js';
+  import { createDrawingRandom } from '../../shared/scatter.js';
 
   // flow-field — particles confined to one soft organic region around a
   // quiet central void, trailing hairlines that gather brightness only
@@ -145,11 +146,12 @@
     return smoothstep(VOID_R, RING_PEAK, dv) * (1 - smoothstep(RING_PEAK, RING_OUTER, de));
   }
 
+  let random;
   function sampleFocusPoint(width, height, f) {
     const r = Math.min(width, height);
     for (let i = 0; i < 8; i++) {
-      const ang = Math.random() * Math.PI * 2;
-      const rad = Math.sqrt(Math.random()) * RING_OUTER * r;
+      const ang = random() * Math.PI * 2;
+      const rad = Math.sqrt(random()) * RING_OUTER * r;
       const x = width * f.x + Math.cos(ang) * rad * f.ex;
       const y = height * f.y + Math.sin(ang) * rad * f.ey;
       if (x >= 0 && x <= width && y >= 0 && y <= height && maskValue(x, y, width, height, f) > 0) {
@@ -165,6 +167,7 @@
   }
 
   function seedParticles(values) {
+    random = createDrawingRandom();
     const f = frameOf(values.scale);
     particles = Array.from({ length: particleCount(values) }, () => spawn(f));
   }

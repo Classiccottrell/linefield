@@ -534,18 +534,20 @@
   // once, later frames add at most a budget each, so a high Density or Scale
   // fills in over a few frames instead of freezing the page.
   let clock = 0, first = true;
-  function prepare(values, T) {
-    const budget = first ? 1 << 20 : 1 << 17;
+  function prepare(values, T, paused) {
+    // A paused page has no next tick. Finish both pools now so a cold
+    // download and a resized editor show the same snow at the same time.
+    const budget = paused ? Infinity : first ? 1 << 20 : 1 << 17;
     first = false;
     for (const fam of FAMILIES) grow(fam, staticWant(fam, values, T), Math.max(BLOCK, Math.round(budget * fam.base / 742000)));
-    growPlume(Math.round(PLUME_N * snowK(values, T)), budget >> 2);
+    growPlume(Math.round(PLUME_N * snowK(values, T)), budget / 4);
   }
 
-  function drawFrame(dt, elapsed, values) {
+  function drawFrame(dt, elapsed, values, paused) {
     ensureBuffers();
     clock += dt * values.speed;
     const T = framing(values);
-    prepare(values, T);
+    prepare(values, T, paused);
     buildLut(values);
     splatBase(values, T);
     dyn.fill(0);
@@ -595,8 +597,8 @@
   }
 
   const loop = createLoop({
-    onFrame(dt, elapsed) {
-      drawFrame(dt, elapsed, currentValues);
+    onFrame(dt, elapsed, paused) {
+      drawFrame(dt, elapsed, currentValues, paused);
     },
   });
   loop.start();

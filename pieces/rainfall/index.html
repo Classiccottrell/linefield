@@ -109,22 +109,29 @@
   }
 
   function seedDrops(count) {
+    // Every density uses a prefix of the same storm. Restart the gallery
+    // sequence here so reapplying a preset also restores the same drops.
+    let state = 12345;
+    const random = () => {
+      state = (state * 1664525 + 1013904223) >>> 0;
+      return state / 4294967296;
+    };
     drops = Array.from({ length: count }, () => {
       // Positions normalised so a resize doesn't need a reseed.
-      const x = Math.random();
+      const x = random();
       return {
         x,
         // Vertical phase offset — without this every drop would fall in
         // lockstep and read as a single sheet, not individual streaks.
         // Keep the fall phase varied so the sparse field never forms a
         // synchronized sheet.
-        seed: Math.random(),
+        seed: random(),
         // Per-drop speed and length variety, per the brief ("varying speeds
         // and lengths"). Range chosen so slow/short and fast/long drops both
         // stay legible as rain, not as outliers.
-        speedMult: 0.5 + Math.random() * 1.3,
-        lenMult: 0.5 + Math.random() * 1.5,
-        depth: Math.random(),
+        speedMult: 0.5 + random() * 1.3,
+        lenMult: 0.5 + random() * 1.5,
+        depth: random(),
       };
     });
   }
@@ -157,8 +164,7 @@
   });
   const currentValues = baked || panel.values;
 
-  // A preset in the URL may already have seeded the drops. Use the
-  // same random sequence in a frozen editor and its baked counterpart.
+  // A preset in the URL may already have seeded the drops.
   if (!drops.length) seedDrops(Math.max(4, Math.round(BASE_COUNT * currentValues.density)));
 
   function drawFrame(dt, elapsed, values) {
