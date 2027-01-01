@@ -30,13 +30,13 @@
 <script type="module">
   import { createControlPanel } from '../../shared/controls.js';
   import { frameOffset } from '../../shared/framing.js';
+  import { createDrawingRandom } from '../../shared/scatter.js';
   import { createLoop } from '../../shared/anim.js';
   import { hslToRgb, paletteHsl } from '../../shared/color.js';
   import { simplex2 } from '../../shared/noise.js';
   import { createCompanion } from '../../shared/companion.js';
   import { exportPng, exportSvg, bakeHtml, exportSource, describeForAI } from '../../shared/export.js';
   import { createResizeBatcher } from '../../shared/resize.js';
-  import { createDrawingRandom } from '../../shared/scatter.js';
 
   // flow-field — particles confined to one soft organic region around a
   // quiet central void, trailing hairlines that gather brightness only

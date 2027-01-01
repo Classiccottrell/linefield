@@ -38,10 +38,10 @@
 <script type="module">
   import { createControlPanel } from '../../shared/controls.js';
   import { frameOffset } from '../../shared/framing.js';
+  import { createDrawingRandom } from '../../shared/scatter.js';
   import { createLoop } from '../../shared/anim.js';
   import { hslToRgb, paletteHsl } from '../../shared/color.js';
   import { exportPng, exportSvg, bakeHtml, exportSource, describeForAI } from '../../shared/export.js';
-  import { createDrawingRandom } from '../../shared/scatter.js';
 
   // The swipe is a centreline plus a brush footprint. Every bristle keeps a
   // fixed place across the brush, so the hairlines run parallel; a bristle

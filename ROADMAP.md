@@ -711,7 +711,11 @@ Bristle, Louvre and Fracture start from the gallery sequence when opened
 or exported. A paused High Pass finishes its snow on the first draw.
 [Compare four pairs and repeat the test](docs/reviews/2027-01-01-openings/README.md).
 An HTML file starts at the opening pose. It keeps the settings and
-does not store elapsed playback time.
+does not store elapsed playback time. In the five drawings using
+`scatter.js`, the generator is imported beside the clock. This keeps
+the drawing dependencies together when the exporter drops the editor.
+After combining changes run `npm run build` and check that the committed
+files still match the freshly generated ones.
 
 **Rainfall SVG rotation resolved in Field studies.** Each streak now
 records its two ends through the canvas transform, so the exported paths
