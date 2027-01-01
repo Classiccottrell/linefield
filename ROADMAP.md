@@ -710,6 +710,8 @@ fresh one rather than reopening this text.
 Bristle, Louvre and Fracture start from the gallery sequence when opened
 or exported. A paused High Pass finishes its snow on the first draw.
 [Compare four pairs and repeat the test](docs/reviews/2027-01-01-openings/README.md).
+When a Forma object arrives, the paused openings in Flow Field, Funnel
+and Grain Field keep the same framing across different load times.
 An HTML file starts at the opening pose. It keeps the settings and
 does not store elapsed playback time. In the five drawings using
 `scatter.js`, the generator is imported beside the clock. This keeps

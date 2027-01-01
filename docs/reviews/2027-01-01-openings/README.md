@@ -67,3 +67,17 @@ browser clock and random source. It compares two editor loads, a size
 change and return, then a fresh, disconnected HTML export at the same
 two sizes. It runs independently of Layout. The gallery capture tool
 substitutes its own random stream, which can hide changes on reload.
+
+## When another object joins the page
+
+Open a saved scene with reduced motion enabled. Flow Field, Funnel and
+Grain Field should make room for the object in their first paired frame.
+The earlier drawings eased into place even when paused. An extra frame
+during loading left a different opening. Each now settles immediately
+while paused and eases during playback. Flow Field seeds its initial
+strokes around the object, including when it arrives after the first
+paint.
+
+`npm run test-position` checks the three downloads at 390 × 844. It adds
+a body, repeats the frame, moves the body, restores it and removes it.
+The repeated views must match, and leaving must restore the solo drawing.

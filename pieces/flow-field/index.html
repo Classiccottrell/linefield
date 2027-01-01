@@ -166,10 +166,9 @@
     return { x: spot.x, y: spot.y, trail: [] };
   }
 
-  function seedParticles(values) {
+  function seedParticles(values, f = frameOf(values.scale)) {
     random = createDrawingRandom();
-    const f = frameOf(values.scale);
-    particles = Array.from({ length: particleCount(values) }, () => spawn(f));
+    particles = Array.from({ length: particleCount(values, f) }, () => spawn(f));
   }
 
   const PRESETS = {
@@ -262,7 +261,7 @@
     }
     p.trail.reverse();
   }
-  let geometry = '';
+  let geometry = '', pairedOpening = false;
   function drawFrame(dt, elapsed, values, frozen) {
     const W = canvas.width, H = canvas.height;
     const light = values.invert ? 0.14 : 0.86 - 0.24 * values.saturation;
@@ -294,7 +293,7 @@
     placement = frameOffset(values, W, H);
     ctx.save();
     ctx.translate(placement.dx, placement.dy);
-    const body = companion.step();
+    const body = companion.step(frozen);
     const target = body && { ...body, x: body.x - placement.dx, y: body.y - placement.dy };
     const f = frameAround(frameOf(values.scale), target, W, H);
     // Angle steers the particles. Spin turns their entire history
@@ -312,6 +311,10 @@
     liveFrame = f; liveElapsed = elapsed;
     companion.field(publishedFlow);
     companion.palette([r, g, b], [rB, gB, bB], !values.invert);
+    // A partner can arrive after the first still. Seed the opening in
+    // its actual frame, and recover the solo one if it leaves before play.
+    if (frozen && !elapsed && (body || pairedOpening)) seedParticles(values, f);
+    pairedOpening = !!body;
     // Scale changes the count without a reseed, so dragging it tops up or
     // trims the field instead of wiping every trail at once.
     const want = particleCount(values, f);

@@ -31,7 +31,7 @@ export function createCompanion({ canvas }) {
     /** Call first thing every frame. Returns the object sharing the page, in
      * canvas px ({ x, y, r, disperse, form, presence 0..1 }), or null when
      * the piece is alone. */
-    step() {
+    step(frozen = false) {
       const now = performance.now();
       const dt = lastT ? Math.min((now - lastT) / 1000, 0.1) : 0;
       lastT = now;
@@ -41,14 +41,17 @@ export function createCompanion({ canvas }) {
       const k = Math.min(1, dt * 5);
       if (there) {
         const x = (there.x - map.left) * map.sx, y = (there.y - map.top) * map.sy, r = there.r * map.sx;
-        if (body.presence <= 0) { body.x = x; body.y = y; body.r = r; body.disperse = there.disperse; }
+        if (frozen || body.presence <= 0) { body.x = x; body.y = y; body.r = r; body.disperse = there.disperse; }
         else {
           body.x += (x - body.x) * k; body.y += (y - body.y) * k; body.r += (r - body.r) * k;
           body.disperse += (there.disperse - body.disperse) * Math.min(1, dt * 8);
         }
         body.form = there.form;
       }
-      body.presence += ((there ? 1 : 0) - body.presence) * Math.min(1, dt * 2.5);
+      // A paused scene may receive only this frame. Settle without sampling
+      // how long the object took to load. Moving scenes still ease in.
+      const goal = there ? 1 : 0;
+      body.presence = frozen ? goal : body.presence + (goal - body.presence) * Math.min(1, dt * 2.5);
       if (!there && body.presence < 0.002) { body.presence = 0; return null; }
       return body;
     },

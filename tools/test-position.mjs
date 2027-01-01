@@ -271,6 +271,38 @@ async function checkTurns() {
   console.log('  continuous turns, tilt, roll, cancel, keyboard, preset front and independent resets');
 }
 
+// Paused artwork has a single frame to respond when its partner arrives.
+// Loading an object at a different time must not change its opening.
+async function checkPairedOpenings() {
+  const page = await open(390, 844);
+  for (const slug of ['flow-field', 'funnel', 'grain-field']) {
+    await page.goto(base + '/downloads/' + slug + '.html');
+    await painted(page);
+    const result = await page.evaluate(async () => {
+      const image = () => document.getElementById('canvas').toDataURL();
+      const alone = image();
+      const actor = window.__pageCurrent__.join('test');
+      const view = { x: 147, y: 394, r: 75, disperse: 0.12, form: 'solid' };
+      async function frame(body) {
+        actor.publish('body', body);
+        window.dispatchEvent(new Event('linefield:change'));
+        await new Promise(requestAnimationFrame);
+        return image();
+      }
+      const first = await frame(view);
+      const same = await frame(view);
+      const moved = await frame({ ...view, x: 242, y: 463, disperse: 0.72 });
+      const returned = await frame(view);
+      const gone = await frame(null);
+      actor.leave();
+      return [alone !== first, same === first, moved !== first, returned === first, gone === alone];
+    });
+    assert.deepEqual(result, [true, true, true, true, true], slug + ' join, repeat, move, restore, leave');
+  }
+  await page.close();
+  console.log('  All three paired downloads settle in one paused frame');
+}
+
 // A second object samples Flow Field in viewport space. Its particles
 // should follow the same strokes after a spin and a move.
 async function checkFlowTurn() {
@@ -592,6 +624,7 @@ try {
   await checkControls();
   await checkTurns();
   await checkFlowTurn();
+  await checkPairedOpenings();
   await checkNebulaStills();
   await checkFeature();
   await checkOpeningFrames();
