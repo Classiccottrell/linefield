@@ -1441,6 +1441,19 @@ function createControlPanel({ pieceId, onChange, extraControls = [], turnable = 
 }
 
 
+// --- inlined: ../../shared/scatter.js ---
+// A private sequence for one drawing. The generator and starting value
+// match the published gallery captures in tools/deterministic.mjs. Start
+// a fresh sequence when rebuilding a field, never on an animation tick.
+function createDrawingRandom() {
+  let state = 12345;
+  return () => {
+    state = (state * 1664525 + 1013904223) >>> 0;
+    return state / 4294967296;
+  };
+}
+
+
 // --- inlined: ../../shared/anim.js ---
 // Clamp long frames after a tab switch or GC stall.
 const ANIM_DT_CLAMP_SECONDS = 0.1;
@@ -1830,7 +1843,7 @@ function createCompanion({ canvas }) {
     /** Call first thing every frame. Returns the object sharing the page, in
      * canvas px ({ x, y, r, disperse, form, presence 0..1 }), or null when
      * the piece is alone. */
-    step() {
+    step(frozen = false) {
       const now = performance.now();
       const dt = lastT ? Math.min((now - lastT) / 1000, 0.1) : 0;
       lastT = now;
@@ -1840,14 +1853,17 @@ function createCompanion({ canvas }) {
       const k = Math.min(1, dt * 5);
       if (there) {
         const x = (there.x - map.left) * map.sx, y = (there.y - map.top) * map.sy, r = there.r * map.sx;
-        if (body.presence <= 0) { body.x = x; body.y = y; body.r = r; body.disperse = there.disperse; }
+        if (frozen || body.presence <= 0) { body.x = x; body.y = y; body.r = r; body.disperse = there.disperse; }
         else {
           body.x += (x - body.x) * k; body.y += (y - body.y) * k; body.r += (r - body.r) * k;
           body.disperse += (there.disperse - body.disperse) * Math.min(1, dt * 8);
         }
         body.form = there.form;
       }
-      body.presence += ((there ? 1 : 0) - body.presence) * Math.min(1, dt * 2.5);
+      // A paused scene may receive only this frame. Settle without sampling
+      // how long the object took to load. Moving scenes still ease in.
+      const goal = there ? 1 : 0;
+      body.presence = frozen ? goal : body.presence + (goal - body.presence) * Math.min(1, dt * 2.5);
       if (!there && body.presence < 0.002) { body.presence = 0; return null; }
       return body;
     },
@@ -2162,6 +2178,7 @@ function createResizeBatcher(container, onResize, maxDPR = 2) {
 
 
 
+
   // flow-field — particles confined to one soft organic region around a
   // quiet central void, trailing hairlines that gather brightness only
   // where their paths happen to cross.
@@ -2270,11 +2287,12 @@ function createResizeBatcher(container, onResize, maxDPR = 2) {
     return smoothstep(VOID_R, RING_PEAK, dv) * (1 - smoothstep(RING_PEAK, RING_OUTER, de));
   }
 
+  let random;
   function sampleFocusPoint(width, height, f) {
     const r = Math.min(width, height);
     for (let i = 0; i < 8; i++) {
-      const ang = Math.random() * Math.PI * 2;
-      const rad = Math.sqrt(Math.random()) * RING_OUTER * r;
+      const ang = random() * Math.PI * 2;
+      const rad = Math.sqrt(random()) * RING_OUTER * r;
       const x = width * f.x + Math.cos(ang) * rad * f.ex;
       const y = height * f.y + Math.sin(ang) * rad * f.ey;
       if (x >= 0 && x <= width && y >= 0 && y <= height && maskValue(x, y, width, height, f) > 0) {
@@ -2289,9 +2307,9 @@ function createResizeBatcher(container, onResize, maxDPR = 2) {
     return { x: spot.x, y: spot.y, trail: [] };
   }
 
-  function seedParticles(values) {
-    const f = frameOf(values.scale);
-    particles = Array.from({ length: particleCount(values) }, () => spawn(f));
+  function seedParticles(values, f = frameOf(values.scale)) {
+    random = createDrawingRandom();
+    particles = Array.from({ length: particleCount(values, f) }, () => spawn(f));
   }
 
   const PRESETS = {
@@ -2384,7 +2402,7 @@ function createResizeBatcher(container, onResize, maxDPR = 2) {
     }
     p.trail.reverse();
   }
-  let geometry = '';
+  let geometry = '', pairedOpening = false;
   function drawFrame(dt, elapsed, values, frozen) {
     const W = canvas.width, H = canvas.height;
     const light = values.invert ? 0.14 : 0.86 - 0.24 * values.saturation;
@@ -2416,7 +2434,7 @@ function createResizeBatcher(container, onResize, maxDPR = 2) {
     placement = frameOffset(values, W, H);
     ctx.save();
     ctx.translate(placement.dx, placement.dy);
-    const body = companion.step();
+    const body = companion.step(frozen);
     const target = body && { ...body, x: body.x - placement.dx, y: body.y - placement.dy };
     const f = frameAround(frameOf(values.scale), target, W, H);
     // Angle steers the particles. Spin turns their entire history
@@ -2434,6 +2452,10 @@ function createResizeBatcher(container, onResize, maxDPR = 2) {
     liveFrame = f; liveElapsed = elapsed;
     companion.field(publishedFlow);
     companion.palette([r, g, b], [rB, gB, bB], !values.invert);
+    // A partner can arrive after the first still. Seed the opening in
+    // its actual frame, and recover the solo one if it leaves before play.
+    if (frozen && !elapsed && (body || pairedOpening)) seedParticles(values, f);
+    pairedOpening = !!body;
     // Scale changes the count without a reseed, so dragging it tops up or
     // trims the field instead of wiping every trail at once.
     const want = particleCount(values, f);

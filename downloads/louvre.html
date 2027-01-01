@@ -1479,6 +1479,19 @@ function turnView(values) {
 }
 
 
+// --- inlined: ../../shared/scatter.js ---
+// A private sequence for one drawing. The generator and starting value
+// match the published gallery captures in tools/deterministic.mjs. Start
+// a fresh sequence when rebuilding a field, never on an animation tick.
+function createDrawingRandom() {
+  let state = 12345;
+  return () => {
+    state = (state * 1664525 + 1013904223) >>> 0;
+    return state / 4294967296;
+  };
+}
+
+
 // --- inlined: ../../shared/anim.js ---
 // Clamp long frames after a tab switch or GC stall.
 const ANIM_DT_CLAMP_SECONDS = 0.1;
@@ -1797,7 +1810,9 @@ function describeForAI({ pieceName, values }) {
 
 
 
+
   const PIECE_ID = 'louvre';
+  const random = createDrawingRandom();
   const canvas = document.getElementById('canvas');
   const ctx = canvas.getContext('2d');
 
@@ -1828,15 +1843,15 @@ function describeForAI({ pieceName, values }) {
   // (along: fraction of the beam's run; across: in beam sigmas), so motes
   // stay inside the beam wherever it sweeps.
   const motes = Array.from({ length: MOTE_POOL }, () => ({
-    along: Math.random() * 2 - 1,
-    across: (Math.random() + Math.random() - 1) * 1.5,
-    vel: 0.004 + Math.random() * 0.012,               // fraction of unit per second
-    wob: 0.15 + Math.random() * 0.35,
-    wf: 0.15 + Math.random() * 0.35,
-    wp: Math.random() * Math.PI * 2,
-    r: 0.5 + Math.random() * 0.7,
-    bright: 0.45 + Math.random() * 0.55,
-    tw: 0.4 + Math.random() * 0.9,
+    along: random() * 2 - 1,
+    across: (random() + random() - 1) * 1.5,
+    vel: 0.004 + random() * 0.012,               // fraction of unit per second
+    wob: 0.15 + random() * 0.35,
+    wf: 0.15 + random() * 0.35,
+    wp: random() * Math.PI * 2,
+    r: 0.5 + random() * 0.7,
+    bright: 0.45 + random() * 0.55,
+    tw: 0.4 + random() * 0.9,
   }));
 
   let paths = [];

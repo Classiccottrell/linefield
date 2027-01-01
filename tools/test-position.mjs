@@ -271,6 +271,38 @@ async function checkTurns() {
   console.log('  continuous turns, tilt, roll, cancel, keyboard, preset front and independent resets');
 }
 
+// Paused artwork has a single frame to respond when its partner arrives.
+// Loading an object at a different time must not change its opening.
+async function checkPairedOpenings() {
+  const page = await open(390, 844);
+  for (const slug of ['flow-field', 'funnel', 'grain-field']) {
+    await page.goto(base + '/downloads/' + slug + '.html');
+    await painted(page);
+    const result = await page.evaluate(async () => {
+      const image = () => document.getElementById('canvas').toDataURL();
+      const alone = image();
+      const actor = window.__pageCurrent__.join('test');
+      const view = { x: 147, y: 394, r: 75, disperse: 0.12, form: 'solid' };
+      async function frame(body) {
+        actor.publish('body', body);
+        window.dispatchEvent(new Event('linefield:change'));
+        await new Promise(requestAnimationFrame);
+        return image();
+      }
+      const first = await frame(view);
+      const same = await frame(view);
+      const moved = await frame({ ...view, x: 242, y: 463, disperse: 0.72 });
+      const returned = await frame(view);
+      const gone = await frame(null);
+      actor.leave();
+      return [alone !== first, same === first, moved !== first, returned === first, gone === alone];
+    });
+    assert.deepEqual(result, [true, true, true, true, true], slug + ' join, repeat, move, restore, leave');
+  }
+  await page.close();
+  console.log('  All three paired downloads settle in one paused frame');
+}
+
 // A second object samples Flow Field in viewport space. Its particles
 // should follow the same strokes after a spin and a move.
 async function checkFlowTurn() {
@@ -417,6 +449,53 @@ async function checkFeature() {
 
 // Loading a named preset must not consume an extra set of random
 // particles, or mark a newly baked sky as ready before its first frame.
+// The capture harness replaces Math.random. Leave it and the clock
+// untouched here, or two genuinely different downloads can look equal.
+async function checkOpeningFrames() {
+  const phone = { width: 390, height: 844 };
+  const wide = { width: 800, height: 480 };
+  const editor = await open(phone.width, phone.height);
+  const file = await open(phone.width, phone.height);
+  await file.context().setOffline(true);
+  const frame = async (page, size) => {
+    await page.waitForFunction(({ width, height }) => {
+      const c = document.querySelector('#canvas');
+      return c?.width === width && c.height === height && !c.hasAttribute('data-pending');
+    }, size);
+    await painted(page);
+    return page.locator('#canvas').evaluate(canvas => canvas.toDataURL());
+  };
+
+  for (const slug of ['flow-field', 'rainfall', 'bristle', 'contrail', 'louvre', 'fracture', 'high-pass']) {
+    const target = base + '/pieces/' + slug + '/?preset=' + (slug === 'high-pass' ? 'default' : 'neon');
+    await editor.goto(target);
+    const first = await frame(editor, phone);
+    await editor.reload();
+    assert.ok(first === await frame(editor, phone), slug + ' changed on reload');
+    await editor.setViewportSize(wide);
+    const landscape = await frame(editor, wide);
+    await editor.setViewportSize(phone);
+    assert.ok(first === await frame(editor, phone), slug + ' changed after resizing');
+
+    const [download] = await Promise.all([
+      editor.waitForEvent('download'),
+      editor.evaluate(() => document.querySelector('#btn-baked').click()),
+    ]);
+    const html = await readFile(await download.path(), 'utf8');
+    await download.delete();
+    await file.goto('about:blank');
+    await file.setContent(html);
+    assert.ok(first === await frame(file, phone), slug + ' changed in a fresh download');
+    await file.setViewportSize(wide);
+    assert.ok(landscape === await frame(file, wide), slug + ' changed at the wide size');
+    await file.setViewportSize(phone);
+    assert.ok(first === await frame(file, phone), slug + ' changed after resizing offline');
+  }
+  await editor.close();
+  await file.close();
+  console.log('  seven paused drawings repeat across reload, resize and fresh offline HTML');
+}
+
 async function checkStandaloneTurns() {
   const editor = await open(480, 640);
   await editor.addInitScript(DETERMINISTIC_INIT);
@@ -545,8 +624,10 @@ try {
   await checkControls();
   await checkTurns();
   await checkFlowTurn();
+  await checkPairedOpenings();
   await checkNebulaStills();
   await checkFeature();
+  await checkOpeningFrames();
   await checkStandaloneTurns();
   await checkTouchAndExport();
   assert.deepEqual(errors, []);

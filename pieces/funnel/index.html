@@ -195,7 +195,7 @@
     ctx.stroke();
   }
 
-  function drawFrame(dt, elapsed, values) {
+  function drawFrame(dt, elapsed, values, frozen) {
     const W = canvas.width;
     const H = canvas.height;
     ctx.globalCompositeOperation = 'source-over';
@@ -221,7 +221,7 @@
     const t = elapsed * values.speed;
     // An object on the page. As it comes apart the funnel turns faster and
     // a band of brightness runs down the throat: matter going in.
-    const body = companion.step();
+    const body = companion.step(frozen);
     const falling = body ? body.disperse * body.presence : 0;
     infall += (dt || 0) * values.speed * falling * 0.9;
     const spin = (t / SPIN_PERIOD) * Math.PI * 2 + infall;
@@ -335,8 +335,8 @@
   }
 
   const loop = createLoop({
-    onFrame(dt, elapsed) {
-      drawFrame(dt, elapsed, currentValues);
+    onFrame(dt, elapsed, frozen) {
+      drawFrame(dt, elapsed, currentValues, frozen);
     },
   });
   loop.start();

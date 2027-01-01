@@ -152,7 +152,7 @@
 
   seedGrains(grainCount(currentValues));
 
-  function drawFrame(dt, elapsed, values) {
+  function drawFrame(dt, elapsed, values, frozen) {
     const W = canvas.width, H = canvas.height, S = Math.min(W, H);
     // Full repaint, not a fade — grain should not smear into trails, and
     // a full clear keeps ink exactly what this frame draws.
@@ -174,7 +174,7 @@
     // An object on the page: the cloud centres on it, and `shell` is the
     // radius the dust is parted to (the object's edge while whole, closing
     // as it disperses). Both are scaled by `presence`, so they ease in.
-    const body = companion.step();
+    const body = companion.step(frozen);
     let shell2 = 0, stir = 1;
     if (body) {
       cx += (body.x - cx) * body.presence;
@@ -290,8 +290,8 @@
   }
 
   const loop = createLoop({
-    onFrame(dt, elapsed) {
-      drawFrame(dt, elapsed, currentValues);
+    onFrame(dt, elapsed, frozen) {
+      drawFrame(dt, elapsed, currentValues, frozen);
     },
   });
   loop.start();

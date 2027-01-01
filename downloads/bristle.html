@@ -1449,6 +1449,19 @@ function createControlPanel({ pieceId, onChange, extraControls = [], turnable = 
 }
 
 
+// --- inlined: ../../shared/scatter.js ---
+// A private sequence for one drawing. The generator and starting value
+// match the published gallery captures in tools/deterministic.mjs. Start
+// a fresh sequence when rebuilding a field, never on an animation tick.
+function createDrawingRandom() {
+  let state = 12345;
+  return () => {
+    state = (state * 1664525 + 1013904223) >>> 0;
+    return state / 4294967296;
+  };
+}
+
+
 // --- inlined: ../../shared/anim.js ---
 // Clamp long frames after a tab switch or GC stall.
 const ANIM_DT_CLAMP_SECONDS = 0.1;
@@ -1766,6 +1779,7 @@ function describeForAI({ pieceName, values }) {
 
 
 
+
   // The swipe is a centreline plus a brush footprint. Every bristle keeps a
   // fixed place across the brush, so the hairlines run parallel; a bristle
   // only marks where the brush is pressed wide enough to reach it, so the
@@ -1779,6 +1793,7 @@ function describeForAI({ pieceName, values }) {
   // Geometry is computed in screen space and Angle is applied to the points
   // themselves, never via a canvas transform, so the SVG matches the canvas.
   const PIECE_ID = 'bristle';
+  const random = createDrawingRandom();
   const canvas = document.getElementById('canvas');
   const ctx = canvas.getContext('2d');
 
@@ -1807,7 +1822,7 @@ function describeForAI({ pieceName, values }) {
   const PERIOD = 10.4;
   const START = 3.5;
   const SWAY = 13;           // seconds per breath of the bend (Motion)
-  const SEED = Math.floor(Math.random() * 1e9);
+  const SEED = Math.floor(random() * 1e9);
   let paths = [];
 
   const PRESETS = {
@@ -1833,7 +1848,7 @@ function describeForAI({ pieceName, values }) {
   const currentValues = baked || panel.values;
 
   // Small seeded generator, so one cycle's stroke is the same on every frame
-  // it is visible. Its only entropy is SEED, which comes from Math.random.
+  // it is visible. Use the same starting stroke as the gallery.
   function rng(seed) {
     let a = seed >>> 0;
     return () => {

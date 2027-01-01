@@ -30,6 +30,7 @@
 <script type="module">
   import { createControlPanel } from '../../shared/controls.js';
   import { frameOffset } from '../../shared/framing.js';
+  import { createDrawingRandom } from '../../shared/scatter.js';
   import { createLoop } from '../../shared/anim.js';
   import { hslToRgb, paletteHsl } from '../../shared/color.js';
   import { simplex2 } from '../../shared/noise.js';
@@ -145,11 +146,12 @@
     return smoothstep(VOID_R, RING_PEAK, dv) * (1 - smoothstep(RING_PEAK, RING_OUTER, de));
   }
 
+  let random;
   function sampleFocusPoint(width, height, f) {
     const r = Math.min(width, height);
     for (let i = 0; i < 8; i++) {
-      const ang = Math.random() * Math.PI * 2;
-      const rad = Math.sqrt(Math.random()) * RING_OUTER * r;
+      const ang = random() * Math.PI * 2;
+      const rad = Math.sqrt(random()) * RING_OUTER * r;
       const x = width * f.x + Math.cos(ang) * rad * f.ex;
       const y = height * f.y + Math.sin(ang) * rad * f.ey;
       if (x >= 0 && x <= width && y >= 0 && y <= height && maskValue(x, y, width, height, f) > 0) {
@@ -164,9 +166,9 @@
     return { x: spot.x, y: spot.y, trail: [] };
   }
 
-  function seedParticles(values) {
-    const f = frameOf(values.scale);
-    particles = Array.from({ length: particleCount(values) }, () => spawn(f));
+  function seedParticles(values, f = frameOf(values.scale)) {
+    random = createDrawingRandom();
+    particles = Array.from({ length: particleCount(values, f) }, () => spawn(f));
   }
 
   const PRESETS = {
@@ -259,7 +261,7 @@
     }
     p.trail.reverse();
   }
-  let geometry = '';
+  let geometry = '', pairedOpening = false;
   function drawFrame(dt, elapsed, values, frozen) {
     const W = canvas.width, H = canvas.height;
     const light = values.invert ? 0.14 : 0.86 - 0.24 * values.saturation;
@@ -291,7 +293,7 @@
     placement = frameOffset(values, W, H);
     ctx.save();
     ctx.translate(placement.dx, placement.dy);
-    const body = companion.step();
+    const body = companion.step(frozen);
     const target = body && { ...body, x: body.x - placement.dx, y: body.y - placement.dy };
     const f = frameAround(frameOf(values.scale), target, W, H);
     // Angle steers the particles. Spin turns their entire history
@@ -309,6 +311,10 @@
     liveFrame = f; liveElapsed = elapsed;
     companion.field(publishedFlow);
     companion.palette([r, g, b], [rB, gB, bB], !values.invert);
+    // A partner can arrive after the first still. Seed the opening in
+    // its actual frame, and recover the solo one if it leaves before play.
+    if (frozen && !elapsed && (body || pairedOpening)) seedParticles(values, f);
+    pairedOpening = !!body;
     // Scale changes the count without a reseed, so dragging it tops up or
     // trims the field instead of wiping every trail at once.
     const want = particleCount(values, f);

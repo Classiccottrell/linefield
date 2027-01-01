@@ -1781,7 +1781,7 @@ function createCompanion({ canvas }) {
     /** Call first thing every frame. Returns the object sharing the page, in
      * canvas px ({ x, y, r, disperse, form, presence 0..1 }), or null when
      * the piece is alone. */
-    step() {
+    step(frozen = false) {
       const now = performance.now();
       const dt = lastT ? Math.min((now - lastT) / 1000, 0.1) : 0;
       lastT = now;
@@ -1791,14 +1791,17 @@ function createCompanion({ canvas }) {
       const k = Math.min(1, dt * 5);
       if (there) {
         const x = (there.x - map.left) * map.sx, y = (there.y - map.top) * map.sy, r = there.r * map.sx;
-        if (body.presence <= 0) { body.x = x; body.y = y; body.r = r; body.disperse = there.disperse; }
+        if (frozen || body.presence <= 0) { body.x = x; body.y = y; body.r = r; body.disperse = there.disperse; }
         else {
           body.x += (x - body.x) * k; body.y += (y - body.y) * k; body.r += (r - body.r) * k;
           body.disperse += (there.disperse - body.disperse) * Math.min(1, dt * 8);
         }
         body.form = there.form;
       }
-      body.presence += ((there ? 1 : 0) - body.presence) * Math.min(1, dt * 2.5);
+      // A paused scene may receive only this frame. Settle without sampling
+      // how long the object took to load. Moving scenes still ease in.
+      const goal = there ? 1 : 0;
+      body.presence = frozen ? goal : body.presence + (goal - body.presence) * Math.min(1, dt * 2.5);
       if (!there && body.presence < 0.002) { body.presence = 0; return null; }
       return body;
     },
@@ -2262,7 +2265,7 @@ function describeForAI({ pieceName, values }) {
 
   seedGrains(grainCount(currentValues));
 
-  function drawFrame(dt, elapsed, values) {
+  function drawFrame(dt, elapsed, values, frozen) {
     const W = canvas.width, H = canvas.height, S = Math.min(W, H);
     // Full repaint, not a fade — grain should not smear into trails, and
     // a full clear keeps ink exactly what this frame draws.
@@ -2284,7 +2287,7 @@ function describeForAI({ pieceName, values }) {
     // An object on the page: the cloud centres on it, and `shell` is the
     // radius the dust is parted to (the object's edge while whole, closing
     // as it disperses). Both are scaled by `presence`, so they ease in.
-    const body = companion.step();
+    const body = companion.step(frozen);
     let shell2 = 0, stir = 1;
     if (body) {
       cx += (body.x - cx) * body.presence;
@@ -2400,8 +2403,8 @@ function describeForAI({ pieceName, values }) {
   }
 
   const loop = createLoop({
-    onFrame(dt, elapsed) {
-      drawFrame(dt, elapsed, currentValues);
+    onFrame(dt, elapsed, frozen) {
+      drawFrame(dt, elapsed, currentValues, frozen);
     },
   });
   loop.start();
