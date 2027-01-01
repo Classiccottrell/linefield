@@ -198,7 +198,7 @@ Resize the page through both changes of format. [Compare the closest
 passes of three titles](docs/reviews/2026-12-31-release/passes.webp). Run
 `node tools/test-type-studies.mjs --edges` to check the ten downloads,
 the movement at each loop boundary and the space behind each title.
-The ten pages now leave out the gesture controls. Run
+The ten pages leave out the gesture controls and colour picker. Run
 `node tools/test-type-examples.mjs "$CANDIDATE"` to compare each saved
 file with a fresh download from the combined Layout editor.
 

@@ -68,7 +68,7 @@ in the narrower view and 12.8 seconds in the wider one.
 
 I opened all ten pages in Chromium, Firefox and WebKit. In each browser
 the downloaded drawing and the editor matched at all three sizes. These
-pages use the versions of [Atmospheres](https://github.com/Classiccottrell/linefield/commit/3ec51934232ca5631b94b1e8bebb15c9c95be84f),
+pages use the versions of [Atmospheres](https://github.com/Classiccottrell/linefield/commit/9838a1c84a133d56266efa930844d487f15d7ba3),
 [Layout](https://github.com/Classiccottrell/linefield/commit/0e1b23d29c0c9df215c46e96ba691363a814b563)
 and [Wake](https://github.com/Classiccottrell/linefield/commit/44d784605ac9fb60287cb20ba7e9c22fcceb17c6)
 in the combined review.
@@ -77,8 +77,8 @@ To check the examples against the current editor, point the
 [export test](../../../tools/test-type-examples.mjs) at a combined
 checkout containing the new drawings and Layout. It selects each example
 from the menu and compares the new download byte for byte with the
-reviewed copy. All ten matched. Removing the gesture controls from
-the drawings brought the combined size from 399,778 to 307,548 bytes.
+reviewed copy. All ten matched. Removing the gesture controls and
+colour picker brought the combined size from 399,778 to 296,368 bytes.
 The animation, text and saved views are byte-identical.
 
 ```sh
@@ -145,7 +145,7 @@ LF_UPGRADE_FRAMES="$CAPTURES" node tools/test-upgrade.mjs "$PREVIOUS" "$CANDIDAT
 
 ## Review together
 
-- [Compare all ten drawings in motion](https://github.com/Classiccottrell/linefield/blob/3ec51934232ca5631b94b1e8bebb15c9c95be84f/docs/reviews/2026-12-30-atmospheres/README.md) or [see all 51 cards](https://github.com/Classiccottrell/linefield/blob/3ec51934232ca5631b94b1e8bebb15c9c95be84f/docs/reviews/2026-12-30-atmospheres/collection.webp).
+- [Compare all ten drawings in motion](https://github.com/Classiccottrell/linefield/blob/9838a1c84a133d56266efa930844d487f15d7ba3/docs/reviews/2026-12-30-atmospheres/README.md) or [see all 51 cards](https://github.com/Classiccottrell/linefield/blob/9838a1c84a133d56266efa930844d487f15d7ba3/docs/reviews/2026-12-30-atmospheres/collection.webp).
 - [Try a layout](https://github.com/Classiccottrell/linefield/blob/0e1b23d29c0c9df215c46e96ba691363a814b563/docs/reviews/2026-12-31-layout/README.md). Try both downloads offline. Find space samples the current frame, so play the drawing before approving a headline.
 - [Follow the same stroke on three fields](https://github.com/Classiccottrell/linefield/blob/44d784605ac9fb60287cb20ba7e9c22fcceb17c6/docs/reviews/2026-12-31-current/README.md). Also open a plain gallery file. The trail belongs only to a page that asks for it.
 
