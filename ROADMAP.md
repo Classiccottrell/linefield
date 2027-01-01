@@ -200,6 +200,8 @@ having.
   edits and `npm run qa` to check the affected work. Never hand-edit
   generated files. A release still needs the [full checks](CONTRIBUTING.md#release-checks),
   including two forced builds for repeatability and the full control sweep.
+  The optional browser report waits for asynchronous drawings to be
+  ready, then checks for movement between visible frames.
 - **Judge the collection, not the piece.** Judge it at the shipping viewport,
   side by side with the rest of the collection. Check the originality line
   above too.

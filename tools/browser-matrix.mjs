@@ -22,19 +22,21 @@ async function pieceWorks(page, url) {
   });
 
   await page.goto(url, { waitUntil: 'load' });
-  // The context is fresh. Observe actual motion, allowing sparse or
-  // asynchronous pieces the old 3.7s budget without sleeping on every one.
-  let first;
+  // Signal Sphere builds its geometry across several real frames.
+  await page.waitForSelector('#canvas:not([data-pending])', { state: 'attached' });
+  // On a loaded software renderer the first canvas read can take the
+  // whole observation window. Always sample again after the first marks.
   const until = Date.now() + 3700;
-  let rendered, animated;
-  do {
+  let first;
+  for (;;) {
     await page.waitForTimeout(120);
-    const next = await sample(page);
-    rendered = variance(next) >= 4;
-    if (rendered && !first) first = next;
-    animated = rendered && changedPercent(first, next) >= 0.05;
-  } while (!(rendered && animated) && Date.now() < until);
-  return { rendered, animated, errors };
+    const image = await sample(page);
+    if (variance(image) >= 4) {
+      if (!first) { first = image; continue; }
+      if (changedPercent(first, image) >= 0.05) return { rendered: true, animated: true, errors };
+    }
+    if (Date.now() >= until) return { rendered: !!first, animated: false, errors };
+  }
 }
 
 const PIECES = JSON.parse(readFileSync(join(ROOT, 'pieces.json'), 'utf8')).map((p) => p.slug);
@@ -54,7 +56,7 @@ for (const engineName of ['chromium', 'firefox', 'webkit']) {
   let browser;
   try {
     browser = await engine.launch(engineName === 'chromium'
-      ? { args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] }
+      ? { args: ['--disable-accelerated-2d-canvas', '--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] }
       : {});
   } catch (err) {
     results[engineName] = { unavailable: `launch failed: ${err.message}` };
