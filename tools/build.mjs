@@ -6,16 +6,19 @@
 // microsite only: it reads the pieces and emits site artifacts.
 //
 // Usage:
-//   node tools/build.mjs               verify, then generate everything
+//   node tools/build.mjs               reuse unchanged captures and regenerate the gallery
+//   node tools/build.mjs --full        recapture everything
 //   node tools/build.mjs --verify-only verify and stop
 //   node tools/build.mjs --webp-only   write thumbs/*.webp from the committed PNGs, rebuild the gallery
 
-import { readFileSync, readdirSync, writeFileSync, mkdirSync, existsSync, rmSync, utimesSync } from 'node:fs';
-import { join, dirname, extname } from 'node:path';
+import { readFileSync, readdirSync, writeFileSync, mkdirSync, rmSync, utimesSync } from 'node:fs';
+import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { DETERMINISTIC_INIT, stepFrames } from './deterministic.mjs';
 import { PRESET_NAMES } from '../shared/controls.js';
 import { serveRepo } from './serve.mjs';
+import { checkCanvas } from './pixels.mjs';
+import { capturePlan } from './capture-plan.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 
@@ -159,29 +162,18 @@ export function verifyManifest() {
   return manifest;
 }
 
-// `render` returns either a plain result, or `{ result, commit }` where
-// `commit` performs the actual filesystem write. When given, the write is
-// deferred until AFTER the console-error check below, so a piece that logs
-// an error never leaves a corrupt/partial file on disk. Either way the
-// context is always closed, including on the error path.
+// Callers only write the result once the page has passed its error check.
 async function withPage(browser, url, render, { deterministic = false, scale = 0.5 } = {}) {
   // Backgrounded tabs throttle requestAnimationFrame, which starves the
   // trail-accumulating pieces. Each page gets its own context and is the
   // active page in it, so nothing is ever backgrounded.
   const context = await browser.newContext({
     viewport: { width: 1280, height: 800 },
-    // Scales the raster of every screenshot without touching the CSS viewport
-    // the pieces lay their composition out against. 0.5 gives the 640x400
-    // thumbnails; swatches pass 0.1875 for 240x150, since sixty of them at
-    // full thumbnail size would add ~7MB of committed artifacts.
+    // Same composition, distinct canvas resolutions for thumbnails and stills.
     deviceScaleFactor: scale,
     acceptDownloads: true,
   });
-  // Freezes Math.random and the rAF clock (see tools/deterministic.mjs) so
-  // repeated captures of an unchanged piece are byte-identical instead of
-  // landing on an arbitrary animation frame — this is capture-only and never
-  // touches the piece files themselves. addInitScript re-runs on the reload
-  // below, so the seed/clock reset with it.
+  // Every capture gets a fresh storage partition and its own clock.
   if (deterministic) await context.addInitScript(DETERMINISTIC_INIT);
   try {
     const page = await context.newPage();
@@ -191,9 +183,6 @@ async function withPage(browser, url, render, { deterministic = false, scale = 0
       if (m.type() === 'error' && !m.text().includes('favicon')) errors.push(m.text());
     });
     await page.goto(url, { waitUntil: 'load' });
-    // Stale saved values outrank a piece's defaults, so clear and reload.
-    await page.evaluate(() => localStorage.clear());
-    await page.reload({ waitUntil: 'load' });
     // Only raster captures need four seconds of simulated trail history.
     // Metadata and exports use the control panel, which is ready on load.
     if (deterministic) await stepFrames(page);
@@ -202,155 +191,76 @@ async function withPage(browser, url, render, { deterministic = false, scale = 0
     if (errors.length) {
       throw new Error(`${url} reported console errors:\n  ${errors.join('\n  ')}`);
     }
-    if (out && typeof out === 'object' && typeof out.commit === 'function') {
-      await out.commit();
-      return out.result;
-    }
     return out;
   } finally {
     await context.close();
   }
 }
 
-// Minimum luminance variance (0-255 scale, squared) a sampled canvas must
-// show to count as "rendered". A blank/near-uniform frame — the piece
-// failed to render, or the settle wait was too short — sits near 0; any
-// piece with actual line-art clears this by a wide margin.
-const BLANK_VARIANCE_THRESHOLD = 4;
-
-// Guards the thumbnail capture path. The lesson it encodes outlives the code
-// that prompted it: a capture path without this check once shipped three
-// black-tile images with every gate reporting green, because the check lived
-// in the curation tool and the thumbnail path but not in the path that wrote
-// what the gallery displayed. Any new capture path needs it too.
-async function assertCanvasRendered(page, label) {
-  const variance = await page.evaluate(() => {
-    const canvas = document.querySelector('#canvas');
-    const { data } = canvas.getContext('2d').getImageData(0, 0, canvas.width, canvas.height);
-    let sum = 0, sumSq = 0, n = 0;
-    for (let i = 0; i < data.length; i += 4 * 37) {
-      const lum = (data[i] + data[i + 1] + data[i + 2]) / 3;
-      sum += lum; sumSq += lum * lum; n++;
-    }
-    const mean = sum / n;
-    return sumSq / n - mean * mean;
-  });
-  if (variance < BLANK_VARIANCE_THRESHOLD) {
-    throw new Error(`${label}: canvas looks blank (pixel variance ${variance.toFixed(2)} < ${BLANK_VARIANCE_THRESHOLD})`);
-  }
-  return variance;
-}
-
 // A WebP twin for a PNG thumbnail. The browser encodes it, so the repo needs no image
 // library. The PNG stays: collection-metrics reads thumbs/*.png, and it is the <img>
 // fallback for browsers without WebP.
-export async function pngToWebp(browser, png) {
-  const page = await browser.newPage();
-  try {
-    const b64 = await page.evaluate(async (data) => {
-      const bitmap = await createImageBitmap(await (await fetch(`data:image/png;base64,${data}`)).blob());
-      const canvas = new OffscreenCanvas(bitmap.width, bitmap.height);
-      canvas.getContext('2d').drawImage(bitmap, 0, 0);
-      const blob = await canvas.convertToBlob({ type: 'image/webp', quality: 0.82 });
-      const bytes = new Uint8Array(await blob.arrayBuffer());
-      let bin = '';
-      for (let i = 0; i < bytes.length; i += 0x8000) bin += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
-      return btoa(bin);
-    }, png.toString('base64'));
-    return Buffer.from(b64, 'base64');
-  } finally {
-    await page.close();
-  }
+async function pngToWebp(page, png) {
+  const b64 = await page.evaluate(async (data) => {
+    const bitmap = await createImageBitmap(await (await fetch(`data:image/png;base64,${data}`)).blob());
+    const canvas = new OffscreenCanvas(bitmap.width, bitmap.height);
+    canvas.getContext('2d').drawImage(bitmap, 0, 0);
+    const blob = await canvas.convertToBlob({ type: 'image/webp', quality: 0.82 });
+    const bytes = new Uint8Array(await blob.arrayBuffer());
+    let bin = '';
+    for (let i = 0; i < bytes.length; i += 0x8000) bin += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+    return btoa(bin);
+  }, png.toString('base64'));
+  return Buffer.from(b64, 'base64');
+}
+
+export async function prepareCapture(page, label) {
+  // Keep the layout and its trail history intact while hiding the editor.
+  await page.addStyleTag({ content: '[data-lf-panel] { visibility: hidden; }' });
+  const hidden = await page.evaluate(() => {
+    const panel = document.querySelector('[data-lf-panel]');
+    return panel && getComputedStyle(panel).visibility === 'hidden';
+  });
+  if (!hidden) throw new Error(label + ': expected a hidden control panel');
+  try { await checkCanvas(page); }
+  catch (error) { throw new Error(label + ': ' + error.message); }
 }
 
 export async function captureThumbnails(browser, manifest, base) {
   mkdirSync(join(ROOT, 'thumbs'), { recursive: true });
   for (const p of manifest) {
-    await withPage(browser, `${base}/pieces/${p.slug}/`, async (page) => {
-      // The controls panel and export row are fixed-position chrome painted
-      // on top of the full-viewport canvas, so an element screenshot of
-      // #canvas still composites them in. Hide via visibility (not
-      // display:none) so no layout/resize event fires and the
-      // trail-accumulated image on canvas survives untouched.
-      await page.addStyleTag({ content: '[data-lf-panel] { visibility: hidden; }' });
-      await page.waitForTimeout(100);
-
-      const panelStillVisible = await page.evaluate(() => {
-        const el = document.querySelector('[data-lf-panel]');
-        return el ? getComputedStyle(el).visibility !== 'hidden' : null;
-      });
-      if (panelStillVisible === null) {
-        throw new Error(`${p.slug}: no [data-lf-panel] element found to hide before capture`);
-      }
-      if (panelStillVisible) {
-        throw new Error(`${p.slug}: [data-lf-panel] is still visible at capture time`);
-      }
-
-      const variance = await page.evaluate(() => {
-        const canvas = document.querySelector('#canvas');
-        const { data } = canvas.getContext('2d').getImageData(0, 0, canvas.width, canvas.height);
-        let sum = 0, sumSq = 0, n = 0;
-        for (let i = 0; i < data.length; i += 4 * 37) {
-          const lum = (data[i] + data[i + 1] + data[i + 2]) / 3;
-          sum += lum; sumSq += lum * lum; n++;
-        }
-        const mean = sum / n;
-        return sumSq / n - mean * mean;
-      });
-      if (variance < BLANK_VARIANCE_THRESHOLD) {
-        throw new Error(
-          `${p.slug}: thumbnail canvas looks blank (pixel variance ${variance.toFixed(2)} < ${BLANK_VARIANCE_THRESHOLD}) — piece may not have rendered or settle wait was too short`
-        );
-      }
-
-      const buf = await page.locator('#canvas').screenshot();
-      const webp = await pngToWebp(browser, buf);
-      return {
-        commit: () => {
-          writeFileSync(join(ROOT, 'thumbs', `${p.slug}.png`), buf);
-          writeFileSync(join(ROOT, 'thumbs', `${p.slug}.webp`), webp);
-        },
-      };
+    const { png, webp } = await withPage(browser, `${base}/pieces/${p.slug}/`, async page => {
+      await prepareCapture(page, p.slug + ' thumbnail');
+      const png = await page.locator('#canvas').screenshot();
+      return { png, webp: await pngToWebp(page, png) };
     }, { deterministic: true });
+    writeFileSync(join(ROOT, 'thumbs', p.slug + '.png'), png);
+    writeFileSync(join(ROOT, 'thumbs', p.slug + '.webp'), webp);
     console.log(`  thumb: ${p.slug}`);
   }
 }
 
-// Square stills pack (ROADMAP Phase 5.1): one square PNG per piece at its
-// defaults, cropped from the center of the 1280x800 capture viewport
-// (1280-800=480, so x=240 centers an 800x800 square). Reuses
-// assertCanvasRendered — captureThumbnails duplicates that check inline
-// instead of calling it (a pre-existing wart, out of scope here); this new
-// path calls the real helper rather than adding a third copy.
 export async function captureStills(browser, manifest, base) {
-  // Start empty: a renamed or removed piece's old PNG must not survive in
-  // stills/ or in the zip (`zip -r` adds to an existing archive, never
-  // removes from it).
-  rmSync(join(ROOT, 'stills'), { recursive: true, force: true });
-  rmSync(join(ROOT, 'stills.zip'), { force: true });
   mkdirSync(join(ROOT, 'stills'), { recursive: true });
   for (const p of manifest) {
-    await withPage(browser, `${base}/pieces/${p.slug}/`, async (page) => {
-      await page.addStyleTag({ content: '[data-lf-panel] { visibility: hidden; }' });
-      await page.waitForTimeout(100);
-      await assertCanvasRendered(page, `${p.slug} still`);
-      const buf = await page.screenshot({ clip: { x: 240, y: 0, width: 800, height: 800 } });
-      return { commit: () => writeFileSync(join(ROOT, 'stills', `${p.slug}.png`), buf) };
-    // scale: 1, not withPage's thumbnail-oriented 0.5 default — a real
-    // 800x800 deliverable, not a thumbnail-resolution crop.
+    const png = await withPage(browser, `${base}/pieces/${p.slug}/`, async page => {
+      await prepareCapture(page, p.slug + ' still');
+      return page.screenshot({ clip: { x: 240, y: 0, width: 800, height: 800 } });
     }, { deterministic: true, scale: 1 });
+    writeFileSync(join(ROOT, 'stills', p.slug + '.png'), png);
     console.log(`  still: ${p.slug}`);
   }
-  // One download: zip the stills directory. `zip` is a standard macOS/Linux/CI
-  // CLI tool — no archiver dependency added for this. Committed (not built
-  // on-demand) because GitHub Pages serves static files only.
-  // Pinned mtimes and a sorted file list keep the zip byte-identical across
-  // rebuilds when no still changed (CONTRIBUTING promises an unrelated
-  // build is a no-op). ponytail: zip stores local-time stamps, so the bytes
-  // match per timezone, which is enough since the build never runs in CI.
+}
+
+async function packStills(manifest) {
+  // A rename must also disappear from the archive. Only remove generated PNGs.
   const { execFileSync } = await import('node:child_process');
   const dir = join(ROOT, 'stills');
-  const files = readdirSync(dir).sort();
+  const files = manifest.map(p => p.slug + '.png').sort();
+  for (const name of readdirSync(dir)) {
+    if (name.endsWith('.png') && !files.includes(name)) rmSync(join(dir, name));
+  }
+  rmSync(join(ROOT, 'stills.zip'), { force: true });
   const epoch = new Date('2000-01-01T00:00:00Z');
   for (const f of files) utimesSync(join(dir, f), epoch, epoch);
   try {
@@ -391,21 +301,14 @@ export function generateCatalogue(manifest) {
   console.log(`  catalogue.md (${manifest.length} entries)`);
 }
 
-// Read each piece's declared presets and its live default palette off the
-// running page. Deliberately NOT parsed out of the HTML: readPieceDefaults is
-// a regex locked to key order, ROADMAP records it as a known fragility, and
-// extending that to sixty nested preset objects would multiply a problem the
-// project already documented. A hand-maintained list that must stay in sync is
-// a silent-failure surface, so derive it from the source.
-export async function collectPresets(browser, manifest, base) {
+// Read metadata and press the actual export button in one visit. Keep
+// the files in memory until the complete preset list passes validation.
+export async function collectPresets(browser, manifest, base, downloads) {
   for (const p of manifest) {
     await withPage(browser, `${base}/pieces/${p.slug}/`, async (page) => {
       const info = await page.evaluate(() => ({
         presets: Object.keys(window.__LF_PRESETS__ || {}),
         values: window.__LF_VALUES__ ? { ...window.__LF_VALUES__ } : null,
-        // Full control set (shared + piece-specific), for catalogue.mjs —
-        // __LF_SPECS__ already exists for shared/controls.js's own tests,
-        // this just reads it rather than re-deriving it.
         specs: (window.__LF_SPECS__ || []).map((s) => ({ name: s.name, label: s.label })),
       }));
       if (!info.presets.length) throw new Error(`${p.slug}: declares no presets`);
@@ -418,7 +321,10 @@ export async function collectPresets(browser, manifest, base) {
         };
       }
       p.controlSpecs = info.specs;
-      return null;
+      if (downloads) {
+        const [file] = await Promise.all([page.waitForEvent('download'), page.click('#btn-baked')]);
+        downloads.set(p.slug, readFileSync(await file.path()));
+      }
     });
   }
 }
@@ -450,19 +356,11 @@ export function verifyPresets(manifest) {
 
 
 export async function captureDownloads(browser, manifest, base) {
+  const downloads = new Map();
+  await collectPresets(browser, manifest, base, downloads);
+  verifyPresets(manifest);
   mkdirSync(join(ROOT, 'downloads'), { recursive: true });
-  for (const p of manifest) {
-    await withPage(browser, `${base}/pieces/${p.slug}/`, async (page) => {
-      // Click the piece's OWN bake button and keep what it produces, so the
-      // download can never drift from the in-piece export.
-      const [download] = await Promise.all([
-        page.waitForEvent('download'),
-        page.click('#btn-baked'),
-      ]);
-      return { commit: () => download.saveAs(join(ROOT, 'downloads', `${p.slug}.html`)) };
-    });
-    console.log(`  download: ${p.slug}`);
-  }
+  for (const [slug, bytes] of downloads) writeFileSync(join(ROOT, 'downloads', slug + '.html'), bytes);
 }
 
 function escapeHtml(s) {
@@ -551,12 +449,7 @@ export function buildGallery(manifest) {
   console.log(`  gallery: index.html (${manifest.length} cards, ${collections.length} collections)`);
 }
 
-const isMain = process.argv[1] === fileURLToPath(import.meta.url);
-if (isMain) {
-  const manifest = verifyManifest();
-  if (process.argv.includes('--verify-only')) process.exit(0);
-
-  const { chromium } = await import('playwright');
+async function capture(chromium, manifest, webpOnly) {
   // LF_BUILD_PORT pins an explicit port (CI, or a human who wants a stable
   // URL); unset, the default 5799 is tried first and falls back to an
   // OS-assigned ephemeral port on collision (multiple agents sharing a
@@ -564,35 +457,43 @@ if (isMain) {
   const pinned = process.env.LF_BUILD_PORT != null;
   const requestedPort = pinned ? Number(process.env.LF_BUILD_PORT) : 5799;
   const { server, port, base } = await serveRepo(ROOT, requestedPort, { pinned });
-  console.log(`  serving ${ROOT} on ${base}${port !== requestedPort ? ` (${requestedPort} was in use)` : ''}`);
+  console.log(`  serving ${ROOT} on ${base}${requestedPort && port !== requestedPort ? ` (${requestedPort} was in use)` : ''}`);
   const browser = await chromium.launch();
   try {
-    console.log('Collecting presets...');
-    await collectPresets(browser, manifest, base);
-    verifyPresets(manifest);
-    // Both paths publish the gallery, so both need the verified preset
-    // names and live control metadata above. Only full builds recapture.
-    if (process.argv.includes('--webp-only')) {
+    if (webpOnly) {
+      await collectPresets(browser, manifest, base);
+      verifyPresets(manifest);
+      const page = await browser.newPage();
       for (const p of manifest) {
-        const png = readFileSync(join(ROOT, 'thumbs', `${p.slug}.png`));
-        writeFileSync(join(ROOT, 'thumbs', `${p.slug}.webp`), await pngToWebp(browser, png));
-        console.log(`  webp: ${p.slug}`);
+        const png = readFileSync(join(ROOT, 'thumbs', p.slug + '.png'));
+        writeFileSync(join(ROOT, 'thumbs', p.slug + '.webp'), await pngToWebp(page, png));
       }
     } else {
-      console.log('Capturing thumbnails...');
-      await captureThumbnails(browser, manifest, base);
-      console.log('Capturing stills...');
-      await captureStills(browser, manifest, base);
-      console.log('Baking downloads...');
       await captureDownloads(browser, manifest, base);
+      // Limit concurrent raster work to the two independent resolutions.
+      await Promise.all([
+        captureThumbnails(browser, manifest, base),
+        captureStills(browser, manifest, base),
+      ]);
     }
-    console.log('Building gallery...');
-    buildGallery(manifest);
-    console.log('Writing catalogue...');
-    generateCatalogue(manifest);
   } finally {
     await browser.close();
     server.close();
   }
+}
+
+if (process.argv[1] === fileURLToPath(import.meta.url)) {
+  const manifest = verifyManifest();
+  if (process.argv.includes('--verify-only')) process.exit(0);
+  const { chromium } = await import('playwright');
+  const webpOnly = process.argv.includes('--webp-only');
+  const plan = capturePlan(ROOT, manifest, chromium.executablePath(), webpOnly || process.argv.includes('--full'));
+  console.log(`Capturing ${plan.changed.length} of ${manifest.length} pieces.`);
+  if (plan.changed.length) await capture(chromium, plan.changed, webpOnly);
+  if (plan.changed.length < manifest.length) verifyPresets(manifest);
+  if (!webpOnly && plan.repack) await packStills(manifest);
+  buildGallery(manifest);
+  generateCatalogue(manifest);
+  if (!webpOnly && plan.repack) plan.save();
   console.log('Done.');
 }

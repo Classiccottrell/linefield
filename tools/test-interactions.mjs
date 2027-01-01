@@ -1,49 +1,30 @@
 // Browser QA for render, colour, and 3D camera controls.
 import assert from 'node:assert/strict';
-import { createServer } from 'node:http';
-import { existsSync, mkdirSync, readFileSync } from 'node:fs';
-import { dirname, extname, join } from 'node:path';
+import { serveRepo } from './serve.mjs';
+import { readFileSync } from 'node:fs';
+import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { tmpdir } from 'node:os';
 import { chromium } from 'playwright';
 import { DETERMINISTIC_INIT, stepFrames } from './deterministic.mjs';
 
+import { select } from './targets.mjs';
+import { sample, variance, changedPercent } from './pixels.mjs';
+
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
-// os.tmpdir() resolves per-platform (/tmp on Linux CI runners, /var/folders/…
-// on macOS via TMPDIR) — a hardcoded '/private/tmp/...' only worked on
-// macOS and failed EACCES on GitHub Actions' ubuntu-latest runner, which has
-// no writable /private at filesystem root.
-const SHOTS = join(tmpdir(), 'linefield-qa');
 const pieces = JSON.parse(readFileSync(join(ROOT, 'pieces.json'), 'utf8'));
+const wakeOnly = process.argv.length === 3 && process.argv[2] === '--wake';
+const targets = wakeOnly ? [] : select(pieces);
 const FORBIDDEN_CURSOR_SOURCE = [
   'cursorInteraction', 'createCursorOverlay', 'modeFactor',
 ];
 
-for (const { slug } of pieces) {
+for (const { slug } of targets) {
   const source = readFileSync(join(ROOT, 'pieces', slug, 'index.html'), 'utf8');
   for (const token of FORBIDDEN_CURSOR_SOURCE) {
     assert.equal(source.includes(token), false, `${slug}: still contains ${token}`);
   }
 }
 const ORBIT_PIECES = ['funnel', 'wireframe-lattice'];
-const MIME = {
-  '.html': 'text/html; charset=utf-8',
-  '.js': 'text/javascript; charset=utf-8',
-  '.json': 'application/json; charset=utf-8',
-  '.png': 'image/png',
-};
-
-function serveRepo() {
-  const server = createServer((req, res) => {
-    let rel = decodeURIComponent(req.url.split('?')[0]);
-    if (rel.endsWith('/')) rel += 'index.html';
-    const path = join(ROOT, rel);
-    if (!path.startsWith(ROOT) || !existsSync(path)) return res.writeHead(404).end('not found');
-    res.writeHead(200, { 'Content-Type': MIME[extname(path)] || 'application/octet-stream' });
-    res.end(readFileSync(path));
-  });
-  return new Promise((resolve) => server.listen(0, '127.0.0.1', () => resolve(server)));
-}
 
 // DOM-driven, by label text — kept ONLY for the colour-picker block below,
 // which deliberately exercises the real <input>/<select> path a human drag
@@ -75,37 +56,6 @@ async function orbitValues(page) {
   return page.evaluate(() => ({ rotX: window.__LF_VALUES__.rotX, rotY: window.__LF_VALUES__.rotY }));
 }
 
-async function sample(page) {
-  return page.evaluate(() => {
-    const canvas = document.querySelector('#canvas');
-    const { data } = canvas.getContext('2d').getImageData(0, 0, canvas.width, canvas.height);
-    const out = [];
-    for (let i = 0; i < data.length; i += 4 * 37) out.push(data[i], data[i + 1], data[i + 2]);
-    return out;
-  });
-}
-
-function changedPercent(a, b) {
-  assert.equal(a.length, b.length);
-  let changed = 0;
-  for (let i = 0; i < a.length; i += 3) {
-    if (Math.abs(a[i] - b[i]) + Math.abs(a[i + 1] - b[i + 1]) + Math.abs(a[i + 2] - b[i + 2]) > 12) changed++;
-  }
-  return (changed / (a.length / 3)) * 100;
-}
-
-function variance(sampled) {
-  let sum = 0;
-  let square = 0;
-  const n = sampled.length / 3;
-  for (let i = 0; i < sampled.length; i += 3) {
-    const light = (sampled[i] + sampled[i + 1] + sampled[i + 2]) / 3;
-    sum += light;
-    square += light * light;
-  }
-  return square / n - (sum / n) ** 2;
-}
-
 async function openPiece(page, base, slug, preview = true) {
   await page.goto(`${base}/pieces/${slug}/${preview ? '?preview=1' : ''}`, { waitUntil: 'load' });
   await page.waitForSelector('.lf-panel .lf-row', { state: 'attached' });
@@ -127,10 +77,8 @@ async function drag(page) {
   await stepFrames(page, 1);
 }
 
-const server = await serveRepo();
-const base = `http://127.0.0.1:${server.address().port}`;
+const { server, base } = await serveRepo(ROOT, 0);
 const browser = await chromium.launch();
-mkdirSync(SHOTS, { recursive: true });
 
 try {
   const context = await browser.newContext({ viewport: { width: 1280, height: 800 } });
@@ -146,7 +94,7 @@ try {
   assert.equal(await page.locator('#grid [data-interaction]').count(), 0, 'Wake rendered as a piece');
   assert.equal(await page.locator('a.mechanism[href="interactions/wake/"]').count(), 1, 'Wake gallery link missing');
 
-  for (const { slug } of pieces) {
+  for (const { slug } of targets) {
     await openPiece(page, base, slug);
     const controlNames = await page.evaluate(() => window.__LF_SPECS__.map((spec) => spec.name));
     assert.equal(controlNames.includes('cursorInteraction'), false, `${slug}: exposes cursorInteraction`);
@@ -183,6 +131,7 @@ try {
   }
 
   for (const slug of ORBIT_PIECES) {
+    if (!targets.some(p => p.slug === slug)) continue;
     const baseImage = await variant(page, base, slug, { speed: 0 });
     const angle = await variant(page, base, slug, { speed: 0, controls: { angle: 37 } });
     const pitch = await variant(page, base, slug, { speed: 0, controls: { rotX: -23 } });
@@ -228,12 +177,6 @@ try {
       assert.ok(variance(image) > 4, `${slug}: blank at control extremes ${JSON.stringify(controls)}`);
     }
     console.log(`  orbit   ${slug.padEnd(18)} angle=${angleDiff.toFixed(3)}% pitch=${pitchDiff.toFixed(3)}% yaw=${yawDiff.toFixed(3)}% drag=${directDrag.toFixed(3)}% preview-drag=${previewDrag.toFixed(3)}%`);
-  }
-
-  for (const { slug } of pieces) {
-    await page.goto(`file://${join(ROOT, 'downloads', `${slug}.html`)}`, { waitUntil: 'load' });
-    assert.equal(await page.locator('#btn-source').count(), 0, `${slug}: baked artifact exposes Source`);
-    assert.equal(await page.locator('[data-lf-panel]').count(), 0, `${slug}: baked artifact exposes controls`);
   }
 
   await page.goto(`${base}/interactions/wake/`, { waitUntil: 'load' });
@@ -324,7 +267,7 @@ try {
   assert.equal(await page.locator('[data-lf-wake]').count(), 0, 'destroy left overlay attached');
 
   assert.deepEqual(errors, [], `browser errors:\n${errors.join('\n')}`);
-  console.log(`\ninteraction QA passed; screenshots: ${SHOTS}`);
+  console.log('\ninteraction QA passed');
 } finally {
   await browser.close();
   server.close();

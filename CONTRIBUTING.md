@@ -81,21 +81,37 @@ pieces on disk, and the README disagree — including if a piece's palette has
 been tuned without updating the manifest. Run `npm run verify` on its own to
 check without regenerating.
 
-Re-run `npm run build` whenever you tune a piece: thumbnails and downloads
-are captured from the live piece, so they go stale when it changes.
-Thumbnail capture pins `Math.random` and the animation clock (same
-seeded-RNG/manually-stepped-clock approach as `audit-controls.mjs`), so an
-unrelated `npm run build` is a byte-identical no-op — only pieces you
-actually touched will show a diff in `thumbs/`.
+### While editing
+
+Run `npm run build` after visual edits. The first run captures everything.
+Later builds verify source and output hashes in `node_modules/.cache/`
+before reusing browser results. Editing a drawing or losing its export
+recaptures that drawing. A shared renderer change recaptures the collection.
+The gallery and catalogue always regenerate. Use `npm run build -- --full`
+after changing the capture environment or to bypass reuse.
+
+Run `npm run qa` for the changes since the common ancestor with
+`origin/main`, including local edits. Pull requests use the same checks
+against the base revision. All runs check the manifest, geometry, shared
+current, QA tooling and collection. A documentation edit needs no browser.
+A shared or unrecognized input, or missing Git history, selects all drawings.
+
+- `npm run qa -- relay mooring` checks just these drawings and common controls.
+- `npm run qa -- --all` runs the quick checks across the collection.
+- `npm run audit-controls -- --quick relay` checks two separated values per
+  control at frame 12. An inconclusive comparison gets every release sample
+  at frame 250. Use the full audit to compare scores between releases.
 
 ### Release checks
 
-GitHub Pages serves the committed files. After a visual change, run
-`npm run build` and review the thumbnails, stills and downloads together.
-CI checks the following in order.
+GitHub Pages serves the committed files. Run `npm run build -- --full`
+twice, checking for changes after each run, and review the artwork. Run
+`npm run qa:release` for the complete suite. Pushes to `main` run the
+full checks on the committed artifacts. The control audit runs last.
 
 | Command | What it checks |
 | --- | --- |
+| `npm run test-tools` | Scope selection and cache invalidation work. |
 | `npm run verify` | The manifest agrees with the pieces and README. |
 | `npm run test-current` | The shared page current matches Forma’s contract. |
 | `npm run test-drawings` | Parallax speed and lens geometry work. SVGs preserve strokes, dots, polygons and text. |

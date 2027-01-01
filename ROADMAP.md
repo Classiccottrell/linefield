@@ -196,13 +196,10 @@ having.
 - **One named chunk at a time.** Each chunk ends with a preview, a short
   change summary, and an explicit list of anything unresolved. A finished
   chunk does not expand into the next one.
-- **Run the gates before calling a piece done:**
-  `node tools/build.mjs --verify-only`, `npm run test-drawings`,
-  `npm run test-bake-fresh -- --check-committed`,
-  `npm run test-baked`, `npm run test-source`, `npm run test-gallery`,
-  `npm run test-position`, `npm run test-interactions`,
-  `npm run audit-controls`. Regenerate `thumbs/` and `downloads/` with
-  `npm run build`; never hand-edit generated output.
+- **Faster review · 2027-01-01.** Run `npm run build` after visual
+  edits and `npm run qa` to check the affected work. Never hand-edit
+  generated files. A release still needs the [full checks](CONTRIBUTING.md#release-checks),
+  including two forced builds for repeatability and the full control sweep.
 - **Judge the collection, not the piece.** Judge it at the shipping viewport,
   side by side with the rest of the collection. Check the originality line
   above too.

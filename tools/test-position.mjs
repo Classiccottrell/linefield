@@ -6,6 +6,7 @@ import { fileURLToPath } from 'node:url';
 import { chromium } from 'playwright';
 import { loadManifest } from './build.mjs';
 import { DETERMINISTIC_INIT } from './deterministic.mjs';
+import { select } from './targets.mjs';
 import { serveRepo } from './serve.mjs';
 
 const { server, base } = await serveRepo(fileURLToPath(new URL('../', import.meta.url)), 0);
@@ -91,7 +92,7 @@ async function checkSpin(page, slug) {
 
 async function checkDrawings() {
   const page = await open(960, 600);
-  const pieces = loadManifest();
+  const pieces = select(loadManifest());
   for (const { slug } of pieces) {
     await page.goto(base + '/pieces/' + slug + '/');
     await page.waitForSelector('#canvas[tabindex]:not([data-pending])');

@@ -6,6 +6,9 @@
   "description": "Build tooling for the linefield gallery. The pieces themselves have no dependencies and no build step.",
   "scripts": {
     "build": "node tools/build.mjs",
+    "qa": "node tools/qa.mjs",
+    "qa:release": "node tools/qa.mjs --release",
+    "test-tools": "node --test tools/test-tools.mjs",
     "verify": "node tools/build.mjs --verify-only",
     "audit-controls": "node tools/audit-controls.mjs",
     "collection-metrics": "node tools/collection-metrics.mjs",
