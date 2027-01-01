@@ -55,7 +55,8 @@ cover both screen sizes and the same views in three browsers.
 and tap Front as soon as you lift your finger. The first tap restores
 the angle. Try Move and Center, then try Done in the gallery. You can
 scroll the page over the picture again. The standalone files keep the
-placement math and leave out the gesture controls.
+placement math and palette. The colour picker and gesture controls
+remain in the editor.
 
 Physical device review and the release version and date remain open.
 

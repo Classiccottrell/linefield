@@ -91,8 +91,8 @@ export async function exportSource({ filename = 'linefield-source.html' } = {}) 
 const SHARED_IMPORT_RE =
   /^\s*import\s*\{[^}]*\}\s*from\s*['"](\.\.\/\.\.\/shared\/[^'"]+\.js)['"];?\s*$/gm;
 
-// A shared module importing ANOTHER shared module (e.g. controls.js reading
-// hexToHue from color.js) addresses it as './color.js' — same directory,
+// A shared module importing another shared module (e.g. stipple.js reading
+// paletteHsl from color.js) addresses it as './color.js' — same directory,
 // different relative base than the piece's '../../shared/color.js'. Matched
 // separately and normalised back to the piece-style path below so the same
 // `seen` dedupe applies to both forms of the same file.
@@ -108,26 +108,11 @@ function stripInnerImports(src) {
   return src.replace(INNER_SHARED_IMPORT_RE, '');
 }
 
-// Topological sort (post-order DFS) over the shared-module import graph, not
-// just the piece's own top-level imports, and NOT discovery (BFS) order.
-// Scanning only the piece script is exactly the hand-maintained-list failure
-// this function's own comment already warns about, one level removed: a
-// shared module's OWN imports were invisible to it, so a new cross-shared-
-// module import survived verbatim into a classic (non-module) inline script.
-//
-// BFS discovery order is not enough once a shared module reads another
-// shared module's binding at TOP LEVEL (module-evaluation time), not just
-// inside a function body called later. controls.js is always a piece's
-// first import, so BFS always placed it first in the concatenated output —
-// fine for `hexToHue` (from color.js), which is only called inside
-// `setValue`, deferred to call time. A shared module that reads an imported
-// binding at top level instead must have that dependency emitted first.
-//
-// A post-order DFS guarantees every module's dependencies appear before it
-// in the emitted output, independent of whether the consumer reads the
-// dependency's binding at top level or lazily inside a function — the
-// general fix, not a per-call-site workaround. See
-// skills/building-generative-backgrounds/SKILL.md, "Inlining and bundling".
+// Visit each module's runtime imports before writing its body. A drawing
+// can import just stipple.js and still need color.js. Once concatenated
+// into a classic script, even the first top-level read of a dependency
+// must follow that dependency's initialization. Marking the rest of a
+// file as editor-only also excludes its private imports from this walk.
 async function inlineSharedModules(pieceScriptSrc) {
   const strippedPieceSrc = pieceScriptSrc.replace(SHARED_IMPORT_RE, '');
   const initial = [...pieceScriptSrc.matchAll(SHARED_IMPORT_RE)].map((m) => m[1]);

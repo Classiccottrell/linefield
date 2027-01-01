@@ -113,10 +113,11 @@ each option and verified that a change to the wide toolbar restored the
 controls. At the two wider widths it used both keys to toggle Controls.
 
 The 51 HTML downloads on this branch shrank from 5,239,989 to
-1,381,244 bytes in total. Removing the shared editor code saved
+1,324,226 bytes in total. Removing the shared editor code saved
 66,449 bytes per drawing before the three rendering changes below.
 Leaving out the gesture controls saved another 9,223 bytes each.
-The standalone files still use the same placement math.
+The swatch picker accounted for 1,118 more bytes per file. The
+standalone drawings keep the same placement and palette calculations.
 The clock remembers a pause from the viewer
 or the surrounding page. All 51 keep the same default settings as [the earlier review](https://github.com/Classiccottrell/linefield/tree/9c85fc4b/downloads).
 To compare the motion, advance each version with the [same clock and

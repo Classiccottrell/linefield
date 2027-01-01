@@ -299,6 +299,8 @@ The export leaves out everything from that line to the end of the
 module, including imports below it. Put the marker first in a module
 used exclusively by the editor. In `shared/framing.js`, the placement
 math comes first. Pointer handling and the controls follow the marker.
+In `shared/color.js`, the renderer reads the palette directly. Only
+the editor needs to decode a swatch with `hexToHue`.
 A drawing that needs a helper at runtime must import it directly or
 through another runtime module. Guard calls to editor functions with
 the live panel or the absence of baked settings.
