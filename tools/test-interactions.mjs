@@ -1,19 +1,13 @@
 // Browser QA for render, colour, and 3D camera controls.
 import assert from 'node:assert/strict';
-import { createServer } from 'node:http';
-import { existsSync, mkdirSync, readFileSync } from 'node:fs';
-import { dirname, extname, join } from 'node:path';
+import { serveRepo } from './serve.mjs';
+import { readFileSync } from 'node:fs';
+import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { tmpdir } from 'node:os';
 import { chromium } from 'playwright';
 import { DETERMINISTIC_INIT, stepFrames } from './deterministic.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
-// os.tmpdir() resolves per-platform (/tmp on Linux CI runners, /var/folders/…
-// on macOS via TMPDIR) — a hardcoded '/private/tmp/...' only worked on
-// macOS and failed EACCES on GitHub Actions' ubuntu-latest runner, which has
-// no writable /private at filesystem root.
-const SHOTS = join(tmpdir(), 'linefield-qa');
 const pieces = JSON.parse(readFileSync(join(ROOT, 'pieces.json'), 'utf8'));
 const FORBIDDEN_CURSOR_SOURCE = [
   'cursorInteraction', 'createCursorOverlay', 'modeFactor',
@@ -26,24 +20,6 @@ for (const { slug } of pieces) {
   }
 }
 const ORBIT_PIECES = ['funnel', 'wireframe-lattice'];
-const MIME = {
-  '.html': 'text/html; charset=utf-8',
-  '.js': 'text/javascript; charset=utf-8',
-  '.json': 'application/json; charset=utf-8',
-  '.png': 'image/png',
-};
-
-function serveRepo() {
-  const server = createServer((req, res) => {
-    let rel = decodeURIComponent(req.url.split('?')[0]);
-    if (rel.endsWith('/')) rel += 'index.html';
-    const path = join(ROOT, rel);
-    if (!path.startsWith(ROOT) || !existsSync(path)) return res.writeHead(404).end('not found');
-    res.writeHead(200, { 'Content-Type': MIME[extname(path)] || 'application/octet-stream' });
-    res.end(readFileSync(path));
-  });
-  return new Promise((resolve) => server.listen(0, '127.0.0.1', () => resolve(server)));
-}
 
 // DOM-driven, by label text — kept ONLY for the colour-picker block below,
 // which deliberately exercises the real <input>/<select> path a human drag
@@ -127,10 +103,8 @@ async function drag(page) {
   await stepFrames(page, 1);
 }
 
-const server = await serveRepo();
-const base = `http://127.0.0.1:${server.address().port}`;
+const { server, base } = await serveRepo(ROOT, 0);
 const browser = await chromium.launch();
-mkdirSync(SHOTS, { recursive: true });
 
 try {
   const context = await browser.newContext({ viewport: { width: 1280, height: 800 } });
@@ -237,7 +211,10 @@ try {
   }
 
   await page.goto(`${base}/interactions/wake/`, { waitUntil: 'load' });
-  assert.equal(await page.locator('[data-lf-wake]').count(), 1, 'Wake overlay missing');
+  const trail = page.locator('[data-lf-wake]');
+  assert.equal(await trail.count(), 1, 'Wake overlay missing');
+  assert.equal(await trail.getAttribute('aria-hidden'), 'true', 'The decorative trail should stay out of the reading order');
+  assert.equal(await page.getByLabel('Draw over the contour lines').count(), 1, 'The drawing lost its accessible name');
 
   const overlayVariance = () => page.locator('[data-lf-wake]').evaluate((canvas) => {
     const { data } = canvas.getContext('2d').getImageData(0, 0, canvas.width, canvas.height);
@@ -258,18 +235,27 @@ try {
   await page.evaluate(() => window.__LF_WAKE__.setStrength(0));
   await stepFrames(page, 1);
   assert.equal(await overlayVariance(), 0, 'zero-strength Wake drew pixels');
-  await page.evaluate(() => window.__LF_WAKE__.setStrength(0.65));
+  await page.evaluate(() => {
+    window.__LF_WAKE__.setStrength(0.65);
+    window.__LF_WAKE__.setStrands(1);
+  });
   for (let x = 100; x <= 200; x += 20) {
     await page.mouse.move(x, 500);
     await stepFrames(page, 1);
   }
-  await stepFrames(page, 12);
-  await stepFrames(page, 31);
-  const settledPulseInk = await page.locator('[data-lf-wake]').evaluate((canvas) => {
-    const { data } = canvas.getContext('2d').getImageData(196, 496, 9, 9);
+  // Sample just above the centre strand, where only the ring passes.
+  // The stage can now be offset from the viewport in either dimension.
+  const pulseInk = () => page.locator('[data-lf-wake]').evaluate(canvas => {
+    const rect = canvas.getBoundingClientRect();
+    const x = Math.round((200 - rect.left) * canvas.width / rect.width);
+    const y = Math.round((500 - rect.top) * canvas.height / rect.height);
+    const { data } = canvas.getContext('2d').getImageData(x - 4, y - 6, 9, 5);
     return data.reduce((sum, value, index) => sum + (index % 4 === 3 ? value : 0), 0);
   });
-  assert.equal(settledPulseInk, 0, 'Wake repeated a settled pulse');
+  await stepFrames(page, 12);
+  assert.ok(await pulseInk() > 0, 'Wake did not pulse at the end of the stroke');
+  await stepFrames(page, 31);
+  assert.equal(await pulseInk(), 0, 'Wake repeated a settled pulse');
 
   // Regression: once the history array fully emptied, the "did the pointer
   // move" check fell back to `points.at(-1)` being undefined and read that
@@ -281,7 +267,7 @@ try {
   // semi-transparent fill on a transparent canvas un-premultiplies back to
   // the same opaque-looking RGB in getImageData regardless of alpha, so
   // overlayVariance() can't see a fade in progress — sum the alpha channel
-  // instead, the way settledPulseInk above already does.
+  // instead, the way pulseInk above already does.
   const overlayInk = () => page.locator('[data-lf-wake]').evaluate((canvas) => {
     const { data } = canvas.getContext('2d').getImageData(0, 0, canvas.width, canvas.height);
     let sum = 0;
@@ -324,7 +310,7 @@ try {
   assert.equal(await page.locator('[data-lf-wake]').count(), 0, 'destroy left overlay attached');
 
   assert.deepEqual(errors, [], `browser errors:\n${errors.join('\n')}`);
-  console.log(`\ninteraction QA passed; screenshots: ${SHOTS}`);
+  console.log('\ninteraction QA passed');
 } finally {
   await browser.close();
   server.close();

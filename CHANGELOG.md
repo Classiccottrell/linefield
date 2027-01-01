@@ -21,6 +21,10 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - `npm run test-position` checks each drawing during a spin, compares
   the exact restored pixels and tests placement, keyboard, touch,
   preset changes, saved views and exports.
+- **Follow flow** in Wake carries a pointer trail through Funnel, Flow
+  Field and Grain Field. Compare the same gesture in all three and save
+  an offline HTML file. The opt-in canvas trail also responds to changes
+  in reduced motion and keeps the tip visible on a long stroke.
 - **Field studies** adds six compositions in three new collections. Deep Sea
   pairs Lantern Bell and Manta Crossing. Architecture pairs Tidal Arcade and
   Spiral Court. Botanicals pairs Seed Clock and Night Bloom. Each includes

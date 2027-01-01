@@ -22,8 +22,8 @@ export function createWake({
   const context = overlay.getContext('2d');
   const pointer = createPointer({ canvas: target });
   const points = [];
-  const reduced = respectReducedMotion && matchMedia('(prefers-reduced-motion: reduce)').matches;
-  let active = Boolean(enabled) && !reduced;
+  const motion = respectReducedMotion ? matchMedia('(prefers-reduced-motion: reduce)') : null;
+  let requested = Boolean(enabled), active = false;
   let amount = clampStrength(strength);
   let lifeMs = clampLife(life);
   let strandCount = clampStrands(strands);
@@ -43,6 +43,8 @@ export function createWake({
   let lastSeed = null;
 
   overlay.dataset.lfWake = '';
+  // The drawing is labelled by its host. The trail is purely decorative.
+  overlay.setAttribute('aria-hidden', 'true');
   Object.assign(overlay.style, {
     position: 'fixed', pointerEvents: 'none', zIndex: '10',
   });
@@ -76,58 +78,52 @@ export function createWake({
     reset();
   }
 
-  function drawStrand(offset, index, now) {
+  function drawStrand(offset, now, speed, ratio) {
     if (points.length < 2) return;
-    const rect = target.getBoundingClientRect();
-    const speed = Math.hypot(
-      pointer.vx * rect.width / Math.max(target.width, 1),
-      pointer.vy * rect.height / Math.max(target.height, 1),
-    );
-    const alphaSpeed = Math.min(1, speed / 240);
-    const width = (2 + speed * 0.012) * amount;
-    const first = points[0];
-    context.beginPath();
-    context.moveTo(first.x + first.nx * offset * width, first.y + first.ny * offset * width);
-    for (let i = 1; i < points.length; i++) {
-      const point = points[i];
-      const previous = points[i - 1];
-      const x = point.x + point.nx * offset * width;
-      const y = point.y + point.ny * offset * width;
-      context.quadraticCurveTo(
-        previous.x + previous.nx * offset * width,
-        previous.y + previous.ny * offset * width,
-        (previous.x + previous.nx * offset * width + x) / 2,
-        (previous.y + previous.ny * offset * width + y) / 2,
-      );
-    }
-    const age = Math.max(0, 1 - (now - first.t) / lifeMs);
-    context.globalAlpha = age * (0.44 - Math.abs(index) * 0.1) * (0.4 + alphaSpeed * 0.6);
+    const energy = Math.min(1, speed / 240);
+    const width = (2 + Math.min(19, speed * 0.012)) * amount * ratio;
+    const weight = Math.max(0.8, amount * (1.9 - Math.abs(offset) * 0.28)) * ratio;
+    const opacity = (0.88 - Math.abs(offset) * 0.16) * (0.68 + energy * 0.32);
+    let a, b, x, y;
     context.strokeStyle = color;
-    context.lineWidth = Math.max(1, amount * (1.5 - Math.abs(index) * 0.25));
-    context.stroke();
-  }
-
-  // Strand offsets fan out symmetrically from the centerline: 1 strand is
-  // just [0], 3 is [-1,0,1], 5 is [-2,-1,0,1,2]. `index` (the same value as
-  // `offset` here) also drives per-strand alpha in drawStrand, so widening
-  // the fan naturally dims the outer strands rather than needing a second knob.
-  function offsets() {
-    const half = Math.floor(strandCount / 2);
-    const list = [];
-    for (let i = -half; i <= half; i++) list.push(i);
-    return list;
+    context.lineCap = 'round';
+    // Each part fades at its own age. A long sweep no longer inherits the
+    // opacity of its oldest point and disappears right under the pointer.
+    for (let i = 0; i < points.length; i++) {
+      const p = points[i];
+      const px = p.x + p.nx * offset * width;
+      const py = p.y + p.ny * offset * width;
+      if (i) {
+        const life = Math.max(0, 1 - (now - p.t) / lifeMs);
+        context.globalAlpha = opacity * life;
+        context.lineWidth = weight * (0.55 + 0.45 * life);
+        context.beginPath();
+        context.moveTo(a, b);
+        a = i === points.length - 1 ? px : (x + px) / 2;
+        b = i === points.length - 1 ? py : (y + py) / 2;
+        context.quadraticCurveTo(x, y, a, b);
+        context.stroke();
+      } else { a = px; b = py; }
+      x = px;
+      y = py;
+    }
   }
 
   function draw(now) {
     clear();
     if (!active || !amount) return;
-    for (const offset of offsets()) drawStrand(offset, offset, now);
+    const ratio = devicePixelRatio || 1;
+    const speed = Math.hypot(
+      pointer.vx * overlay.width / Math.max(target.width, 1),
+      pointer.vy * overlay.height / Math.max(target.height, 1),
+    ) / ratio;
+    for (let i = 0; i < strandCount; i++) drawStrand(i - (strandCount - 1) / 2, now, speed, ratio);
     if (points.length === 1) {
       const point = points[0];
       const age = Math.max(0, 1 - (now - point.t) / lifeMs);
       if (age > 0) {
         context.beginPath();
-        context.arc(point.x, point.y, 8 * amount, 0, Math.PI * 2);
+        context.arc(point.x, point.y, 8 * amount * ratio, 0, Math.PI * 2);
         context.globalAlpha = age * 0.35;
         context.fillStyle = color;
         context.fill();
@@ -137,10 +133,10 @@ export function createWake({
       const age = now - pulse.t;
       if (age < 480) {
         context.beginPath();
-        context.arc(pulse.x, pulse.y, (4 + age * 0.045) * amount, 0, Math.PI * 2);
+        context.arc(pulse.x, pulse.y, (4 + age * 0.045) * amount * ratio, 0, Math.PI * 2);
         context.globalAlpha = (1 - age / 480) * 0.3;
         context.strokeStyle = color;
-        context.lineWidth = Math.max(1, amount);
+        context.lineWidth = Math.max(1, amount) * ratio;
         context.stroke();
       } else pulse = null;
     }
@@ -148,7 +144,7 @@ export function createWake({
   }
 
   function tick() {
-    if (destroyed) return;
+    if (destroyed || !active) return;
     pointer.step();
     const now = performance.now();
     if (active && amount && pointer.active) {
@@ -181,23 +177,35 @@ export function createWake({
     frame = requestAnimationFrame(tick);
   }
 
+  function sync() {
+    if (destroyed) return;
+    active = requested && amount > 0 && !motion?.matches && !document.hidden;
+    if (!active) {
+      cancelAnimationFrame(frame);
+      frame = 0;
+      reset();
+    } else if (!frame) frame = requestAnimationFrame(tick);
+  }
+
   const observer = new ResizeObserver(resize);
   observer.observe(target);
   window.addEventListener('resize', resize);
   window.addEventListener('scroll', align, true);
+  motion?.addEventListener('change', sync);
+  document.addEventListener('visibilitychange', sync);
   resize();
-  frame = requestAnimationFrame(tick);
+  sync();
 
   return {
     setEnabled(value) {
       if (destroyed) return;
-      active = Boolean(value) && !reduced;
-      if (!active) reset();
+      requested = Boolean(value);
+      sync();
     },
     setStrength(value) {
       if (destroyed) return;
       amount = clampStrength(value);
-      if (!amount) reset();
+      sync();
     },
     setLife(value) {
       if (destroyed) return;
@@ -221,6 +229,8 @@ export function createWake({
       destroyed = true;
       cancelAnimationFrame(frame);
       observer.disconnect();
+      motion?.removeEventListener('change', sync);
+      document.removeEventListener('visibilitychange', sync);
       window.removeEventListener('resize', resize);
       window.removeEventListener('scroll', align, true);
       pointer.destroy();

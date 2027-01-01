@@ -221,6 +221,17 @@ sample informs craft and presentation; the originality rule above governs
 every piece. Finish one named chunk and review its actual renders before
 starting another.
 
+**L3 is in review.** [Watch the same gesture on three drawings](docs/reviews/2026-12-31-current/README.md).
+In [Wake](interactions/wake/?field=funnel), move across Funnel, then try
+Flow Field and Grain Field. Download the drawing with its trail and open
+the resulting page offline. Both trail layers stay out of the reading
+order. The original drawing retains its label. The gallery files remain
+unchanged by Wake. On a phone draw a quick stroke, lift and tap Pause
+right away. Swipe up on the paused drawing to reach the controls. Turning
+off Wake or using reduced motion also leaves scrolling to the page.
+The interaction tests use the shared preview server so Wake's stylesheet
+and the gallery examples use the same content types across checks.
+
 | Order | Named chunk | Done when |
 | --- | --- | --- |
 | L1 (in review) | **Catalog quality review.** [PR #35](https://github.com/Classiccottrell/linefield/pull/35) captures all 33 default cards and five weak-piece preset sheets. [Lacuna #37](https://github.com/Classiccottrell/linefield/pull/37) strengthens its off-center sweep, and [Contour Grid #38](https://github.com/Classiccottrell/linefield/pull/38) gives the island a clearer summit and slope. [PR #36](https://github.com/Classiccottrell/linefield/pull/36) fixes archive building without `zip`. | Owner reviews Lacuna and Contour Grid in motion. Old Road, Beacons, Wireframe Lattice and Globe are the next ranked visual candidates. |
@@ -524,8 +535,14 @@ review) before merge, not after.
     when `step()` returns null (check with a build: thumbnails must not
     change), and never give `current.js` a top-level name without the
     `current`/`CURRENT_` prefix, because the bake inlines every shared
-    module into one script. Not done: Wake does not yet answer Forma's Wake
-    cursor mode, and only three pieces publish a flow.
+    module into one script.
+  - **Wake and the page current, 2026-12-31.** The host owns the cursor
+    and the frame clock. A passive trail reads that cursor and the existing
+    field. Only Wake mode can draw. A change of owner, pause or reduced
+    motion clears the trail. Linefield's preview supplies a resting point
+    in place of an object. Forma supplies its own body on a composed page.
+    The three existing fields cover these scenes. New fields still need a
+    particular composition to justify their cost.
 - **ASCII art brought to life.** This builds on the glyph-mark capability
   in `cipher-bloom`.
 - **A space series.** The owner's idea (2026-10-10): a run of compositions
