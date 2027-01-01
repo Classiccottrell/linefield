@@ -226,8 +226,8 @@ starting another.
 | L1 (in review) | **Catalog quality review.** [PR #35](https://github.com/Classiccottrell/linefield/pull/35) captures all 33 default cards and five weak-piece preset sheets. [Lacuna #37](https://github.com/Classiccottrell/linefield/pull/37) strengthens its off-center sweep, and [Contour Grid #38](https://github.com/Classiccottrell/linefield/pull/38) gives the island a clearer summit and slope. [PR #36](https://github.com/Classiccottrell/linefield/pull/36) fixes archive building without `zip`. | Owner reviews Lacuna and Contour Grid in motion. Old Road, Beacons, Wireframe Lattice and Globe are the next ranked visual candidates. |
 | L2 | **Masking material study (Phase 4.3).** Explore an original shape for `grain-mask` after the existing grain and halftone families. Reject concepts too close to the reference or existing pieces before implementation. | A preview in the collection sheet holds up in motion, all controls have a visible purpose, the house-look and full delivery gates pass, and the generated still, thumbnail and bake are current. |
 | L3 | **Wake and Forma integration.** Define Wake cursor-mode ownership on a composed page, then add a bounded response without altering standalone pieces. Expand flow publication only when a specific scene benefits. | Standalone captures stay byte-identical; a composed scene proves pointer, flow, pause/reduced motion and teardown, including a baked offline page. |
-| L4 | **Gallery and export hardening.** Review mobile navigation, image cost, keyboard/focus, source versus baked guidance, and transparent-PNG demand using the shipped gallery. PRs #32 and #33 already cover navigation/favicons and WebP thumbnails; review those before duplicating work. | Phone/desktop screenshots and keyboard checks pass; each export opens as promised. Any transparency work has a separately approved render design because Phase 5 found it is not a small export switch. |
-| L5 | **Release review.** Re-run the complete gate suite, compare the current 33-piece sheet and hero at shipping sizes, review offline downloads and document known limitations. | Owner accepts the visual collection and chooses the version/date; CHANGELOG is ready for that cut. |
+| L4 (in review) | **Gallery and export hardening.** [Try a layout](layout/) from any drawing, compare crops behind a headline and choose what goes into the offline page. [See phone and desktop checks](docs/reviews/2026-12-31-layout/README.md). | Check placement, keyboard and touch in the gallery. Pause the layout and toggle reduced motion twice. Check that the frame holds until Play. Open both downloads offline. Retry a failed load and check that a saved view survives an untouched preview. Transparent PNG would require its own rendering design. |
+| L5 | **Release review.** Re-run the complete gate suite on the combined changes. Compare the full collection and featured work at shipping sizes, reopen the offline files and record limitations. [Check layout and export behaviour](docs/reviews/2026-12-31-layout/README.md). | The owner reviews the art on a physical phone and chooses the release version and date. Keep CHANGELOG ready for that cut. |
 
 Old draft PR #31 targets `synapse`, which became `relay`; it cannot be
 merged into the present catalog as written. Old roadmap PR #30 describes
@@ -506,6 +506,21 @@ review) before merge, not after.
   background export works. Close any gap. Checked (`fa8c513`): 1x/2x/4x is
   fine. Transparency doesn't work for any piece and isn't cheaply fixable,
   so it's recorded under Known limitations rather than closed.
+
+- [x] **5.4 Layout preview and gallery review.** Spin, move and select a
+  preset. The preview renders the real drawing at wide, square and phone
+  sizes. Find space compares the area behind each line of the headline
+  in nine positions. Share a link, download the animation or include
+  the headline as editable HTML. The sample view leaves previous editor
+  settings alone. `npm run test-layout` covers touch, keys, paper position,
+  links and offline downloads, including a headline containing markup.
+  Open an example, change the type and return to your earlier edit.
+  Try the closest passes of Bias Cut and Wireframe Lattice at 640 × 800.
+  The phone views leave space above the first line at this wider crop.
+  Set separate views for Wide, Square and Phone in one link or HTML file.
+  Resize [A small world](docs/reviews/2026-12-31-layout/globe.html) to
+  compare its three cameras and type placements.
+  [Review the comparisons](docs/reviews/2026-12-31-layout/README.md).
 
 ## Later
 

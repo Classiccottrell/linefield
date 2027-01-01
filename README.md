@@ -160,6 +160,29 @@ Open a preset directly with `?preset=<name>`, for example
 and manual changes are saved per piece. **Reset to defaults** restores
 the original settings and position.
 
+## Previewing a layout
+
+Choose **Try a layout** beside the featured drawing, or use the layout icon
+on any card. The [layout preview](https://classiccottrell.github.io/linefield/layout/?piece=folded-distance)
+renders the actual drawing at 1280 × 800, 800 × 800 or 390 × 844. Use the
+expand button for a closer look. Select a preset to try a different look.
+Spin and Move work just as they do on the featured drawing. With the frame
+focused, use arrow keys, Shift for larger steps and Home to reset the view.
+
+Write a headline, set its size and pick a position on the nine-point grid.
+**Find space** measures the marks behind the lines of type at each position
+on the current frame. Watch the movement to judge the result over time.
+
+**Copy link** includes the headline, format and framing. The headline stays
+in the URL fragment. The preview leaves saved editor work alone. **Open
+editor** carries any framing changes and selected preset into the editor.
+With Default selected and the view untouched, your saved drawing reopens.
+
+**Download HTML** saves the responsive animation. Select **Include headline
+in HTML** to make an offline page with editable text in an `h1` and system
+fonts. The drawing and type adapt to the screen that opens the file.
+The selected preview size helps you test that behaviour.
+
 ## Gallery
 
 Open `/` on the local server. Use the arrows in the featured preview to
@@ -318,6 +341,7 @@ npm run test-bake-fresh -- --check-committed  # fresh exports render offline and
 npm run test-baked       # every downloads/*.html renders standalone, no shared/ present
 npm run test-source      # Source buttons download exact unbaked piece files
 npm run test-gallery     # gallery, editor, filters, navigation and paused rendering
+npm run test-layout      # gallery handoff, sizing, typography, links and offline pages
 npm run test-position    # spin, placement, touch, keyboard and export alignment
 npm run test-interactions # Wake, orbit, animation, and baked-artifact browser QA
 npm run audit-controls   # empirically check every shared+piece control moves pixels — LAST, deliberately

@@ -32,6 +32,12 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - `npm run test-gallery` checks gallery navigation, clipboard output, saved
   state, editor controls, mobile layout and paused rendering.
 
+- **Layout preview** puts a headline over any drawing at wide, square
+  and phone sizes. Find space compares nine positions against the current
+  frame. Copy link shares the composition and the headline. Download HTML
+  saves an offline animation, with an option to include the type.
+- Keyboard users can spin or move the featured drawing with the arrow
+  keys. The collection filters support arrow keys, Home and End.
 - **A live product home page and a specimen-grid gallery** (pre-v2 Chunks
   8, 14 and 15). Two working home directions were built with live pieces;
   `home/quiet-drift/` became the product home and gained a switchable hero

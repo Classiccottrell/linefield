@@ -62,7 +62,15 @@
   h1 em { font: italic .95em/1 var(--accent); letter-spacing: -.06em; color: #e5e7e1 }
   .feature.long h1 { font-size: clamp(45px, 4.9vw, 73px) }
   #blurb { color: #b4b5bb; max-width: min(420px, 88%); font-size: clamp(16px, 1.24vw, 18px); line-height: 1.55; text-wrap: pretty }
-  .hero-actions { gap: 11px; margin-top: 31px }
+  .hero-actions { gap: 8px 11px; margin-top: 31px; flex-wrap: wrap }
+  #try-layout { padding: 10px 3px; margin-left: 4px; color: var(--tint); font-size: 14px;
+    font-weight: 600; white-space: nowrap; gap: 8px; min-height: 40px }
+  #try-layout svg { width: 17px; height: 17px }
+  #try-layout:hover { text-decoration: underline; text-underline-offset: 4px }
+  @media (max-width:1180px) {
+    #try-layout { flex-basis: 100%; margin-left: 0; width: fit-content; padding-inline: 0 }
+    .hero-actions { row-gap: 4px }
+  }
   .btn { border: 1px solid #3e3f45; border-radius: 6px; min-height: 46px; padding: 11px 19px; gap: 10px; font-size: 14px; line-height: 1.25; font-weight: 600; justify-content: center; background: var(--bg) }
   .btn svg { width: 17px; height: 17px; stroke-width: 1.8 }
   .primary { background: var(--tint); border-color: var(--tint); color: #0b1c12 }
@@ -91,6 +99,9 @@
   }
   .frame iframe { opacity: 0; transition: opacity .22s ease }
   .frame iframe.loaded { opacity: 1 }
+  .meta .actions .icon { width: 36px }
+  @media (any-pointer: coarse) { .meta .actions .icon { width: 42px } }
+  @media (max-width: 360px) { .meta .actions .icon { width: 39px } }
   .art .frame:focus-visible { outline: none }
   .art .frame:focus-visible::after { content: ''; position: absolute; inset: 2px;
     border: 1px solid #a7dfbe80; border-radius: 8px; pointer-events: none }
@@ -117,6 +128,11 @@
   #saved svg { width: 17px }
   .chips { gap: 7px; padding-block: 20px 25px; flex-wrap: wrap }
   .chip { font-size: 14px; line-height: 1.2; padding: 8px 15px; color: #b1b2b9; border: 1px solid var(--rule); border-radius: 99px; white-space: nowrap; font-weight: 500 }
+  @media (min-width:921px) {
+    .chips .chip { padding-inline: var(--pad, 12px) }
+    .chips.split::after { content: ''; flex-basis: 100%; order: 1; margin-bottom: -7px }
+    .chips.split .second { order: 2 }
+  }
   .chip[aria-pressed=true] { color: var(--tint); border-color: #60826e; background: #192720 }
   .grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 30px 20px }
   .stage { position: relative; border: 1px solid var(--rule); overflow: hidden; border-radius: 7px; aspect-ratio: 1.6 }
@@ -252,6 +268,7 @@
 <svg class="visually-hidden" aria-hidden="true">
   <symbol id="move" viewBox="0 0 24 24"><path d="M12 2v20M2 12h20M9 5l3-3 3 3M5 9l-3 3 3 3M19 9l3 3-3 3M9 19l3 3 3-3"/></symbol>
   <symbol id="arrow" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></symbol>
+  <symbol id="layout-icon" viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="M6 10V8h7v2m-3.5-2v8m-2 0h4m3 0 4-4"/></symbol>
   <symbol id="download" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"/></symbol>
   <symbol id="embed" viewBox="0 0 24 24"><path d="m7.5 6-6 6 6 6M16.5 6l6 6-6 6M14 4l-4 16"/></symbol>
   <symbol id="heart" viewBox="0 0 24 24"><path d="M20.7 5.8C18.4 3 14.1 3.6 12 6.4 9.8 3.6 5.6 3 3.3 5.8c-4.1 5 2.5 10.1 8.7 14.9 6.2-4.8 12.8-9.9 8.7-14.9Z"/></symbol>
@@ -291,6 +308,7 @@
       <div class="hero-actions">
         <a id="open" class="btn primary" href="pieces/folded-distance/">Open editor <svg aria-hidden="true"><use href="#arrow"/></svg></a>
         <a id="download-html" class="btn" href="downloads/folded-distance.html" download><svg aria-hidden="true"><use href="#download"/></svg> Download HTML</a>
+        <a id="try-layout" class="text-link" href="layout/?piece=folded-distance"><svg aria-hidden="true"><use href="#layout-icon"/></svg>Try a layout</a>
       </div>
     </div>
     <div class="art">
@@ -1412,7 +1430,7 @@
       <p></p><button class="btn" type="button" id="reset">Show all compositions</button>
     </div>
     <div class="help">
-      <p>Each HTML download runs offline. The featured download keeps your angle and position. For other changes, choose Baked HTML in the editor.</p>
+      <p>Download HTML saves an offline animation. The featured download keeps your view. In the editor, choose Baked HTML for your edits or Source to work with the shared code.</p>
       <a class="text-link" href="docs/">How to embed <svg><use href="#arrow"/></svg></a>
     </div>
   </section>
@@ -2844,7 +2862,8 @@ const spinFeature = $('#spin-feature');
 const moveFeature = $('#move-feature');
 const centerFeature = $('#center-feature');
 const coarse = matchMedia('(pointer: coarse)');
-let featureDrag, mode;
+let featureDrag, mode, cameraHash;
+const layoutLink = $('#try-layout');
 
 function sendPlacement() {
   if (live?.holder !== screenLink) return;
@@ -2858,14 +2877,9 @@ function placeFeature(patch) {
   Object.assign(placement, patch);
   if (!live || live.holder !== screenLink) syncPreview();
   sendPlacement();
-  const { offsetX, offsetY, rotX, rotY, rotZ, angle } = placement;
-  const changes = [];
-  if (offsetX || offsetY) changes.push('position=' + offsetX + ',' + offsetY);
-  if (rotX !== original.rotX || rotY !== original.rotY) changes.push('spin=' + rotY + (Number.isFinite(rotX) ? ',' + rotX : ''));
-  if (rotZ !== original.rotZ) changes.push('roll=' + rotZ);
-  if (angle !== original.angle) changes.push('angle=' + angle);
-  centerFeature.hidden = !changes.length;
-  const hash = changes.length ? '#' + changes.join('&') : '';
+  const hash = cameraHash(placement, original);
+  centerFeature.hidden = !hash;
+  layoutLink.hash = hash;
   screenLink.href = $('#open').href = 'pieces/' + deck[index] + '/' + hash;
 }
 
@@ -3000,6 +3014,14 @@ function leaveCard() {
   syncPreview();
 }
 for (const card of cards) {
+  const piece = byId.get(card.dataset.slug);
+  const layout = document.createElement('a');
+  layout.className = 'icon card-layout';
+  layout.href = 'layout/?piece=' + piece.slug;
+  layout.title = 'Try a layout';
+  layout.setAttribute('aria-label', 'Try ' + piece.title + ' in a layout');
+  layout.innerHTML = '<svg aria-hidden="true"><use href="#layout-icon"/></svg>';
+  card.querySelector('.actions').prepend(layout);
   const link = card.querySelector('.frame');
   link.addEventListener('mouseenter', () => { if (pointer.matches) previewCard(link); });
   link.addEventListener('mouseleave', leaveCard);
@@ -3053,6 +3075,7 @@ function showPiece(i) {
   $('#blurb').textContent = piece.blurb;
   screenLink.href = $('#open').href = 'pieces/' + piece.slug + '/';
   $('#download-html').href = 'downloads/' + piece.slug + '.html';
+  layoutLink.href = 'layout/?piece=' + piece.slug;
   screenLink.querySelector('canvas')?.remove();
   screenLink.querySelector('source').srcset = 'thumbs/' + piece.slug + '.webp';
   screenLink.querySelector('img').src = 'thumbs/' + piece.slug + '.png';
@@ -3141,8 +3164,40 @@ function scrollEdges() {
   chips.classList.toggle('more-right', chips.scrollWidth - chips.scrollLeft > chips.clientWidth + 2);
 }
 chips.addEventListener('scroll', scrollEdges, { passive: true });
-new ResizeObserver(scrollEdges).observe(chips);
-document.fonts.ready.then(scrollEdges);
+// Fit all collection names on one line when possible. On a small
+// desktop keep two balanced lines instead of stranding the last chip.
+const filters = [...chips.querySelectorAll('.chip')];
+filters.slice(Math.ceil(filters.length / 2)).forEach(b => b.classList.add('second'));
+function fitFilters() {
+  if (matchMedia('(min-width:921px)').matches) {
+    const gap = parseFloat(getComputedStyle(chips).columnGap);
+    const occupied = filters.reduce((sum, b) => sum + b.getBoundingClientRect().width
+      - 2 * parseFloat(getComputedStyle(b).paddingLeft), gap * (filters.length - 1));
+    const pad = Math.floor((chips.clientWidth - occupied - 1) / (2 * filters.length));
+    chips.classList.toggle('split', pad < 8);
+    chips.style.setProperty('--pad', (pad < 8 ? 14 : Math.min(15, pad)) + 'px');
+  }
+  scrollEdges();
+}
+new ResizeObserver(fitFilters).observe(chips);
+document.fonts.ready.then(fitFilters);
+chips.addEventListener('keydown', e => {
+  if (e.ctrlKey || e.metaKey || e.altKey) return;
+  const i = filters.indexOf(e.target);
+  if (i < 0) return;
+  const n = filters.length;
+  const next = { Home: 0, End: n - 1, ArrowLeft: (i + n - 1) % n, ArrowRight: (i + 1) % n }[e.key];
+  if (!Number.isInteger(next)) return;
+  e.preventDefault();
+  filters[next].focus({ preventScroll: true });
+});
+chips.addEventListener('focusin', e => {
+  if (chips.scrollWidth <= chips.clientWidth) return;
+  const item = e.target.getBoundingClientRect(), row = chips.getBoundingClientRect();
+  if (item.left < row.left + 34 || item.right > row.right - 40) {
+    chips.scrollLeft += item.left - row.left - (row.width - item.width) / 2;
+  }
+});
 function restore() {
   const params = new URLSearchParams(location.search);
   search.value = params.get('q') || '';
@@ -3208,7 +3263,23 @@ restore();
 </script>
 <script type="module">
 import { bindDrag } from './shared/framing.js';
+import { keyView, viewHash } from './layout/view.js';
 
+cameraHash = viewHash;
+screenLink.tabIndex = 0;
+screenLink.setAttribute('aria-description', 'Arrow keys spin or move the drawing. Shift takes larger steps. Home resets the view. Enter opens the editor.');
+screenLink.addEventListener('keydown', e => {
+  if (featureDrag.active()) return;
+  const scale = Math.min(screenLink.clientWidth / 1280, screenLink.clientHeight / 800);
+  const patch = keyView(e, mode, placement, original, 1280 * scale, 800 * scale);
+  if (!patch) return;
+  e.preventDefault();
+  e.stopPropagation();
+  placeFeature(patch);
+});
+for (const button of [spinFeature, moveFeature, centerFeature]) {
+  button.addEventListener('click', e => { if (!e.detail) screenLink.focus({ preventScroll: true }); });
+}
 screenLink.draggable = false;
 screenLink.classList.add('can-move');
 $('.framing').hidden = false;
