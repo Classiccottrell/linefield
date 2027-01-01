@@ -45,6 +45,12 @@ reduced motion preference on and off. The drawing holds that frame
 until you press Play.
 [See how to check the files](docs/reviews/2026-12-30-atmospheres/README.md#standalone-drawings).
 
+**Drawing speed · 1 January.** Drag Wireframe Lattice with Dense selected.
+The light and the grid now share a single projection. Globe reuses each
+circle and Old Road shares the work of finding the horizon. The
+[frame timings and print comparisons](docs/reviews/2026-12-30-atmospheres/README.md#time-to-draw-a-frame)
+cover both screen sizes and the same views in three browsers.
+
 Physical device review and the release version and date remain open.
 
 ---

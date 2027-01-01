@@ -672,6 +672,11 @@ function createOrbit({
   // Slice count derives per frame from density — no persistent array.
   const BASE_SLICES = 49;
   const SEG = 144;            // segments per slice
+  const circle = Array.from({ length: SEG + 1 }, (_, s) => {
+    const a = (s / SEG) * Math.PI * 2;
+    return { x: Math.cos(a), z: Math.sin(a) };
+  });
+  const weights = new Float64Array(SEG + 1);
   const Y_MAX = 0.94;         // slices stop short of the poles
   const OBLIQUITY = 0.43;      // radians the axis leans off its mean direction
   const PRECESS_PERIOD = 20;  // seconds per precession turn at speed 1
@@ -680,7 +685,6 @@ function createOrbit({
   // Screen direction of the rim light, pointing away from the left-third
   // safe zone (canvas y runs down, so this is up and to the right).
   const LX = 0.78, LY = -0.62;
-  let paths = [];
   let clock = 0;
 
   const PRESETS = {
@@ -746,7 +750,7 @@ function createOrbit({
     ctx.stroke();
   }
 
-  function drawFrame(dt, elapsed, values) {
+  function drawFrame(dt, elapsed, values, paths) {
     const W = canvas.width;
     const H = canvas.height;
     ctx.globalCompositeOperation = 'source-over';
@@ -760,7 +764,6 @@ function createOrbit({
     // would overlap there and add up to beads under 'lighter'.
     ctx.lineCap = 'butt';
 
-    paths = [];
     const S = Math.min(W, H);
     const size = 0.35 + 0.65 * values.scale;
     const R = S * 0.3 * size;
@@ -815,18 +818,17 @@ function createOrbit({
       // Small polar slices fade out so the poles never gather light.
       const polarFade = Math.min(1, Math.max(0, (ring - 0.2) / 0.3));
 
-      const model = [];
-      const weights = [];
+      const pts = [];
+      const sheen = Math.exp(-(((y - beltY) / 0.135) ** 2));
       for (let s = 0; s <= SEG; s++) {
-        const a = (s / SEG) * Math.PI * 2;
         // Unit sphere point, pole along +Y, then lean about Z and precess
         // about Y.
-        const x0 = Math.cos(a) * ring, z0 = Math.sin(a) * ring;
+        const x0 = circle[s].x * ring, z0 = circle[s].z * ring;
         const x1 = x0 * cl - y * sl;
         const y1 = x0 * sl + y * cl;
         const nx = x1 * cp - z0 * sp;
         const nz = x1 * sp + z0 * cp;
-        model.push([nx * R, y1 * R, nz * R]);
+        pts.push(camera.project(nx * R, y1 * R, nz * R));
 
         // Limb weight, against the true eye position (the camera is close
         // enough that a straight-on view direction misplaces the limb).
@@ -840,25 +842,18 @@ function createOrbit({
         // far side. Keep enough negative space for the belt to turn.
         const back = facing > 0 ? 0.34 : 1;
         const raking = Math.max(0, n.x * 0.82 - n.y * 0.41 - n.z * 0.38);
-        const sheen = Math.exp(-(((y - beltY) / 0.135) ** 2));
         const face = 0.32 + 0.66 * raking ** 2 + 0.85 * sheen;
-        weights.push(back * (face * (1 - 0.65 * limb * (1 - rim)) + 2.1 * limb ** 1.65 * rim ** 2));
+        weights[s] = back * (face * (1 - 0.65 * limb * (1 - rim)) + 2.1 * limb ** 1.65 * rim ** 2);
       }
 
-      const pts = camera.projectPath(model);
       const buckets = Array.from({ length: BUCKETS }, () => []);
-      const svgRuns = [];
+      // The sphere stays in front of the near plane at every scale. Only a
+      // vector print needs a second set of coordinates for the same slice.
+      if (paths) paths.push(pts.map(p => [p.x, p.y]));
       let run = [];
-      let svgRun = [];
       let runB = -1;
       for (let s = 0; s < SEG; s++) {
         const p = pts[s], q = pts[s + 1];
-        if (p.scale <= 0 || q.scale <= 0) {
-          if (run.length >= 2) buckets[runB].push(run);
-          if (svgRun.length >= 2) svgRuns.push(svgRun);
-          run = []; svgRun = []; runB = -1;
-          continue;
-        }
         const w = (weights[s] + weights[s + 1]) / 2;
         const b = Math.min(BUCKETS - 1, Math.floor(w * BUCKETS));
         if (b !== runB) {
@@ -867,12 +862,8 @@ function createOrbit({
           runB = b;
         }
         run.push(q);
-        if (!svgRun.length) svgRun.push([p.x, p.y]);
-        svgRun.push([q.x, q.y]);
       }
       if (run.length >= 2) buckets[runB].push(run);
-      if (svgRun.length >= 2) svgRuns.push(svgRun);
-      for (const r of svgRuns) paths.push(r);
 
       const { h, s } = paletteHsl(values, f);
       const rgb = hslToRgb(h, s, light);
@@ -921,7 +912,8 @@ function createOrbit({
     });
   }
   document.getElementById('btn-svg')?.addEventListener('click', () => {
-    drawFrame(0, 0, currentValues);
+    const paths = [];
+    drawFrame(0, 0, currentValues, paths);
     exportSvg(paths, { width: canvas.width, height: canvas.height });
   });
   document.getElementById('btn-baked')?.addEventListener('click', () => {

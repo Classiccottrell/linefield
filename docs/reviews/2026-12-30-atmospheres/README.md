@@ -112,11 +112,11 @@ CSS pixels. At the six narrower widths the check hit the centre of
 each option and verified that a change to the wide toolbar restored the
 controls. At the two wider widths it used both keys to toggle Controls.
 
-The 51 HTML downloads shrank from 5,239,989 to 1,851,090 bytes in
-total. Each is 66,449 bytes smaller. The files omit the controls,
+The 51 HTML downloads shrank from 5,239,989 to 1,851,617 bytes in
+total. Removing the shared editor code saved 66,449 bytes per drawing
+before the three rendering changes below. The files omit the controls,
 toolbar and export code. The clock remembers a pause from the viewer
-or the surrounding page. All 51 keep the same drawing code and default
-settings as [the earlier review](https://github.com/Classiccottrell/linefield/tree/9c85fc4b/downloads).
+or the surrounding page. All 51 keep the same default settings as [the earlier review](https://github.com/Classiccottrell/linefield/tree/9c85fc4b/downloads).
 To compare the motion, advance each version with the [same clock and
 seed](../../../tools/deterministic.mjs) to frames 1, 2, 8, 22 and 42
 at 16 ms per frame. Compare RGBA pixels within each browser at 1280 ×
@@ -152,6 +152,44 @@ use the revised artwork. The test alternated between them in batches
 of 15 after warmup. At each size and density it compared 20 matching
 frames with different angles, offsets, scales, stroke weights, glow,
 phase and inversion. All 80 pairs had identical pixels.
+
+## Time to draw a frame
+
+Try turning **Wireframe Lattice** with Dense selected. The light on the
+crease follows the same points that the renderer now uses to draw the
+sheet. **Globe** reuses the circle around each latitude. Both build the
+extra set of SVG coordinates only when you ask for a vector print.
+**Old Road** samples a whole row at a time. The columns at the same
+distance share their two rows of terrain and each remembers the height
+of the nearest hill in front of it.
+
+The table gives the median time in milliseconds for one frame, measured
+before and after these changes. Each pair uses the same settings and
+the same 96 positions around a complete loop. The first column of each
+pair uses [the previous renderers](https://github.com/Classiccottrell/linefield/tree/05112c9964adba32e104e66e08a4207270db97c3/pieces).
+
+| Drawing | Look | 1280 × 800 before | After | 390 × 844 before | After |
+| --- | --- | ---: | ---: | ---: | ---: |
+| Wireframe Lattice | Default | 21.1 | 14.8 | 16.5 | 11.6 |
+| Wireframe Lattice | Dense | 43.2 | 36.0 | 33.9 | 26.2 |
+| Globe | Default | 17.0 | 15.8 | 12.7 | 10.3 |
+| Globe | Dense | 31.5 | 31.1 | 24.7 | 23.1 |
+| Old Road | Default | 31.8 | 28.7 | 15.6 | 14.8 |
+| Old Road | Dense | 58.1 | 54.0 | 32.7 | 31.6 |
+
+These measurements use headless Chromium 151 on Linux with software
+Canvas 2D. After 14 warmup frames the check alternated between versions
+in batches of 12, reading a 4 × 4 patch to finish each draw. The table
+above for the original Old Road culling pass comes from a separate run.
+Globe's dense desktop result is close. In that case the 90th percentile
+increased from 35.3 to 42.0 ms. Actual scrolling and touch performance
+depend on the device and the browser.
+
+I compared pixels and the coordinates used by SVG for the opening look,
+the five presets and three views with different rotations, offsets,
+scales and lighting. All 162 pairs matched within Chromium, Firefox
+and WebKit at both sizes. The download test also checks that PNG and
+SVG saved immediately after a change contain the current view.
 
 ## How to verify
 

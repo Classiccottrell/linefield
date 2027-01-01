@@ -676,7 +676,7 @@ function createOrbit({
   const FLEX_PERIOD = 12;    // seconds per flex-wave cycle at speed 1
   const FLOAT_PERIOD = 24;   // seconds per rocking cycle at speed 1
   const BUCKETS = 10;
-  let paths = [];
+  const weights = new Float64Array(SEG + 1);
   let clock = 0;
 
   const PRESETS = {
@@ -728,8 +728,6 @@ function createOrbit({
     },
   });
 
-  const camera = createCamera({ fov: 1200 });
-
   function strokeRuns(runs, alpha, lineWidth, rgb) {
     if (!runs.length || alpha <= 0) return;
     ctx.beginPath();
@@ -742,7 +740,7 @@ function createOrbit({
     ctx.stroke();
   }
 
-  function drawFrame(dt, elapsed, values) {
+  function drawFrame(dt, elapsed, values, paths) {
     const W = canvas.width;
     const H = canvas.height;
     ctx.globalCompositeOperation = 'source-over';
@@ -756,7 +754,6 @@ function createOrbit({
     // would overlap there and add up to beads under 'lighter'.
     ctx.lineCap = 'butt';
 
-    paths = [];
     const S = Math.min(W, H);
     const size = 0.5 + 0.5 * values.scale;
     const half = S * 0.262 * size;
@@ -788,7 +785,7 @@ function createOrbit({
       roll: (values.angle * Math.PI) / 180,
     };
     const placement = frameOffset(values, W, H);
-    camera.set({ ...view, fov, cx: placement.dx + W / 2 + 0.08 * S, cy: placement.dy + H / 2 });
+    const cx = placement.dx + W / 2 + 0.08 * S, cy = placement.dy + H / 2;
 
     // Opposite corners pull against one another. A single travelling
     // crease turns through that saddle. Its analytical tangents let the
@@ -806,8 +803,7 @@ function createOrbit({
         const f = i / (lines - 1);
         const a = -1 + 2 * f;
         const edge = i === 0 || i === lines - 1;
-        const model = [];
-        const weights = [];
+        const pts = [];
         for (let j = 0; j <= SEG; j++) {
           const b = -1 + (2 * j) / SEG;
           const u = dir === 0 ? b : a;
@@ -816,7 +812,6 @@ function createOrbit({
           const ridge = Math.tanh(k * (v - 0.27 * u - crease));
           const h = amp * (0.43 * Math.sin(phase) + twist * u * v + bend * ridge);
           const x = u * half, y = h - bob, z = v * half;
-          model.push([x, y, z]);
           // Where the fold turns the sheet edge-on to the eye, its lines
           // close up in projection; they brighten there too, so the fold
           // reads as a sheen. Measured against the true eye at z = -fov.
@@ -827,16 +822,19 @@ function createOrbit({
           const n = rotatePoint(-dx, 1, -dz, view);
           const q = rotatePoint(x, y, z, view);
           const vz = q.z + fov;
+          // Use the point already rotated for the lighting. Follow the same
+          // near plane as shared/project.js when clipping the ends.
+          const scale = vz > fov * 0.2 ? fov / vz : 0;
+          const p = { x: cx + q.x * scale, y: cy + q.y * scale, scale };
+          pts.push(p);
           const facing = (n.x * q.x + n.y * q.y + n.z * vz)
             / (Math.hypot(n.x, n.y, n.z) * Math.hypot(q.x, q.y, vz));
           const graze = 1 - Math.abs(facing);
           const rib = i % 7 === 0 ? 0.09 : 0;
           const tension = (1 - ridge * ridge) * (0.27 + 0.13 * u);
-          weights.push(0.26 + rib + 1.4 * tension + 0.76 * graze ** 2.5);
-        }
-        const pts = camera.projectPath(model);
-        for (let j = 0; j <= SEG; j++) {
-          if (weights[j] > bestW && pts[j].scale > 0) { bestW = weights[j]; anchor = pts[j]; }
+          const weight = 0.26 + rib + 1.4 * tension + 0.76 * graze ** 2.5;
+          weights[j] = weight;
+          if (weight > bestW && p.scale > 0) { bestW = weight; anchor = p; }
         }
         const { h, s } = paletteHsl(values, f);
         const rgb = hslToRgb(h, s, light);
@@ -845,9 +843,13 @@ function createOrbit({
         // bridging it; buckets group runs by alpha.
         const buckets = Array.from({ length: BUCKETS }, () => []);
         let run = [];
-        let svgRun = [];
+        let svgRun = paths ? [] : null;
         let runB = -1;
-        const flushSvg = () => { if (svgRun.length >= 2) paths.push(svgRun); svgRun = []; };
+        const flushSvg = () => {
+          if (!svgRun) return;
+          if (svgRun.length >= 2) paths.push(svgRun);
+          svgRun = [];
+        };
         for (let j = 0; j < SEG; j++) {
           const p = pts[j], q = pts[j + 1];
           if (p.scale <= 0 || q.scale <= 0) {
@@ -863,8 +865,10 @@ function createOrbit({
             runB = bk;
           }
           run.push(q);
-          if (!svgRun.length) svgRun.push([p.x, p.y]);
-          svgRun.push([q.x, q.y]);
+          if (svgRun) {
+            if (!svgRun.length) svgRun.push([p.x, p.y]);
+            svgRun.push([q.x, q.y]);
+          }
         }
         if (run.length >= 2) buckets[runB].push(run);
         flushSvg();
@@ -913,7 +917,8 @@ function createOrbit({
     });
   }
   document.getElementById('btn-svg')?.addEventListener('click', () => {
-    drawFrame(0, 0, currentValues);
+    const paths = [];
+    drawFrame(0, 0, currentValues, paths);
     exportSvg(paths, { width: canvas.width, height: canvas.height });
   });
   document.getElementById('btn-baked')?.addEventListener('click', () => {
