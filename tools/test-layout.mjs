@@ -32,10 +32,12 @@ async function layouts() {
   const page = await pageAt(390, 844, true);
   const html = '/layout/?piece=folded-distance&format=phone#position=12%2C-7&scale=110&spot=7';
   const covers = [];
+  const styles = page.waitForResponse(base + '/layout/layout.css');
   page.on('request', req => {
     if (req.url().includes('/layout/examples/')) covers.push(req.url());
   });
   await page.goto(base + html);
+  assert.match((await styles).headers()['content-type'], /^text\/css\b/);
   await page.waitForSelector(ready);
   const headline = 'Before the\nturn';
   await page.fill('#headline', headline);

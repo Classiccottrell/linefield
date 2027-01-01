@@ -30,6 +30,11 @@ reached the last word. Resize the Globe and Thunderhead downloads near
 the points where the camera changes. An arrangement that works at all
 three preview sizes can still feel crowded in between.
 
+At 640 × 800 watch **Soft structure** at 6 seconds and **Cut to shape**
+at 13.2 seconds. The drawings now pass farther above the first line.
+At 1000 × 800 the tip of the colony passes to the left of **of one**.
+The narrow and wide views still use the same words and animation.
+
 ## Three frames in one file
 
 [Edit A small world](../../../layout/?piece=globe&preset=default&format=wide#font=mixed&headline=A+small%0Aworld&spot=5&scale=95&position=-22%2C0&spin=-8%2C46&angle=8&frames=1&include=1&squareFrame=spot%3D6%26scale%3D95%26position%3D14%252C-15%26spin%3D2%252C-4%26angle%3D14&phoneFrame=spot%3D7%26scale%3D120%26position%3D0%252C-14%26spin%3D2%252C-18%26angle%3D345) or
