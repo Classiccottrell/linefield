@@ -514,6 +514,7 @@ review) before merge, not after.
   the headline as editable HTML. The sample view leaves previous editor
   settings alone. `npm run test-layout` covers touch, keys, paper position,
   links and offline downloads, including a headline containing markup.
+  Open an example, change the type and return to your earlier edit.
   Set separate views for Wide, Square and Phone in one link or HTML file.
   Resize [A small world](docs/reviews/2026-12-31-layout/globe.html) to
   compare its three cameras and type placements.

@@ -246,6 +246,42 @@ noscript a { color: var(--accent) }
   #size { position: absolute; left: -9999px }
   #formats button { padding-inline: 12px }
 }
+#examples { min-height: 42px; color: var(--accent) }
+#study-dialog { width: min(94vw, 1240px); max-height: 90svh; overscroll-behavior: contain; padding: clamp(14px, 3vw, 30px) }
+body:has(#study-dialog[open]) { overflow: hidden }
+#study-dialog h2 { margin: 0; font: italic 28px/1.1 Rosarivo, Georgia, serif; letter-spacing: -.04em }
+#study-tip { margin-top: 8px; color: #c1c1c8; font-size: 15px }
+#restore-layout { margin-top: 16px; color: var(--accent) }
+#study-choices { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 212px), 1fr));
+  gap: 18px 14px; margin-top: 24px }
+#study-choices button { display: block; border-radius: 7px; text-align: left; min-width: 0 }
+#study-choices img { display: block; width: 100%; height: auto; aspect-ratio: 8 / 5;
+  border: 1px solid #424249; border-radius: 7px; background: var(--holder); margin-bottom: 7px }
+#study-choices button:is(:focus-visible, :hover) img { border-color: var(--accent) }
+#study-choices button:is(:focus-visible, :hover) { color: var(--accent) }
+@media (min-width: 1024px) {
+  #study-choices:has(:nth-child(10)) { grid-template-columns: repeat(5, minmax(0, 1fr)) }
+}
+@media (max-width: 760px) {
+  header h1 span, #examples svg { display: none }
+  #study-choices { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 15px 10px }
+}
+@media (max-width: 595px) {
+  header h1 { display: none }
+  #gallery svg { display: none }
+  #examples, #gallery, #share { font-size: 13px }
+}
+@media (max-width: 380px) {
+  nav { gap: 12px }
+  #share { min-width: 40px; padding-inline: 8px }
+  #share svg { display: block }
+  #share span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%) }
+  #study-dialog h2 { font-size: 24px }
+}
+@media (max-width: 359px) {
+  .brand .mark { display: none }
+  nav { gap: 9px }
+}
 .expanded { overflow: hidden }
 .expanded header, .expanded aside, .expanded .below { display: none }
 .expanded main { position: fixed; inset: 0; width: 100%; padding: 0; display: block; background: var(--bg); z-index: 3 }

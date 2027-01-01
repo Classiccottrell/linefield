@@ -5,6 +5,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 import { chromium } from 'playwright';
 import { serveRepo } from './serve.mjs';
 import { readView, viewHash, readFrame } from '../layout/view.js';
+import { examples } from '../layout/examples.js';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
 const pieces = JSON.parse(await readFile(root + 'pieces.json', 'utf8'));
@@ -26,6 +27,64 @@ async function pageAt(width, height, touch = false) {
 const settings = page => page.locator(frame).evaluate(f => f.contentWindow.__LF_VALUES__);
 const painted = page => page.evaluate(() => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r))));
 const dimensions = page => page.locator(frame).evaluate(f => [f.contentWindow.innerWidth, f.contentWindow.innerHeight]);
+
+async function layouts() {
+  const page = await pageAt(390, 844, true);
+  const html = '/layout/?piece=folded-distance&format=phone#position=12%2C-7&scale=110&spot=7';
+  const covers = [];
+  page.on('request', req => {
+    if (req.url().includes('/layout/examples/')) covers.push(req.url());
+  });
+  await page.goto(base + html);
+  await page.waitForSelector(ready);
+  const headline = 'Before the\nturn';
+  await page.fill('#headline', headline);
+  await page.check('#separate');
+  await page.click('[data-format=wide]');
+  await page.locator('#paper').press('Shift+ArrowRight');
+  await page.fill('#scale', '80');
+  const wide = await settings(page);
+  await page.click('[data-format=phone]');
+  const phone = await settings(page);
+  assert.equal(covers.length, 0);
+
+  const names = examples.filter(ex => pieces.some(p => p.slug === ex.slug));
+  await page.tap('#examples');
+  await page.waitForSelector('#study-dialog[open]');
+  assert.equal(await page.locator('#study-choices button').count(), names.length);
+  await page.evaluate(() => Promise.all([...document.querySelectorAll('#study-choices img')].map(img => img.decode())));
+  assert.equal(covers.length, names.length);
+  await page.keyboard.press('Escape');
+  assert.equal(await page.inputValue('#headline'), headline);
+  assert.deepEqual(await settings(page), phone);
+  for (const slug of ['globe', 'old-road']) {
+    await page.tap('#examples');
+    const i = names.findIndex(ex => ex.slug === slug);
+    await page.locator('#study-choices button').nth(i).tap();
+    await page.waitForSelector(ready);
+    assert.equal(await page.inputValue('#headline'), names[i].headline);
+    assert.equal(await page.inputValue('#drawing'), slug);
+    assert.equal(await page.isChecked('#include'), true);
+    assert.equal(await page.isChecked('#separate'), true);
+    assert.deepEqual(await dimensions(page), [390, 844]);
+    assert.equal(await page.locator(frame).count(), 1);
+    await page.fill('#headline', 'Editing an example');
+  }
+  await page.click('[data-format=square]');
+  await page.tap('#examples');
+  await page.tap('#restore-layout');
+  await page.waitForSelector(ready);
+  assert.equal(await page.inputValue('#headline'), headline);
+  assert.equal(await page.isChecked('#include'), false);
+  assert.equal(await page.inputValue('#scale'), '110');
+  assert.deepEqual(await settings(page), phone);
+  await page.click('[data-format=wide]');
+  assert.equal(await page.inputValue('#scale'), '80');
+  assert.deepEqual(await settings(page), wide);
+  assert.equal(covers.length, names.length);
+  await page.close();
+  console.log('  example covers loaded on request and two edited views restored');
+}
 
 async function responsive() {
   const page = await pageAt(1320, 875);
@@ -106,6 +165,16 @@ async function responsive() {
         assert.equal(await copy.textContent('h1'), title);
         const type = await copy.locator('.lf-type').evaluate(e => [e.dataset.scale, e.getAttribute('style')]);
         assert.deepEqual(type, expected[size].type);
+      }
+    }
+    // Exercise both sides of each size change in this same download.
+    for (const [width, format] of [[1000, 'wide'], [999, 'square'], [641, 'square'], [640, 'phone']]) {
+      await copy.setViewportSize({ width, height: 800 });
+      await painted(copy);
+      assert.deepEqual(await copy.evaluate(() => window.__LF_BAKED_VALUES__), expected[format].values);
+      if (include) {
+        const type = await copy.locator('.lf-type').evaluate(e => [e.dataset.scale, e.getAttribute('style')]);
+        assert.deepEqual(type, expected[format].type);
       }
     }
     await copy.close();
@@ -398,6 +467,7 @@ try {
   assert.deepEqual(readFrame(broken, camera, { scale: 95, spot: 3 }), {
     view: { rotZ: 32, offsetX: -50, offsetY: 30 }, scale: 95, spot: 3,
   });
+  await layouts();
   await responsive();
   await playback();
   for (const view of [{ angle: 312 }, { rotZ: -115 }, { rotY: 75 }, { rotY: 72, rotX: -6, angle: 17, offsetX: .25, offsetY: -12 }]) {

@@ -1,6 +1,7 @@
 import { PRESET_NAMES } from '../shared/controls.js';
 import { bindDrag } from '../shared/framing.js';
 import { keyView, viewOf, readView, viewHash, frameParams, readFrame } from './view.js';
+import { examples, exampleFrame } from './examples.js';
 import { typeCSS, setHeadline, arrange, spots, findSpace, withLayout } from './headline.js';
 
 const $ = id => document.getElementById(id);
@@ -222,7 +223,7 @@ function playback() {
   $('playback').setAttribute('aria-label', label);
   $('playback').querySelector('use').setAttribute('href', paused ? '#play' : '#pause');
   if (!values) return;
-  const hold = paused || !visible || document.hidden;
+  const hold = paused || !visible || document.hidden || studyDialog.open;
   frame.contentWindow.dispatchEvent(new Event(hold ? 'linefield:pause' : 'linefield:play'));
 }
 
@@ -292,6 +293,75 @@ $('reset').onclick = () => {
   stage.focus({ preventScroll: true });
 };
 touch.addEventListener('change', () => setMode(touch.matches ? null : 'spin'));
+
+// Keep the visitor's original layout while they compare examples.
+// The draft lives in this editor until restored or the page is closed.
+const studyDialog = $('study-dialog');
+let draft;
+
+function saveLayout() {
+  return {
+    piece: drawing, preset, format, headline: text.value, font: $('font').value,
+    include: $('include').checked, separate: separate.checked, shown, manual,
+    current: frameParams(currentFrame(), original), views: new Map(frames), sharedFrame,
+  };
+}
+
+function openLayout(item) {
+  drag.cancel();
+  enable(false);
+  separate.checked = item.separate;
+  sharedFrame = item.sharedFrame;
+  frames.clear();
+  for (const [name, view] of item.views) frames.set(name, view);
+  shown = item.shown;
+  manual = item.manual;
+  text.value = item.headline;
+  $('font').value = item.font;
+  $('include').checked = item.include;
+  $('scale').value = item.current.get('scale');
+  setFormat(item.format);
+  spot = Number(item.current.get('spot'));
+  show(item.piece, item.preset, item.current, true);
+  studyDialog.close();
+}
+
+function startExample(example, piece) {
+  draft ??= saveLayout();
+  const views = new Map(sizes.map(size => [size, exampleFrame(example[size])]));
+  openLayout({
+    ...example, piece, format, views, current: views.get(format),
+    include: true, separate: true, shown: true, manual: true,
+  });
+}
+
+$('examples').onclick = () => {
+  const choices = $('study-choices');
+  if (!choices.children.length) {
+    for (const example of examples) {
+      const piece = gallery.find(p => p.slug === example.slug);
+      if (!piece) continue;
+      const button = collectionButton(piece.title, () => startExample(example, piece));
+      const cover = new Image(384, 240);
+      cover.alt = example.headline.replace(/\s+/g, ' ') + ' · ';
+      cover.src = './examples/' + piece.slug + '.webp';
+      button.prepend(cover);
+      choices.append(button);
+    }
+  }
+  $('restore-layout').hidden = !draft;
+  $('study-tip').textContent = draft
+    ? 'Your own layout stays here until you leave or reload this page.'
+    : 'Each example has three sizes. You can return to your layout here while this page stays open.';
+  studyDialog.showModal();
+  studyDialog.scrollTop = 0;
+  playback();
+};
+$('restore-layout').onclick = () => {
+  openLayout(draft);
+  draft = null;
+};
+studyDialog.addEventListener('close', playback);
 
 // Start from the artist's suggested area. Find space measures the current
 // image after the viewer has changed the drawing, type or framing.
@@ -411,6 +481,7 @@ function enable(state) {
   ready = state;
   if (ready) seedFrames();
   separate.disabled = !ready;
+  $('examples').disabled = !ready;
   for (const button of formatControls) button.disabled = !ready && separate.checked;
   stage.setAttribute('aria-busy', String(!ready));
   for (const name of ['share', 'download']) $(name).disabled = !ready;
@@ -422,15 +493,16 @@ function fail() {
   clearTimeout(pendingLoad);
   enable(false);
   $('failure').hidden = false;
+  if (draft) $('examples').disabled = false;
   $('retry').focus({ preventScroll: true });
 }
 
-function show(piece, look, initialView = new URLSearchParams()) {
+function show(piece, look, initialView = new URLSearchParams(), keepFrames = false) {
   drag.cancel();
   clearTimeout(pendingLoad);
   clearTimeout(pendingURL);
   const switched = drawing !== piece;
-  if (switched && drawing) {
+  if (switched && drawing && !keepFrames) {
     sharedFrame = undefined;
     // The new drawing supplies the cameras. Keep type edits for each size.
     for (const [name, saved] of frames) {
@@ -469,7 +541,7 @@ function show(piece, look, initialView = new URLSearchParams()) {
     // Older drawings can restart themselves after the parent's preference
     // event. Reapply the host's pause after the child handles its own event.
     win.matchMedia(motion.media).addEventListener('change', () => {
-      if (frame === next && (held || !visible)) playback();
+      if (frame === next && (held || !visible || studyDialog.open)) playback();
     });
     const css = doc.createElement('style');
     css.textContent = '[data-lf-panel]{display:none!important}';

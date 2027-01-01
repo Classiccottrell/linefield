@@ -8,9 +8,31 @@ without a server.
 
 ![Folded Distance with a two-line headline on the left](wide.webp)
 
+## Start from an example
+
+Choose **Examples**. Each thumbnail is a saved wide view. Open one in the
+current format and change the text or drag the drawing. Pick another and
+try its size settings. **Examples → Return to my layout** restores the
+headline, drawing, look and framing from before you opened the first
+example. The original layout stays in memory while this page is open.
+Copy its link if you need it after a reload.
+
+![Ten starting points for headlines and moving drawings](examples.webp)
+
+The combined gallery shown here has ten examples. The 45-piece gallery
+has four. The menu offers only drawings in the current gallery and
+loads the small stills on first use. The preview pauses while you choose.
+The thumbnails show the revised drawings from the Atmospheres review.
+
+In the combined gallery, open Siphonophore, choose Square and watch the
+bell closest to the title after 18 seconds. I moved the title when the bell
+reached the last word. Resize the Globe and Thunderhead downloads near
+the points where the camera changes. An arrangement that works at all
+three preview sizes can still feel crowded in between.
+
 ## Three frames in one file
 
-[Edit A small world](../../../layout/?piece=globe&preset=default&format=wide#font=mixed&headline=A+small%0Aworld&spot=5&scale=125&position=-20%2C0&spin=-8%2C46&angle=8&frames=1&include=1&squareFrame=spot%3D6%26scale%3D95%26position%3D14%252C-15%26spin%3D2%252C-4%26angle%3D14&phoneFrame=spot%3D7%26scale%3D135%26position%3D0%252C-11%26spin%3D2%252C-18%26angle%3D345) or
+[Edit A small world](../../../layout/?piece=globe&preset=default&format=wide#font=mixed&headline=A+small%0Aworld&spot=5&scale=95&position=-22%2C0&spin=-8%2C46&angle=8&frames=1&include=1&squareFrame=spot%3D6%26scale%3D95%26position%3D14%252C-15%26spin%3D2%252C-4%26angle%3D14&phoneFrame=spot%3D7%26scale%3D120%26position%3D0%252C-14%26spin%3D2%252C-18%26angle%3D345) or
 [download the finished page](globe.html). Try changing the shape of the
 window while the globe turns.
 
@@ -88,7 +110,10 @@ The responsive test adjusts the three cameras on Globe, reopens their
 link and exports from Phone. It opens both files offline at Wide, then
 changes to Phone, Square and back to Wide. It compares the actual canvas
 pixels at each size. It also checks toggling back to separate frames and
-changing to a drawing with different controls.
+changing to a drawing with different controls. The test visits both sides
+of each breakpoint at 800 px tall. At 640 px wide the phone settings apply.
+At 641 and 999 px the square settings apply. Wide starts at 1000 px.
+A separate phone check tries two examples and restores the original edit.
 
 Run `npm run test-layout`, `npm run test-gallery` and `npm run test-position`.
 Start with reduced motion, allow movement, then pause the layout yourself.
