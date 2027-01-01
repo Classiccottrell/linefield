@@ -229,6 +229,8 @@ order. The original drawing retains its label. The gallery files remain
 unchanged by Wake. On a phone draw a quick stroke, lift and tap Pause
 right away. Swipe up on the paused drawing to reach the controls. Turning
 off Wake or using reduced motion also leaves scrolling to the page.
+The interaction tests use the shared preview server so Wake's stylesheet
+and the gallery examples use the same content types across checks.
 
 | Order | Named chunk | Done when |
 | --- | --- | --- |

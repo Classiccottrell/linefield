@@ -1,19 +1,13 @@
 // Browser QA for render, colour, and 3D camera controls.
 import assert from 'node:assert/strict';
-import { createServer } from 'node:http';
-import { existsSync, mkdirSync, readFileSync } from 'node:fs';
-import { dirname, extname, join } from 'node:path';
+import { serveRepo } from './serve.mjs';
+import { readFileSync } from 'node:fs';
+import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { tmpdir } from 'node:os';
 import { chromium } from 'playwright';
 import { DETERMINISTIC_INIT, stepFrames } from './deterministic.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
-// os.tmpdir() resolves per-platform (/tmp on Linux CI runners, /var/folders/…
-// on macOS via TMPDIR) — a hardcoded '/private/tmp/...' only worked on
-// macOS and failed EACCES on GitHub Actions' ubuntu-latest runner, which has
-// no writable /private at filesystem root.
-const SHOTS = join(tmpdir(), 'linefield-qa');
 const pieces = JSON.parse(readFileSync(join(ROOT, 'pieces.json'), 'utf8'));
 const FORBIDDEN_CURSOR_SOURCE = [
   'cursorInteraction', 'createCursorOverlay', 'modeFactor',
@@ -26,25 +20,6 @@ for (const { slug } of pieces) {
   }
 }
 const ORBIT_PIECES = ['funnel', 'wireframe-lattice'];
-const MIME = {
-  '.html': 'text/html; charset=utf-8',
-  '.js': 'text/javascript; charset=utf-8',
-  '.css': 'text/css; charset=utf-8',
-  '.json': 'application/json; charset=utf-8',
-  '.png': 'image/png',
-};
-
-function serveRepo() {
-  const server = createServer((req, res) => {
-    let rel = decodeURIComponent(req.url.split('?')[0]);
-    if (rel.endsWith('/')) rel += 'index.html';
-    const path = join(ROOT, rel);
-    if (!path.startsWith(ROOT) || !existsSync(path)) return res.writeHead(404).end('not found');
-    res.writeHead(200, { 'Content-Type': MIME[extname(path)] || 'application/octet-stream' });
-    res.end(readFileSync(path));
-  });
-  return new Promise((resolve) => server.listen(0, '127.0.0.1', () => resolve(server)));
-}
 
 // DOM-driven, by label text — kept ONLY for the colour-picker block below,
 // which deliberately exercises the real <input>/<select> path a human drag
@@ -128,10 +103,8 @@ async function drag(page) {
   await stepFrames(page, 1);
 }
 
-const server = await serveRepo();
-const base = `http://127.0.0.1:${server.address().port}`;
+const { server, base } = await serveRepo(ROOT, 0);
 const browser = await chromium.launch();
-mkdirSync(SHOTS, { recursive: true });
 
 try {
   const context = await browser.newContext({ viewport: { width: 1280, height: 800 } });
@@ -337,7 +310,7 @@ try {
   assert.equal(await page.locator('[data-lf-wake]').count(), 0, 'destroy left overlay attached');
 
   assert.deepEqual(errors, [], `browser errors:\n${errors.join('\n')}`);
-  console.log(`\ninteraction QA passed; screenshots: ${SHOTS}`);
+  console.log('\ninteraction QA passed');
 } finally {
   await browser.close();
   server.close();
