@@ -97,7 +97,7 @@ try {
     }
 
     const fresh = animationScript(bakedPath);
-    if (!fresh || /@linefield editor-only|function (?:createControlPanel|mountEditor|bakeHtml)\(/.test(fresh)) {
+    if (!fresh || /@linefield editor-only|function (?:createControlPanel|mountEditor|mountFraming|bindDrag|bakeHtml)\(/.test(fresh)) {
       failures.push(slug + ': expected a standalone drawing without the editor or the export builder');
       continue;
     }

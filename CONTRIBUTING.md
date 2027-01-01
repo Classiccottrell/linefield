@@ -294,11 +294,14 @@ one script. It follows imports from the piece and from other shared
 modules, placing each dependency before its first use. The downloaded
 file runs without a server.
 
-Use `// @linefield editor-only` on the first line of a module used
-exclusively by the editor. The export skips that module and any imports
-reachable only through it. A drawing that needs a helper at runtime must
-import it directly or through another runtime module. Guard calls to
-editor functions with the live panel or the absence of baked settings.
+Put `// @linefield editor-only` on its own line without indentation.
+The export leaves out everything from that line to the end of the
+module, including imports below it. Put the marker first in a module
+used exclusively by the editor. In `shared/framing.js`, the placement
+math comes first. Pointer handling and the controls follow the marker.
+A drawing that needs a helper at runtime must import it directly or
+through another runtime module. Guard calls to editor functions with
+the live panel or the absence of baked settings.
 `npm run test-bake-fresh -- --check-committed` opens a fresh file offline
 and checks its script and values against the committed download.
 

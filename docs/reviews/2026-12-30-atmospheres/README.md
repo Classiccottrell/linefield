@@ -112,16 +112,34 @@ CSS pixels. At the six narrower widths the check hit the centre of
 each option and verified that a change to the wide toolbar restored the
 controls. At the two wider widths it used both keys to toggle Controls.
 
-The 51 HTML downloads shrank from 5,239,989 to 1,851,617 bytes in
-total. Removing the shared editor code saved 66,449 bytes per drawing
-before the three rendering changes below. The files omit the controls,
-toolbar and export code. The clock remembers a pause from the viewer
+The 51 HTML downloads on this branch shrank from 5,239,989 to
+1,381,244 bytes in total. Removing the shared editor code saved
+66,449 bytes per drawing before the three rendering changes below.
+Leaving out the gesture controls saved another 9,223 bytes each.
+The standalone files still use the same placement math.
+The clock remembers a pause from the viewer
 or the surrounding page. All 51 keep the same default settings as [the earlier review](https://github.com/Classiccottrell/linefield/tree/9c85fc4b/downloads).
 To compare the motion, advance each version with the [same clock and
 seed](../../../tools/deterministic.mjs) to frames 1, 2, 8, 22 and 42
 at 16 ms per frame. Compare RGBA pixels within each browser at 1280 ×
 800 and 390 × 844. The gallery test covers the menu and the fresh bake
 test also rejects editor modules in downloads.
+
+## After a quick drag
+
+1. Flick Folded Distance sideways in the editor. Tap **Front** as
+   soon as you lift your finger. It should take one tap.
+2. Choose **Move**, flick again and tap **Center**. The drawing
+   returns to its original position.
+3. Try both gestures on the gallery feature, then tap **Done** just
+   after a quick move. Swipe up over the picture to scroll the page.
+
+Chromium could use the next tap to stop a scroll after a fast release
+even when the canvas stayed still. Holding the last point for 120 ms
+hid this in testing. The [touch check](../../../tools/test-position.mjs)
+now releases without a hold. It checks the first tap, a cancelled
+gesture, a two-finger move and scrolling after Done. Only an active
+single-finger drag on the drawing cancels the native touch move.
 
 ## Keep a pose
 

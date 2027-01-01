@@ -25,6 +25,7 @@ export function presentFrame(ctx, image, values, origin) {
   return { dx, dy };
 }
 
+// @linefield editor-only
 // The same drag drives the featured picture and the editor. Take the
 // angle from the start of the gesture so it never depends on event rate.
 function wrapDegrees(deg, low) {
@@ -50,7 +51,10 @@ export function bindDrag(surface, { mode, values, apply, settle, bounds }) {
     if (move) pose = { offsetX, offsetY };
     else if (spin) pose = Number.isFinite(rotX) ? { rotX, rotY } : { rotY };
     else pose = Number.isFinite(rotZ) ? { rotZ } : { angle };
-    start = { id: e.pointerId, x: e.clientX, y: e.clientY, width, height, move, spin, pose };
+    start = {
+      id: e.pointerId, touch: e.pointerType === 'touch', x: e.clientX, y: e.clientY,
+      width, height, move, spin, pose,
+    };
   });
   function move(e) {
     if (!start || e.pointerId !== start.id) return;
@@ -90,6 +94,12 @@ export function bindDrag(surface, { mode, values, apply, settle, bounds }) {
     if (cancel) apply(origin.pose);
     settle(cancel);
   }
+  // A quick release can start a native fling even on a fixed canvas.
+  // It swallows the next tap on Front or Done. Only claim a single
+  // touch when this surface has actually taken the drag.
+  surface.addEventListener('touchmove', e => {
+    if (start?.touch && e.touches.length === 1 && e.cancelable) e.preventDefault();
+  }, { passive: false });
   surface.addEventListener('pointermove', move);
   surface.addEventListener('pointerup', e => {
     if (e.pointerId !== start?.id) return;

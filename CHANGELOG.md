@@ -21,6 +21,9 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   Beacons keeps the full chain of signal fires in view on a phone.
   All four revisions include your last edit in an immediate PNG or SVG
   download, even when the animation is paused.
+- On touch screens, Front, Center and Done respond to the first tap
+  after a quick sweep. Standalone HTML keeps the selected view and
+  omits the controls used to drag it.
 - **Scenery** adds Folded Distance, Veil Current and Salt Meridian.
   Shape the ridges, folds of light and reflections with two controls per
   piece and five presets.

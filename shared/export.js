@@ -148,12 +148,10 @@ async function inlineSharedModules(pieceScriptSrc) {
     visiting.add(path);
     const res = await fetch(path);
     if (!res.ok) throw new Error(`bakeHtml: could not fetch ${path} (${res.status})`);
-    const src = await res.text();
-    // A baked drawing already has its settings. Modules reserved for
-    // the editor (and imports reachable only through them) can stay out.
-    // Mark the module itself, so new render dependencies still travel
-    // with the drawing without a parallel list of files to maintain.
-    if (/^\/\/ @linefield editor-only\r?\n/.test(src)) {
+    // Only the code before the editor boundary belongs in a drawing.
+    // A module starting at the boundary has no runtime dependencies.
+    const [src] = (await res.text()).split(/^\/\/ @linefield editor-only\r?$/m, 1);
+    if (!src.trim()) {
       visiting.delete(path);
       done.add(path);
       return;

@@ -51,6 +51,12 @@ circle and Old Road shares the work of finding the horizon. The
 [frame timings and print comparisons](docs/reviews/2026-12-30-atmospheres/README.md#time-to-draw-a-frame)
 cover both screen sizes and the same views in three browsers.
 
+**After a quick spin · 1 January.** Flick a drawing in the editor
+and tap Front as soon as you lift your finger. The first tap restores
+the angle. Try Move and Center, then try Done in the gallery. You can
+scroll the page over the picture again. The standalone files keep the
+placement math and leave out the gesture controls.
+
 Physical device review and the release version and date remain open.
 
 ---
