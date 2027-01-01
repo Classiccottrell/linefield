@@ -191,9 +191,15 @@ having.
 
 ---
 
-## Release review · Saved drawings · 2026-12-31
+## Release review · Motion and saved drawings · 2026-12-31
 
-**L5.** [Compare the same edit before and after the update](docs/reviews/2026-12-31-release/README.md).
+**L5.** [Try ten layouts offline](docs/reviews/2026-12-31-release/type-studies.html).
+Resize the page through both changes of format. [Compare the closest
+passes of three titles](docs/reviews/2026-12-31-release/passes.webp). Run
+`node tools/test-type-studies.mjs --edges` to check the ten downloads,
+the movement at each loop boundary and the space behind each title.
+
+[Compare the same edit before and after the update](docs/reviews/2026-12-31-release/README.md#opening-saved-work-in-the-new-gallery).
 The combined preview restored 45 previous drawings and opened 255 preset
 links. To repeat this with two checkouts, run
 `node tools/test-upgrade.mjs "$PREVIOUS" "$CANDIDATE"`.
