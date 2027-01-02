@@ -198,7 +198,8 @@ Resize the page through both changes of format. [Compare the closest
 passes of three titles](docs/reviews/2026-12-31-release/passes.webp). Run
 `node tools/test-type-studies.mjs --edges` to check the ten downloads,
 the movement at each loop boundary and the space behind each title.
-The ten pages leave out the gesture controls and colour picker. Run
+The ten pages total 266,795 bytes with the shared Export menu kept in
+the editor. Run
 `node tools/test-type-examples.mjs "$CANDIDATE"` to compare each saved
 file with a fresh download from the combined Layout editor.
 
@@ -207,6 +208,8 @@ The combined preview restored 45 previous drawings and opened 255 preset
 links. To repeat this with two checkouts, run
 `node tools/test-upgrade.mjs "$PREVIOUS" "$CANDIDATE"`.
 This check uses a new browser profile and the earlier editor's own saves.
+Run the long interaction and pixel comparisons on demand. An edit to
+review material no longer triggers those two jobs.
 Physical phone review and the release decision belong to the owner.
 
 ---

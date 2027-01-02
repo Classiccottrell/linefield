@@ -66,20 +66,21 @@ inside a text row. At the busiest sampled moment they covered less than
 0.01% of the row area. Watch the slow drift past the type at 54.4 seconds
 in the narrower view and 12.8 seconds in the wider one.
 
-I opened all ten pages in Chromium, Firefox and WebKit. In each browser
-the downloaded drawing and the editor matched at all three sizes. These
-pages use the versions of [Atmospheres](https://github.com/Classiccottrell/linefield/commit/9838a1c84a133d56266efa930844d487f15d7ba3),
+The previous ten downloads matched the editor at all three sizes in
+Chromium, Firefox and WebKit. The current files keep those settings and
+replace the embedded drawing and its styles with the exports from [Atmospheres](https://github.com/Classiccottrell/linefield/commit/69313f17232f9ffa06227e4af60099000b4dda38),
 [Layout](https://github.com/Classiccottrell/linefield/commit/0e1b23d29c0c9df215c46e96ba691363a814b563)
-and [Wake](https://github.com/Classiccottrell/linefield/commit/44d784605ac9fb60287cb20ba7e9c22fcceb17c6)
+and [Wake](https://github.com/Classiccottrell/linefield/commit/a7b9b8bc8b3f762c9d4636b858a9b489e43d607d)
 in the combined review.
 
 To check the examples against the current editor, point the
 [export test](../../../tools/test-type-examples.mjs) at a combined
 checkout containing the new drawings and Layout. It selects each example
 from the menu and compares the new download byte for byte with the
-reviewed copy. All ten matched. Removing the gesture controls and
-colour picker brought the combined size from 399,778 to 296,368 bytes.
-The animation, text and saved views are byte-identical.
+reviewed copy. All ten matched. Leaving the editor, gesture controls
+and print helpers out of the downloads reduced their total size from
+399,778 to 266,795 bytes. The text, settings and per-format views are
+unchanged.
 
 ```sh
 node tools/test-type-examples.mjs "$CANDIDATE"
@@ -145,9 +146,9 @@ LF_UPGRADE_FRAMES="$CAPTURES" node tools/test-upgrade.mjs "$PREVIOUS" "$CANDIDAT
 
 ## Review together
 
-- [Compare all ten drawings in motion](https://github.com/Classiccottrell/linefield/blob/9838a1c84a133d56266efa930844d487f15d7ba3/docs/reviews/2026-12-30-atmospheres/README.md) or [see all 51 cards](https://github.com/Classiccottrell/linefield/blob/9838a1c84a133d56266efa930844d487f15d7ba3/docs/reviews/2026-12-30-atmospheres/collection.webp).
+- [Compare all ten drawings in motion](https://github.com/Classiccottrell/linefield/blob/69313f17232f9ffa06227e4af60099000b4dda38/docs/reviews/2026-12-30-atmospheres/README.md) or [see all 51 cards](https://github.com/Classiccottrell/linefield/blob/69313f17232f9ffa06227e4af60099000b4dda38/docs/reviews/2026-12-30-atmospheres/collection.webp).
 - [Try a layout](https://github.com/Classiccottrell/linefield/blob/0e1b23d29c0c9df215c46e96ba691363a814b563/docs/reviews/2026-12-31-layout/README.md). Try both downloads offline. Find space samples the current frame, so play the drawing before approving a headline.
-- [Follow the same stroke on three fields](https://github.com/Classiccottrell/linefield/blob/44d784605ac9fb60287cb20ba7e9c22fcceb17c6/docs/reviews/2026-12-31-current/README.md). Also open a plain gallery file. The trail belongs only to a page that asks for it.
+- [Follow the same stroke on three fields](https://github.com/Classiccottrell/linefield/blob/a7b9b8bc8b3f762c9d4636b858a9b489e43d607d/docs/reviews/2026-12-31-current/README.md). Also open a plain gallery file. The trail belongs only to a page that asks for it.
 
 Browser emulation covers phone dimensions. Actual device performance,
 the owner's visual review and the release version and date remain open.
