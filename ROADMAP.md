@@ -191,6 +191,29 @@ having.
 
 ---
 
+## Release review · Motion and saved drawings · 2026-12-31
+
+**L5.** [Try ten layouts offline](docs/reviews/2026-12-31-release/type-studies.html).
+Resize the page through both changes of format. [Compare the closest
+passes of three titles](docs/reviews/2026-12-31-release/passes.webp). Run
+`node tools/test-type-studies.mjs --edges` to check the ten downloads,
+the movement at each loop boundary and the space behind each title.
+The ten pages total 266,795 bytes with the shared Export menu kept in
+the editor. Run
+`node tools/test-type-examples.mjs "$CANDIDATE"` to compare each saved
+file with a fresh download from the combined Layout editor.
+
+[Compare the same edit before and after the update](docs/reviews/2026-12-31-release/README.md#opening-saved-work-in-the-new-gallery).
+The combined preview restored 45 previous drawings and opened 255 preset
+links. To repeat this with two checkouts, run
+`node tools/test-upgrade.mjs "$PREVIOUS" "$CANDIDATE"`.
+This check uses a new browser profile and the earlier editor's own saves.
+Run the long interaction and pixel comparisons on demand. An edit to
+review material no longer triggers those two jobs.
+Physical phone review and the release decision belong to the owner.
+
+---
+
 ## Delivery rules
 
 - **One named chunk at a time.** Each chunk ends with a preview, a short
