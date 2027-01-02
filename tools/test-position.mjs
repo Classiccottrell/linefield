@@ -89,6 +89,63 @@ async function checkSpin(page, slug) {
   assert.equal(await pixels(false), 0, slug + ' did not restore the exact frozen frame');
 }
 
+// A press on Front or Done immediately after a fast sweep must reach
+// the button. Holding the last point before lifting hides inertial scroll.
+async function checkTouchRelease() {
+  for (const gallery of [false, true]) {
+    const page = await open(390, 844, true);
+    await page.goto(base + (gallery ? '/' : '/pieces/folded-distance/'));
+    await page.waitForSelector(gallery ? '#screen.can-move' : '#canvas[tabindex]:not([data-pending])');
+    const surface = page.locator(gallery ? '#screen' : '#canvas');
+    const cdp = await page.context().newCDPSession(page);
+    const send = (type, ...touchPoints) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints });
+    await page.evaluate(() => {
+      window.swipes = [];
+      addEventListener('touchmove', e => swipes.push(e.defaultPrevented), { passive: true });
+    });
+    const consumed = () => page.evaluate(() => swipes.splice(0));
+    async function sweep(scroll = false) {
+      const box = await surface.boundingBox();
+      const x = box.x + 105, y = box.y + 170;
+      await send('touchStart', { x, y });
+      for (let n = 1; n <= 4; n++) {
+        await send('touchMove', { x: x + (scroll ? 0 : n * 32), y: y + (scroll ? -32 : 6) * n });
+      }
+      await send('touchEnd');
+    }
+    for (const move of [false, true]) {
+      if (gallery) await page.tap(move ? '#move-feature' : '#spin-feature');
+      else if (move) await page.tap('.lf-move');
+      const reset = page.locator(gallery ? '#center-feature' : move ? '.lf-center' : '.lf-front');
+      await sweep();
+      await reset.tap({ timeout: 3000 });
+      assert.ok((await consumed()).includes(true), 'Native fling after a drag');
+      assert.ok(gallery ? await reset.isHidden() : await reset.isDisabled(), 'First tap missed reset');
+      assert.equal(await page.evaluate(() => scrollY), 0);
+    }
+    if (gallery) {
+      const { x, y } = await surface.boundingBox();
+      const left = { x: x + 95, y: y + 115, id: 1 };
+      const right = { x: x + 245, y: y + 115, id: 2 };
+      await send('touchStart', left, right);
+      await send('touchMove', { ...left, x: x + 35 }, { ...right, x: x + 310 });
+      await send('touchCancel');
+      assert.ok((await consumed()).includes(false), 'Claimed a two-finger gesture');
+      assert.ok(await page.isHidden('#center-feature'), 'Cancel kept the position');
+
+      await sweep();
+      await page.tap('#move-feature'); // Done
+      assert.equal(await page.getAttribute('#move-feature', 'aria-pressed'), 'false');
+      await consumed();
+      await sweep(true);
+      await page.waitForFunction(() => scrollY > 0, null, { timeout: 3000 });
+      assert.ok(!(await consumed()).includes(true), 'Blocked normal scrolling');
+    }
+    await page.close();
+  }
+  console.log('  touch reset and Done on first tap, cancellation and gallery scrolling');
+}
+
 async function checkDrawings() {
   const page = await open(960, 600);
   const pieces = loadManifest();
@@ -500,7 +557,6 @@ async function checkTouchAndExport() {
   const frontPoint = await firstPoint();
   await touch('touchStart', { x: 100, y: 290 });
   await touch('touchMove', { x: 181, y: 326 });
-  await page.waitForTimeout(120);
   await touch('touchEnd');
   await painted(page);
   assert.equal((await pose(page)).rotY, 71);
@@ -515,9 +571,6 @@ async function checkTouchAndExport() {
     await touch('touchMove', { x: 150 + i * 9, y: 300 - i * 16 });
     await painted(page);
   }
-  // Release a held drawing. A synthetic one-frame fling makes Chromium
-  // consume the next tap to stop its own inertial scroll.
-  await page.waitForTimeout(120);
   await touch('touchEnd');
   await painted(page);
   assert.deepEqual(await position(page), [10, -10]);
@@ -541,6 +594,7 @@ async function checkTouchAndExport() {
 }
 
 try {
+  await checkTouchRelease();
   await checkDrawings();
   await checkControls();
   await checkTurns();

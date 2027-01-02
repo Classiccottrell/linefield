@@ -27,6 +27,60 @@
     "anchor": "the seam where the circle meets the horizon"
   },
   {
+    "slug": "thunderhead",
+    "title": "Thunderhead",
+    "blurb": "A tower of cloud gathers over thin curtains of rain. Light wells up inside the cloud and fades into the anvil.",
+    "tags": ["weather", "cloud", "storm", "sky", "rain", "light", "grain"],
+    "hue": 207, "hueB": 267, "saturation": 0,
+    "safeZone": "lower left, above the cloud in portrait",
+    "anchor": "the light inside the rising tower"
+  },
+  {
+    "slug": "fog-bank",
+    "title": "Fog Bank",
+    "blurb": "Mist spills through a saddle in the rock. A crosswind pulls the falling streams apart.",
+    "tags": ["weather", "fog", "grain", "landscape", "mist", "mountains"],
+    "hue": 166, "hueB": 217, "saturation": 0,
+    "safeZone": "upper left",
+    "anchor": "the lit saddle where the mist spills over"
+  },
+  {
+    "slug": "grain-mask",
+    "title": "Bias Cut",
+    "blurb": "Three tapered cuts open through a sheet of grain. Light slides along the crease as the paper bows.",
+    "tags": ["grain", "mask", "paper", "fold", "geometric", "abstract"],
+    "hue": 41, "hueB": 7, "saturation": 0,
+    "safeZone": "upper left",
+    "anchor": "the hinge at the ends of the cuts"
+  },
+  {
+    "slug": "vent-plume",
+    "title": "Vent Plume",
+    "blurb": "A bright vent sends mineral traces up from the seabed. A crosscurrent rolls them into a loose spiral.",
+    "tags": ["deep sea", "ocean", "hydrothermal", "current", "lines", "smoke"],
+    "hue": 184, "hueB": 229, "saturation": 0,
+    "safeZone": "upper left",
+    "anchor": "the bright opening at the foot of the plume"
+  },
+  {
+    "slug": "marine-snow",
+    "title": "Marine Snow",
+    "blurb": "A shaft of light moves beneath the rippling surface. Sinking flecks flare briefly as they cross it.",
+    "tags": ["deep sea", "ocean", "water", "underwater", "particles", "light", "snow"],
+    "hue": 194, "hueB": 234, "saturation": 0,
+    "safeZone": "lower right",
+    "anchor": "the break in the surface above the shaft of light"
+  },
+  {
+    "slug": "siphonophore",
+    "title": "Siphonophore",
+    "blurb": "A pulse travels down a chain of transparent bells. Fine threads unfurl below the last bend.",
+    "tags": ["deep sea", "ocean", "life", "colony", "organic", "3d"],
+    "hue": 179, "hueB": 258, "saturation": 0,
+    "safeZone": "upper left",
+    "anchor": "the row of bells on the first bend"
+  },
+  {
     "slug": "lantern-bell",
     "title": "Lantern Bell",
     "blurb": "A jellyfish contracts its glassy bell. A wave travels down four folded arms and a fringe of fine tentacles.",
@@ -128,11 +182,11 @@
   {
     "slug": "wireframe-lattice",
     "title": "Wireframe Lattice",
-    "blurb": "A floating grid flexes. Light gathers along the fold that turns edge-on.",
+    "blurb": "Opposite corners pull a floating grid into a saddle. Light runs along a single crease.",
     "tags": ["geometric", "3d"],
     "hue": 190, "hueB": 205, "saturation": 0,
     "safeZone": "left quarter and top band",
-    "anchor": "fold crest, upper right, travelling across the sheet"
+    "anchor": "the bright crease crossing the middle of the sheet"
   },
   {
     "slug": "longwave",
@@ -236,11 +290,11 @@
   {
     "slug": "globe",
     "title": "Globe",
-    "blurb": "Parallel lines wrap a tilted globe, closing into a silver edge as the sphere turns.",
+    "blurb": "A belt of close parallels turns across a tilted sphere and meets a silver rim.",
     "tags": ["3d", "geometric"],
     "hue": 105, "hueB": 130, "saturation": 0,
-    "safeZone": "left third",
-    "anchor": "limb arc, upper right"
+    "safeZone": "left quarter, above the sphere in portrait",
+    "anchor": "belt turning into the right rim"
   },
   {
     "slug": "dune",
@@ -347,7 +401,7 @@
     "blurb": "Fires catch from summit to summit. Each flame briefly reveals the ridges of its mountain.",
     "tags": ["grain", "depth", "kinetic", "landscape", "mountains"],
     "hue": 38, "hueB": 8, "saturation": 0,
-    "safeZone": "the sky above the range, top quarter; the bottom fifth",
+    "safeZone": "the sky in the top quarter and the bottom fifth",
     "anchor": "the newest fire, just right of centre, stepping right along the chain"
   },
   {
@@ -365,7 +419,7 @@
     "blurb": "A pale road winds across moonlit moorland. The track disappears behind each rise and returns in the distance.",
     "tags": ["grain", "depth", "kinetic", "landscape"],
     "hue": 196, "hueB": 250, "saturation": 0,
-    "safeZone": "the sky above the horizon, the top 40%",
+    "safeZone": "the sky in the top quarter",
     "anchor": "the near road at the foot of the frame, lower centre"
   },
   {

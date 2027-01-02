@@ -8,23 +8,7 @@ export function frameOffset(values, width, height) {
   };
 }
 
-// The two renderers with precomputed pixel buffers can show the current
-// frame under the pointer while they prepare the newly exposed area.
-export function isReframing(canvas) {
-  return canvas.hasAttribute('data-lf-moving');
-}
-
-export function presentFrame(ctx, image, values, origin) {
-  const target = frameOffset(values, image.width, image.height);
-  const dx = Math.round(target.dx - origin.dx), dy = Math.round(target.dy - origin.dy);
-  if (dx || dy) {
-    ctx.fillStyle = values.invert ? '#f2f2f4' : '#0a0a0d';
-    ctx.fillRect(0, 0, image.width, image.height);
-  }
-  ctx.putImageData(image, dx, dy);
-  return { dx, dy };
-}
-
+// @linefield editor-only
 // The same drag drives the featured picture and the editor. Take the
 // angle from the start of the gesture so it never depends on event rate.
 function wrapDegrees(deg, low) {
@@ -50,7 +34,10 @@ export function bindDrag(surface, { mode, values, apply, settle, bounds }) {
     if (move) pose = { offsetX, offsetY };
     else if (spin) pose = Number.isFinite(rotX) ? { rotX, rotY } : { rotY };
     else pose = Number.isFinite(rotZ) ? { rotZ } : { angle };
-    start = { id: e.pointerId, x: e.clientX, y: e.clientY, width, height, move, spin, pose };
+    start = {
+      id: e.pointerId, touch: e.pointerType === 'touch', x: e.clientX, y: e.clientY,
+      width, height, move, spin, pose,
+    };
   });
   function move(e) {
     if (!start || e.pointerId !== start.id) return;
@@ -90,6 +77,12 @@ export function bindDrag(surface, { mode, values, apply, settle, bounds }) {
     if (cancel) apply(origin.pose);
     settle(cancel);
   }
+  // A quick release can start a native fling even on a fixed canvas.
+  // It swallows the next tap on Front or Done. Only claim a single
+  // touch when this surface has actually taken the drag.
+  surface.addEventListener('touchmove', e => {
+    if (start?.touch && e.touches.length === 1 && e.cancelable) e.preventDefault();
+  }, { passive: false });
   surface.addEventListener('pointermove', move);
   surface.addEventListener('pointerup', e => {
     if (e.pointerId !== start?.id) return;
@@ -168,7 +161,7 @@ export function mountFraming({ canvas, values, defaults, setValue, persist }) {
     const { offsetX: x, offsetY: y, rotX, rotY, angle } = values;
     center.disabled = !x && !y;
     front.disabled = angles.every(key => home[key] === values[key]);
-    const moving = isReframing(canvas);
+    const moving = canvas.hasAttribute('data-lf-moving');
     const turning = canvas.getAttribute('data-lf-turning');
     guides.hidden = !moving;
     coords.hidden = !(moving || turning);

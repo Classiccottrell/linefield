@@ -1,8 +1,17 @@
 # linefield
 
 A collection of generative line drawings for the web. Browse
-[45 compositions](https://classiccottrell.github.io/linefield/), tune the
+[51 compositions](https://classiccottrell.github.io/linefield/), tune the
 movement and export one self-contained HTML file to host on your site.
+
+[Weather](https://classiccottrell.github.io/linefield/?collection=weather)
+opens on a cloud lit from inside. Spin around its anvil, follow mist
+over a pass, or watch fine particles settle through a shaft of light in
+[Deep Sea](https://classiccottrell.github.io/linefield/?collection=deep-sea).
+[Bias Cut](https://classiccottrell.github.io/linefield/pieces/grain-mask/)
+opens three tapered cuts through folded paper. [Download the ten-drawing
+review](docs/reviews/2026-12-30-atmospheres/atmospheres.html) for a
+side-by-side comparison of each revision with its previous version.
 
 [Scenery](https://classiccottrell.github.io/linefield/?collection=scenery)
 turns shifting contours, ribbons of light and broken reflections into
@@ -48,11 +57,13 @@ to bring them back. On a phone, open the sheet from its handle and use the
 
 - **Baked HTML** gives you the animation with your settings in one file.
 - **PNG 2x** and **PNG 4x** capture the current frame on its background.
-  The nine Scenery, Deep Sea, Architecture and Botanicals pieces redraw the geometry
-  at the requested resolution. Earlier pieces upscale the canvas.
+  The 14 drawings in Scenery, Weather, Deep Sea, Architecture and Botanicals
+  plus Bias Cut redraw at print resolution. Earlier pieces upscale the canvas.
 - **SVG** gives you editable geometry. Use PNG to preserve colour, glow and grain.
-- **Source** is the original piece HTML. Keep the relative path to `shared/`
-  when editing it.
+  Thunderhead, Fog Bank and Bias Cut export up to 24,000 editable circles.
+- **Source** gives you the editable page. Keep the matching `shared/` folder
+  from the same version and preserve the relative path. For a single
+  file that runs offline, choose **Baked HTML**.
 - **Copy AI Prompt** copies a text description with your current settings.
 
 ## Using a piece in your own site
@@ -62,10 +73,10 @@ Three routes, in the order most people want them.
 ### 1. Bake it (recommended)
 
 Open a piece, tune it with the control panel, then click **Baked HTML**. You
-get a single self-contained `.html` file with your settings hardcoded, the
-control panel removed, and every shared module inlined. No dependencies, no
-build step, nothing else to copy. Paste its contents into a page, or serve
-the file as-is.
+get a single self-contained `.html` file with your settings and all the code
+needed to draw the animation. The controls and export tools stay in the
+editor. Open the file offline, paste its contents into a page or serve it
+as-is.
 
 This is the primary path and the one the project is designed around.
 
@@ -130,9 +141,9 @@ already declared there.
 </script>
 ```
 
-The source includes export buttons in a static `.lf-export-row`. Remove
-that row for a manual integration. Baked HTML removes it automatically.
-A hand-written object replaces the full configuration, including the
+Only the editor creates the export menu. Providing baked values also
+hides the menu if you embed the source directly. A hand-written object
+replaces the full configuration, including the
 piece-specific controls. Copy the settings from the chosen piece's
 export to get the right keys.
 
@@ -182,6 +193,12 @@ See [Gallery build tooling](#gallery-build-tooling) for details.
 - `folded-distance` — Layers of fine contours lift out of a dark valley. As one crest rises, the lines behind it disappear.
 - `veil-current` — A luminous fold hangs in the dark. A change in the wind sends a ripple through its filaments.
 - `salt-meridian` — A circle emerges from a horizon of broken strokes. The current pulls its lower half into a long reflection.
+- `thunderhead` — A tower of cloud gathers over thin curtains of rain. Light wells up inside the cloud and fades into the anvil.
+- `fog-bank` — Mist spills through a saddle in the rock. A crosswind pulls the falling streams apart.
+- `grain-mask` — Three tapered cuts open through a sheet of grain. Light slides along the crease as the paper bows.
+- `vent-plume` — A bright vent sends mineral traces up from the seabed. A crosscurrent rolls them into a loose spiral.
+- `marine-snow` — A shaft of light moves beneath the rippling surface. Sinking flecks flare briefly as they cross it.
+- `siphonophore` — A pulse travels down a chain of transparent bells. Fine threads unfurl below the last bend.
 - `lantern-bell` — A jellyfish contracts its glassy bell. A wave travels down four folded arms and a fringe of fine tentacles.
 - `manta-crossing` — A manta banks in open water. Each wingbeat travels from the spotted shoulders to the tips.
 - `tidal-arcade` — Moonlight passes through a stone arcade and breaks into short strokes on the rising tide.
@@ -194,7 +211,7 @@ See [Gallery build tooling](#gallery-build-tooling) for details.
 - `moire` — Two fine gratings rock inside a disc, sending broad moiré bands across its face.
 - `orbitals` — Arcs circle at different speeds. Their crossings gather into a bright crescent that travels around the ring.
 - `grain-field` — A cloud of fine grain drifts through a dark field, leaving a quiet stretch of sky on the left.
-- `wireframe-lattice` — A floating grid flexes. Light gathers along the fold that turns edge-on.
+- `wireframe-lattice` — Opposite corners pull a floating grid into a saddle. Light runs along a single crease.
 - `longwave` — A band of hairlines rides a long wave, pinching together at each node.
 - `relay` — A pulse climbs from a single root through the branches of a growing canopy.
 - `infall` — Fine streams spiral inward and meet in a bright core.
@@ -206,7 +223,7 @@ See [Gallery build tooling](#gallery-build-tooling) for details.
 - `cipher-bloom` — Fragments of changing letters cluster in a slanted band. A bright knot moves through them.
 - `driftwork` — Two woven currents cross. Follow a loop as it twists from shadow into the bright centre.
 - `pleat` — Two folded bands of ivory marks move on either side of a narrow gap.
-- `globe` — Parallel lines wrap a tilted globe, closing into a silver edge as the sphere turns.
+- `globe` — A belt of close parallels turns across a tilted sphere and meets a silver rim.
 - `dune` — Low light grazes the ripples of a wind-cut dune drawn in fine grain.
 - `swell` — A wave rises across a field of halftone dots. The dots grow brighter and larger along the crest.
 - `contrail` — A bright trail arcs across the frame, its strands loosening and breaking apart in the wake.
@@ -237,9 +254,9 @@ right or down. Position is independent of Scale, Angle and presets. The
 editor saves it per piece. PNG, SVG and baked HTML keep your framing.
 The grid and its downloads always use the original position.
 
-On 23 drawings, a sideways drag turns the model and a vertical drag
+On 29 drawings, a sideways drag turns the model and a vertical drag
 tilts it. Wireframe Lattice, Funnel and Globe use the existing **Pitch**
-and **Yaw** sliders. The other 20 put **Spin** and **Tilt** under
+and **Yaw** sliders. The other 26 put **Spin** and **Tilt** under
 **Visual**. Signal Sphere lets you turn the planet around its fixed pole.
 Hold **Shift** while dragging these drawings to adjust **Angle**.
 
@@ -324,6 +341,7 @@ npm run audit-controls   # empirically check every shared+piece control moves pi
 
 node tools/preset-sheet.mjs <slug>   # NOT run in CI — render a piece's presets for review
 npm run collection-metrics           # NOT run in CI — hue/sat/ink per piece, as ROADMAP's table
+npm run test-atmospheres             # ten full loops at 390 × 800, with a check for disappearing highlights
 ```
 
 `npm run build` produces `thumbs/<slug>.png` (a screenshot of each piece's
@@ -410,17 +428,17 @@ canvas pixels. Try lowering Density first if playback feels slow.
 
 ## Browser support
 
-The [Moving scenery review](docs/reviews/2026-12-28-moving-scenery/README.md)
+The [Atmospheres review](docs/reviews/2026-12-30-atmospheres/README.md)
 used headless Playwright engines on Linux with a local HTTP server.
 Each check sampled two frames of each piece, checked for visible marks and
-motion, and exercised the gallery and mobile editor. These are engine
-results. Physical phones and sustained performance need separate tests.
+motion, and exercised the gallery and mobile editor. The review
+includes offline timing samples. The phone viewports were emulated.
 
 | Engine | Version | Animated pieces | Gallery |
 | --- | --- | --- | --- |
-| Chromium | 151.0.7922.34 | 45/45 | 45 cards, 12 filters |
-| Firefox | 153.0 | 45/45 | 45 cards, 12 filters |
-| WebKit | 26.5 | 45/45 | 45 cards, 12 filters |
+| Chromium | 151.0.7922.34 | 51/51 | 51 cards, 13 filters |
+| Firefox | 153.0 | 51/51 | 51 cards, 13 filters |
+| WebKit | 26.5 | 51/51 | 51 cards, 13 filters |
 
 For local checks, `node tools/browser-matrix.mjs` samples the gallery and
 all pieces in installed engines. `npm run test-gallery` exercises the

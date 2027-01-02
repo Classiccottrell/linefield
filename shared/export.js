@@ -1,3 +1,4 @@
+// @linefield editor-only
 // shared/export.js
 
 function download(filename, blobOrUrl, mime) {
@@ -90,13 +91,17 @@ export async function exportSource({ filename = 'linefield-source.html' } = {}) 
 const SHARED_IMPORT_RE =
   /^\s*import\s*\{[^}]*\}\s*from\s*['"](\.\.\/\.\.\/shared\/[^'"]+\.js)['"];?\s*$/gm;
 
-// A shared module importing ANOTHER shared module (e.g. controls.js reading
-// hexToHue from color.js) addresses it as './color.js' — same directory,
+// A shared module importing another shared module (e.g. stipple.js reading
+// paletteHsl from color.js) addresses it as './color.js' — same directory,
 // different relative base than the piece's '../../shared/color.js'. Matched
 // separately and normalised back to the piece-style path below so the same
 // `seen` dedupe applies to both forms of the same file.
 const INNER_SHARED_IMPORT_RE =
   /^\s*import\s*\{[^}]*\}\s*from\s*['"]\.\/([^'"]+\.js)['"];?\s*$/gm;
+
+function runtimePart(src) {
+  return src.split(/^[ \t]*\/\/ @linefield editor-only\r?$/m, 1)[0];
+}
 
 function stripExports(src) {
   // `export function foo` / `export const foo` -> drop the `export ` keyword.
@@ -107,26 +112,11 @@ function stripInnerImports(src) {
   return src.replace(INNER_SHARED_IMPORT_RE, '');
 }
 
-// Topological sort (post-order DFS) over the shared-module import graph, not
-// just the piece's own top-level imports, and NOT discovery (BFS) order.
-// Scanning only the piece script is exactly the hand-maintained-list failure
-// this function's own comment already warns about, one level removed: a
-// shared module's OWN imports were invisible to it, so a new cross-shared-
-// module import survived verbatim into a classic (non-module) inline script.
-//
-// BFS discovery order is not enough once a shared module reads another
-// shared module's binding at TOP LEVEL (module-evaluation time), not just
-// inside a function body called later. controls.js is always a piece's
-// first import, so BFS always placed it first in the concatenated output —
-// fine for `hexToHue` (from color.js), which is only called inside
-// `setValue`, deferred to call time. A shared module that reads an imported
-// binding at top level instead must have that dependency emitted first.
-//
-// A post-order DFS guarantees every module's dependencies appear before it
-// in the emitted output, independent of whether the consumer reads the
-// dependency's binding at top level or lazily inside a function — the
-// general fix, not a per-call-site workaround. See
-// skills/building-generative-backgrounds/SKILL.md, "Inlining and bundling".
+// Visit each module's runtime imports before writing its body. A drawing
+// can import just stipple.js and still need color.js. Once concatenated
+// into a classic script, even the first top-level read of a dependency
+// must follow that dependency's initialization. Marking the rest of a
+// file as editor-only also excludes its private imports from this walk.
 async function inlineSharedModules(pieceScriptSrc) {
   const strippedPieceSrc = pieceScriptSrc.replace(SHARED_IMPORT_RE, '');
   const initial = [...pieceScriptSrc.matchAll(SHARED_IMPORT_RE)].map((m) => m[1]);
@@ -147,7 +137,14 @@ async function inlineSharedModules(pieceScriptSrc) {
     visiting.add(path);
     const res = await fetch(path);
     if (!res.ok) throw new Error(`bakeHtml: could not fetch ${path} (${res.status})`);
-    const src = await res.text();
+    // Only the code before the editor boundary belongs in a drawing.
+    // A module starting at the boundary has no runtime dependencies.
+    const src = runtimePart(await res.text());
+    if (!src.trim()) {
+      visiting.delete(path);
+      done.add(path);
+      return;
+    }
     srcByPath.set(path, src);
     // Normalise './foo.js' found INSIDE a shared module to the same
     // '../../shared/foo.js' form the piece-level regex produces, so a module
@@ -182,7 +179,7 @@ export async function bakeHtml({ sourceHtml, values }) {
   canvas?.removeAttribute('data-lf-turning');
 
   const pieceScript = doc.querySelector('script[type="module"]');
-  const pieceScriptSrc = pieceScript ? pieceScript.textContent : '';
+  const pieceScriptSrc = runtimePart(pieceScript?.textContent || '');
   if (pieceScript) pieceScript.remove();
 
   const inlinedSrc = await inlineSharedModules(pieceScriptSrc);
@@ -214,4 +211,30 @@ export function describeForAI({ pieceName, values }) {
     }, fallback);
   } else fallback();
   return text;
+}
+
+// Resolve the frame on click. Simulations keep their current canvas, while
+// vector drawings can replay the same instant on a larger print surface.
+export function bindExports({ canvas, values, pieceName, svg, render, refresh }) {
+  const button = id => document.getElementById('btn-' + id);
+  button('baked').onclick = () => {
+    bakeHtml({ sourceHtml: document.documentElement.outerHTML, values })
+      .catch(err => console.error('bakeHtml failed', err));
+  };
+  button('source').onclick = () => exportSource().catch(err => console.error('exportSource failed', err));
+  button('prompt').onclick = () => describeForAI({ pieceName, values });
+  button('svg').onclick = svg;
+  for (const multiplier of [2, 4]) {
+    button('png-' + multiplier + 'x').onclick = () => {
+      if (!render) {
+        refresh?.();
+        return exportPng(canvas, { multiplier });
+      }
+      const print = document.createElement('canvas');
+      print.width = canvas.width * multiplier;
+      print.height = canvas.height * multiplier;
+      render(print, multiplier);
+      exportPng(print);
+    };
+  }
 }

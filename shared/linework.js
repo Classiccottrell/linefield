@@ -5,7 +5,6 @@ import { createLoop } from './anim.js';
 import { frameOffset } from './framing.js';
 import { turnView } from './turn.js';
 import { hslToRgb, paletteHsl } from './color.js';
-import { bakeHtml, describeForAI, exportPng, exportSource, exportSvg } from './export.js';
 
 export function createLinework({ pieceId, defaults, presets, extraControls, draw, period, span = 1100 }) {
   const canvas = document.querySelector('#canvas');
@@ -120,25 +119,19 @@ export function createLinework({ pieceId, defaults, presets, extraControls, draw
   addEventListener('resize', resize);
   resize();
   loop.start();
+  if (!baked) bindLinework({ canvas, render, pieceId, values: v });
+}
 
-  if (baked) return;
-  for (const factor of [2, 4]) {
-    document.getElementById('btn-png-' + factor + 'x').onclick = () => {
-      const print = document.createElement('canvas');
-      print.width = canvas.width * factor;
-      print.height = canvas.height * factor;
-      render(print, factor);
-      exportPng(print);
-    };
-  }
-  document.getElementById('btn-svg').onclick = () => {
-    const vectors = { paths: [], circles: [], strokes: [], width: canvas.width, height: canvas.height };
-    render(canvas, 1, vectors);
-    exportSvg(vectors.paths, vectors);
-  };
-  document.getElementById('btn-baked').onclick = () => {
-    bakeHtml({ sourceHtml: document.documentElement.outerHTML, values: v }).catch(console.error);
-  };
-  document.getElementById('btn-source').onclick = () => exportSource().catch(console.error);
-  document.getElementById('btn-prompt').onclick = () => describeForAI({ pieceName: pieceId, values: v });
+// @linefield editor-only
+import { bindExports, exportSvg } from './export.js';
+
+function bindLinework({ canvas, render, pieceId, values }) {
+  bindExports({
+    canvas, values, render, pieceName: pieceId,
+    svg() {
+      const vectors = { paths: [], circles: [], strokes: [], width: canvas.width, height: canvas.height };
+      render(canvas, 1, vectors);
+      exportSvg(vectors.paths, vectors);
+    },
+  });
 }

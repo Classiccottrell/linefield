@@ -10,31 +10,19 @@
 <style>
   html, body { margin: 0; height: 100%; background: #0a0a0d; overflow: hidden; }
   canvas { display: block; width: 100vw; height: 100vh; }
-  .lf-export-row { position: fixed; top: 12px; right: 12px; display: flex; gap: 6px; z-index: 9999; }
-  .lf-export-row button { background: #222; color: #eee; border: 1px solid #444; border-radius: 4px;
-    padding: 4px 8px; font: 11px -apple-system, sans-serif; cursor: pointer; }
 </style>
 </head>
 <body>
 <canvas id="canvas"></canvas>
-
-<div class="lf-export-row" data-lf-panel>
-  <button id="btn-baked">Baked HTML</button>
-  <button id="btn-source">Source</button>
-  <button id="btn-png-2x">PNG 2x</button>
-  <button id="btn-png-4x">PNG 4x</button>
-  <button id="btn-svg">SVG</button>
-  <button id="btn-prompt">Copy AI Prompt</button>
-</div>
 
 <script type="module">
   import { createControlPanel } from '../../shared/controls.js';
   import { frameOffset } from '../../shared/framing.js';
   import { createLoop } from '../../shared/anim.js';
   import { hslToRgb, paletteHsl } from '../../shared/color.js';
-    import { createCamera, rotatePoint } from '../../shared/project.js';
-  import { exportPng, exportSvg, bakeHtml, exportSource, describeForAI } from '../../shared/export.js';
-  import { createOrbit } from '../../shared/pointer.js';
+  import { rotatePoint } from '../../shared/project.js';
+  import { createOrbit } from '../../shared/orbit.js';
+  import { bindExports, exportSvg } from '../../shared/export.js';
 
   // wireframe-lattice — one finite lattice sheet with crisp edges, floating
   // tilted in space and flexing slowly, brightest along its fold's crest.
@@ -63,15 +51,16 @@
   const BASE_LINES = 56;     // lines each way, edges included
   const SEG = 72;            // segments per line
   const FLEX_PERIOD = 12;    // seconds per flex-wave cycle at speed 1
-  const FLOAT_PERIOD = 17;   // seconds per rocking cycle at speed 1
-  const BUCKETS = 6;
-  let paths = [];
+  const FLOAT_PERIOD = 24;   // seconds per rocking cycle at speed 1
+  const BUCKETS = 10;
+  const weights = new Float64Array(SEG + 1);
+  let clock = 0;
 
   const PRESETS = {
-    whisper: { opacity: 1, stroke: 0.75, density: 0.5, motion: 0.9, glow: 0 },
-    ink:     { opacity: 1, stroke: 1.5, density: 0.7, glow: 0, rotX: 30 },
+    whisper: { opacity: 1, stroke: 0.75, density: 0.5, tension: 0.3, motion: 0.9, glow: 0 },
+    ink:     { opacity: 1, stroke: 1.5, density: 0.7, glow: 0, rotX: 22, tension: 1, rotY: 12 },
     neon:    { opacity: 0.9, stroke: 0.9, density: 1.05, saturation: 0.9, glow: 1.1 },
-    drift:   { opacity: 0.85, stroke: 0.8, density: 0.8, speed: 0.4, motion: 1.8, phase: 0.7 },
+    drift:   { opacity: 0.85, stroke: 0.8, density: 0.8, speed: 0.4, motion: 1.8, phase: 0.7, tension: 0.5, rotY: -58 },
     dense:   { opacity: 0.9, stroke: 0.85, density: 1.6, glow: 0.4, motion: 1.3 },
   };
 
@@ -81,7 +70,8 @@
     presets: PRESETS,
     onChange: () => {},
     extraControls: [
-      { name: 'rotX', label: 'Pitch', type: 'range', min: -90, max: 90, step: 1, default: 36, category: 'interaction' },
+      { name: 'tension', label: 'Tension', type: 'range', min: 0, max: 1, step: 0.01, default: 0.82, category: 'form' },
+      { name: 'rotX', label: 'Pitch', type: 'range', min: -90, max: 90, step: 1, default: 42, category: 'interaction' },
       { name: 'rotY', label: 'Yaw', type: 'range', min: -180, max: 180, step: 1, default: -28, category: 'interaction' },
     ],
     // Monochrome by default (house look §1). The hue pair is what the neon
@@ -115,8 +105,6 @@
     },
   });
 
-  const camera = createCamera({ fov: 1200 });
-
   function strokeRuns(runs, alpha, lineWidth, rgb) {
     if (!runs.length || alpha <= 0) return;
     ctx.beginPath();
@@ -129,7 +117,7 @@
     ctx.stroke();
   }
 
-  function drawFrame(dt, elapsed, values) {
+  function drawFrame(dt, elapsed, values, paths) {
     const W = canvas.width;
     const H = canvas.height;
     ctx.globalCompositeOperation = 'source-over';
@@ -143,10 +131,9 @@
     // would overlap there and add up to beads under 'lighter'.
     ctx.lineCap = 'butt';
 
-    paths = [];
     const S = Math.min(W, H);
     const size = 0.5 + 0.5 * values.scale;
-    const half = S * 0.25 * size;
+    const half = S * 0.262 * size;
     // fov tracks the frame so the perspective reads the same at any size.
     // The sheet's half-diagonal plus its flex stays under 0.8 * fov even at
     // Scale 2, so no pitch ever reaches shared/project.js's near plane.
@@ -154,36 +141,35 @@
     const lines = Math.max(10, Math.round(BASE_LINES * values.density));
     const light = values.invert ? 0.14 : 0.88 - 0.26 * values.saturation;
     const lineWidth = 0.5 + values.stroke * 0.4;
-    const peak = values.opacity * (values.invert ? 0.60 : 0.54);
-    const edgeAlpha = values.opacity * (values.invert ? 0.7 : 0.45);
+    const peak = values.opacity * (values.invert ? 0.88 : 0.96);
+    const edgeAlpha = values.opacity * (values.invert ? 0.82 : 0.75);
 
     // Speed is the tempo of everything (Speed 0 is a still frame): the flex
     // wave travels across the sheet once per FLEX_PERIOD, and the sheet
     // floats, rocking slowly once per FLOAT_PERIOD. Motion is the depth of
     // the flex, so Motion 0 leaves a flat sheet that still floats. Phase
     // moves where the fold sits.
-    const t = elapsed * values.speed;
-    const wave = (t / FLEX_PERIOD) * Math.PI * 2 + values.phase * Math.PI + 3.2;
+    clock += dt * values.speed;
+    const t = clock;
+    const wave = (t / FLEX_PERIOD) * Math.PI * 2 + values.phase * Math.PI + 2.2;
     const fl = (t / FLOAT_PERIOD) * Math.PI * 2;
     const amp = half * 0.54 * values.motion;
     const bob = S * 0.018 * Math.sin(fl);
 
     const view = {
-      tilt: (values.rotX * Math.PI) / 180 + 0.06 * Math.sin(fl * 0.7),
+      tilt: (values.rotX * Math.PI) / 180 + 0.068 * Math.sin(fl + 0.3),
       yaw: (values.rotY * Math.PI) / 180 + 0.14 * Math.sin(fl),
       roll: (values.angle * Math.PI) / 180,
     };
     const placement = frameOffset(values, W, H);
-    camera.set({ ...view, fov, cx: placement.dx + W / 2 + 0.11 * S, cy: placement.dy + H / 2 });
+    const cx = placement.dx + W / 2 + 0.08 * S, cy = placement.dy + H / 2;
 
-    // Height of the sheet at normalised (u, v) in [-1, 1]: one broad fold
-    // travelling diagonally, plus a slower cross-bend, so the sheet flexes
-    // like a held card rather than rippling like water.
-    const heightAt = (u, v) => {
-      const fold = Math.sin(0.9 * u + 2.2 * v + wave);
-      const cross = Math.cos(1.5 * u - 0.5 * v - wave * 0.6);
-      return amp * (0.69 * fold + 0.19 * cross + 0.34 * Math.tanh(3.2 * (u + 0.31 * v - 0.20 * Math.sin(wave))));
-    };
+    // Opposite corners pull against one another. A single travelling
+    // crease turns through that saddle. Its analytical tangents let the
+    // grazing light follow this exact deformation at every tension.
+    const crease = 0.29 * Math.sin(wave), k = 1.8 + values.tension * 4.8;
+    const twist = 0.37 + 0.14 * Math.cos(fl);
+    const bend = 0.28 + 0.17 * values.tension;
 
     let bestW = -1;
     let anchor = null;
@@ -194,31 +180,38 @@
         const f = i / (lines - 1);
         const a = -1 + 2 * f;
         const edge = i === 0 || i === lines - 1;
-        const model = [];
-        const weights = [];
+        const pts = [];
         for (let j = 0; j <= SEG; j++) {
           const b = -1 + (2 * j) / SEG;
           const u = dir === 0 ? b : a;
           const v = dir === 0 ? a : b;
-          const h = heightAt(u, v);
+          const phase = 1.7 * u + 2.7 * v + wave;
+          const ridge = Math.tanh(k * (v - 0.27 * u - crease));
+          const h = amp * (0.43 * Math.sin(phase) + twist * u * v + bend * ridge);
           const x = u * half, y = h - bob, z = v * half;
-          model.push([x, y, z]);
           // Where the fold turns the sheet edge-on to the eye, its lines
           // close up in projection; they brighten there too, so the fold
           // reads as a sheen. Measured against the true eye at z = -fov.
-          const dx = (heightAt(u + 0.02, v) - heightAt(u - 0.02, v)) / (0.04 * half);
-          const dz = (heightAt(u, v + 0.02) - heightAt(u, v - 0.02)) / (0.04 * half);
+          const slope = -bend * k * (1 - ridge * ridge);
+          const arc = 0.43 * Math.cos(phase);
+          const dx = amp / half * (1.7 * arc + twist * v + 0.27 * slope);
+          const dz = amp / half * (2.7 * arc + twist * u - slope);
           const n = rotatePoint(-dx, 1, -dz, view);
           const q = rotatePoint(x, y, z, view);
           const vz = q.z + fov;
+          // Use the point already rotated for the lighting. Follow the same
+          // near plane as shared/project.js when clipping the ends.
+          const scale = vz > fov * 0.2 ? fov / vz : 0;
+          const p = { x: cx + q.x * scale, y: cy + q.y * scale, scale };
+          pts.push(p);
           const facing = (n.x * q.x + n.y * q.y + n.z * vz)
             / (Math.hypot(n.x, n.y, n.z) * Math.hypot(q.x, q.y, vz));
           const graze = 1 - Math.abs(facing);
-          weights.push(0.21 + 0.79 * graze ** 3);
-        }
-        const pts = camera.projectPath(model);
-        for (let j = 0; j <= SEG; j++) {
-          if (weights[j] > bestW && pts[j].scale > 0) { bestW = weights[j]; anchor = pts[j]; }
+          const rib = i % 7 === 0 ? 0.09 : 0;
+          const tension = (1 - ridge * ridge) * (0.27 + 0.13 * u);
+          const weight = 0.26 + rib + 1.4 * tension + 0.76 * graze ** 2.5;
+          weights[j] = weight;
+          if (weight > bestW && p.scale > 0) { bestW = weight; anchor = p; }
         }
         const { h, s } = paletteHsl(values, f);
         const rgb = hslToRgb(h, s, light);
@@ -227,9 +220,13 @@
         // bridging it; buckets group runs by alpha.
         const buckets = Array.from({ length: BUCKETS }, () => []);
         let run = [];
-        let svgRun = [];
+        let svgRun = paths ? [] : null;
         let runB = -1;
-        const flushSvg = () => { if (svgRun.length >= 2) paths.push(svgRun); svgRun = []; };
+        const flushSvg = () => {
+          if (!svgRun) return;
+          if (svgRun.length >= 2) paths.push(svgRun);
+          svgRun = [];
+        };
         for (let j = 0; j < SEG; j++) {
           const p = pts[j], q = pts[j + 1];
           if (p.scale <= 0 || q.scale <= 0) {
@@ -245,8 +242,10 @@
             runB = bk;
           }
           run.push(q);
-          if (!svgRun.length) svgRun.push([p.x, p.y]);
-          svgRun.push([q.x, q.y]);
+          if (svgRun) {
+            if (!svgRun.length) svgRun.push([p.x, p.y]);
+            svgRun.push([q.x, q.y]);
+          }
         }
         if (run.length >= 2) buckets[runB].push(run);
         flushSvg();
@@ -286,18 +285,15 @@
   });
   loop.start();
 
-  document.getElementById('btn-png-2x')?.addEventListener('click', () => exportPng(canvas, { multiplier: 2 }));
-  document.getElementById('btn-png-4x')?.addEventListener('click', () => exportPng(canvas, { multiplier: 4 }));
-  document.getElementById('btn-svg')?.addEventListener('click', () => exportSvg(paths, { width: canvas.width, height: canvas.height }));
-  document.getElementById('btn-baked')?.addEventListener('click', () => {
-    bakeHtml({ sourceHtml: document.documentElement.outerHTML, values: panel.values })
-      .catch((err) => console.error('bakeHtml failed', err));
-  });
-  document.getElementById('btn-source')?.addEventListener('click', () => {
-    exportSource().catch((err) => console.error('exportSource failed', err));
-  });
-  document.getElementById('btn-prompt')?.addEventListener('click', () => {
-    describeForAI({ pieceName: PIECE_ID, values: panel.values });
+  // @linefield editor-only
+  if (panel) bindExports({
+    canvas, values: panel.values, pieceName: PIECE_ID,
+    refresh: () => drawFrame(0, 0, currentValues),
+    svg() {
+      const paths = [];
+      drawFrame(0, 0, currentValues, paths);
+      exportSvg(paths, { width: canvas.width, height: canvas.height });
+    },
   });
 </script>
 </body>

@@ -508,7 +508,8 @@ export function buildGallery(manifest) {
   // Open with the landscape, then feature the rest of its collection in
   // the grid before alternating the earlier studies. Show the lead once.
   const scenery = collections.find(c => c.id === 'scenery')?.slugs || [];
-  const studies = [...scenery, 'lantern-bell', 'manta-crossing', 'tidal-arcade', 'spiral-court', 'seed-clock', 'night-bloom']
+  const studies = [...scenery, 'thunderhead', 'fog-bank', 'siphonophore', 'vent-plume', 'marine-snow', 'grain-mask',
+    'lantern-bell', 'manta-crossing', 'tidal-arcade', 'spiral-court', 'seed-clock', 'night-bloom']
     .filter(slug => bySlug.has(slug));
   if (!studies.length) studies.push(manifest[0].slug);
   const order = scenery.slice(1);

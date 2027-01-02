@@ -8,13 +8,29 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Added
 
+- **Weather** opens with Thunderhead and Fog Bank. Wind changes the
+  shape of an illuminated storm and breaks mist into streams over a pass.
+- **Deep Sea** adds Vent Plume, Marine Snow and Siphonophore alongside
+  Lantern Bell and Manta Crossing. In **Surfaces**, Bias Cut folds a
+  sheet of grain and lets you open three tapered cuts.
+- All six new compositions spin and tilt. They include five presets each,
+  high-resolution prints and editable SVG geometry. The gallery now has
+  51 pieces, 12 collections and 255 presets.
+- **Belt** gathers the parallels on Globe. **Tension** tightens the
+  moving crease on Wireframe Lattice. Old Road has paired wheel tracks.
+  Beacons keeps the full chain of signal fires in view on a phone.
+  All four revisions include your last edit in an immediate PNG or SVG
+  download, even when the animation is paused.
+- On touch screens, Front, Center and Done respond to the first tap
+  after a quick sweep. Standalone HTML keeps the selected view and
+  omits the controls used to drag it.
 - **Scenery** adds Folded Distance, Veil Current and Salt Meridian.
   Shape the ridges, folds of light and reflections with two controls per
   piece and five presets.
 - Drag sideways on a featured drawing or editor canvas to spin it.
-  Twenty-three pieces also tilt. Signal Sphere turns around its pole.
-  The remaining 21 spin in the picture plane. The original views and
-  all 225 presets remain available.
+  Twenty-nine pieces also tilt. Signal Sphere turns around its pole.
+  The remaining 21 spin in the picture plane. The 45 earlier drawings and
+  all their preset choices remain available.
 - Choose **Move** to reposition the drawing. **Front** restores the
   starting angle and **Center** restores the position independently.
   Gallery downloads and editor exports keep the chosen view.
@@ -163,6 +179,9 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Changed
 
+- Standalone drawings now leave the editor and export tools behind.
+  They keep the animation, settings and framing in one offline HTML file.
+
 - Refined the silhouettes, depth and highlights of thirteen earlier pieces.
   The [comparison sheets](docs/reviews/2026-12-23-field-studies/README.md)
   show the changes at card size.
@@ -237,6 +256,10 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   resets to that piece's defaults.
 
 ### Fixed
+
+- The phone Export menu hides the controls underneath it, then restores
+  the previous sheet when closed. The Controls button works with Enter
+  and Space. The gallery announces the same Download stills label it shows.
 
 - Copy embed now links to the standalone download. Preset swatches drive
   actual hues, and Rainfall SVGs include the selected angle.

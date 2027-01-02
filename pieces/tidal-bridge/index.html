@@ -10,9 +10,6 @@
 <style>
   html, body { margin: 0; height: 100%; background: #0a0a0d; overflow: hidden; }
   canvas { display: block; width: 100vw; height: 100vh; }
-  .lf-export-row { position: fixed; top: 12px; right: 12px; display: flex; gap: 6px; z-index: 9999; }
-  .lf-export-row button { background: #222; color: #eee; border: 1px solid #444; border-radius: 4px;
-    padding: 4px 8px; font: 11px -apple-system, sans-serif; cursor: pointer; }
 </style>
 </head>
 <body>
@@ -49,21 +46,12 @@
   the full stipple.
 -->
 
-<div class="lf-export-row" data-lf-panel>
-  <button id="btn-baked">Baked HTML</button>
-  <button id="btn-source">Source</button>
-  <button id="btn-png-2x">PNG 2x</button>
-  <button id="btn-png-4x">PNG 4x</button>
-  <button id="btn-svg">SVG</button>
-  <button id="btn-prompt">Copy AI Prompt</button>
-</div>
-
 <script type="module">
   import { createControlPanel } from '../../shared/controls.js';
   import { frameOffset } from '../../shared/framing.js';
   import { createLoop } from '../../shared/anim.js';
   import { hslToRgb, paletteHsl } from '../../shared/color.js';
-  import { exportPng, exportSvg, bakeHtml, exportSource, describeForAI } from '../../shared/export.js';
+  import { bindExports, exportSvg } from '../../shared/export.js';
 
   const PIECE_ID = 'tidal-bridge';
   const canvas = document.getElementById('canvas');
@@ -77,7 +65,6 @@
   const N = 1024; // arc table samples
   const HB = 16; // gradient colour buckets
   const GLOW_CELL = 8; // glow buffer cell, in canvas pixels
-  const SVG_CAP = 20000;
   const TAU = Math.PI * 2;
 
   let W = 0, H = 0, fit = 1, image, px32, lum, glowCanvas, glowCtx, glowImg, glowPx, glowBuf, glowTmp, gw = 0, gh = 0;
@@ -621,7 +608,16 @@
     drawGlow(values);
   }
 
+  const loop = createLoop({
+    onFrame(dt) {
+      drawFrame(dt, currentValues);
+    },
+  });
+  loop.start();
+
+  // @linefield editor-only
   // A capped, representative sample of the current frame, as circles.
+  const SVG_CAP = 20000;
   function svgCircles(values) {
     const b = bridge, n = b.n;
     const { ph, mot, vsc, aMul, w } = frame;
@@ -654,26 +650,11 @@
     return out;
   }
 
-  const loop = createLoop({
-    onFrame(dt) {
-      drawFrame(dt, currentValues);
+  if (panel) bindExports({
+    canvas, values: panel.values, pieceName: PIECE_ID,
+    svg() {
+      if (bridge) exportSvg([], { width: canvas.width, height: canvas.height, circles: svgCircles(currentValues) });
     },
-  });
-  loop.start();
-
-  document.getElementById('btn-png-2x')?.addEventListener('click', () => exportPng(canvas, { multiplier: 2 }));
-  document.getElementById('btn-png-4x')?.addEventListener('click', () => exportPng(canvas, { multiplier: 4 }));
-  document.getElementById('btn-svg')?.addEventListener('click', () => {
-    if (bridge) exportSvg([], { width: canvas.width, height: canvas.height, circles: svgCircles(currentValues) });
-  });
-  document.getElementById('btn-baked')?.addEventListener('click', () => {
-    bakeHtml({ sourceHtml: document.documentElement.outerHTML, values: panel.values }).catch((err) => console.error('bakeHtml failed', err));
-  });
-  document.getElementById('btn-source')?.addEventListener('click', () => {
-    exportSource().catch((err) => console.error('exportSource failed', err));
-  });
-  document.getElementById('btn-prompt')?.addEventListener('click', () => {
-    describeForAI({ pieceName: PIECE_ID, values: panel.values });
   });
 </script>
 </body>

@@ -7,21 +7,10 @@
 <style>
   html, body { margin: 0; height: 100%; overflow: hidden; background: #0a0a0d; }
   canvas { display: block; width: 100vw; height: 100vh; }
-  .lf-export-row { position: fixed; top: 12px; right: 12px; display: flex; gap: 6px; z-index: 9999; }
-  .lf-export-row button { background: #222; color: #eee; border: 1px solid #444; border-radius: 4px;
-    padding: 4px 8px; font: 11px -apple-system, sans-serif; cursor: pointer; }
 </style>
 </head>
 <body>
 <canvas id="canvas" aria-label="An ivory handrail winds around a deep lightwell. Patches of light slide across each flight of steps."></canvas>
-<div class="lf-export-row" data-lf-panel>
-  <button id="btn-baked">Baked HTML</button>
-  <button id="btn-source">Source</button>
-  <button id="btn-png-2x">PNG 2x</button>
-  <button id="btn-png-4x">PNG 4x</button>
-  <button id="btn-svg">SVG</button>
-  <button id="btn-prompt">Copy AI Prompt</button>
-</div>
 <script type="module">
   import { createLinework } from '../../shared/linework.js';
 

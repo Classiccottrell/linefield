@@ -28,9 +28,31 @@ async function viewport(width, height, touch = false) {
   return page;
 }
 
+// Exercise an OS preference transition while a person is holding a pose.
+// Check pixels too. A paused button can still hide a running iframe.
+async function staysPaused(page, button, canvas) {
+  const frame = () => canvas.evaluate(c => c.toDataURL());
+  const first = await frame();
+  for (const reducedMotion of ['reduce', 'no-preference']) {
+    await page.emulateMedia({ reducedMotion });
+    await canvas.evaluate(async (c, reduced) => {
+      const win = c.ownerDocument.defaultView;
+      const query = win.matchMedia('(prefers-reduced-motion: reduce)');
+      if (query.matches !== reduced) {
+        await new Promise(done => query.addEventListener('change', done, { once: true }));
+      }
+      for (let i = 0; i < 4; i++) await new Promise(done => win.requestAnimationFrame(done));
+    }, reducedMotion === 'reduce');
+    assert.equal(await button.getAttribute('aria-label'), 'Play animation', 'Lost manual pause after ' + reducedMotion);
+    assert.ok(first === await frame(), 'A paused drawing moved after ' + reducedMotion);
+  }
+}
+
 async function gallery() {
   const page = await viewport(1366, 900);
   await page.goto(base + '/');
+  assert.equal(await page.getByRole('link', { name: /^Download stills/ }).count(), 1,
+    'The stills link should have the same name on screen and in voice navigation');
   const cards = page.locator('.card:not([hidden])');
   assert.equal(await cards.count(), pieces.length);
   assert.equal(await page.locator('.chip').count(), collections.length + 1);
@@ -56,6 +78,7 @@ async function gallery() {
   await page.waitForSelector('#playback[aria-label="Play animation"]');
   const frame = page.frameLocator('#screen iframe').locator('#canvas');
   const frozen = await frame.evaluate(c => c.toDataURL());
+  await staysPaused(page, page.locator('#playback'), frame);
   await page.waitForTimeout(120);
   assert.ok(frozen === await frame.evaluate(c => c.toDataURL()), 'Featured animation kept running while paused');
   await page.click('#playback');
@@ -108,15 +131,19 @@ async function gallery() {
 async function editor() {
   const page = await viewport(390, 844, true);
   await page.goto(base + '/?collection=deep-sea');
-  assert.equal(await page.locator('.card:not([hidden])').count(), 2);
+  const deepSea = collections.find(c => c.id === 'deep-sea').slugs;
+  assert.deepEqual(await page.locator('.card:not([hidden])').evaluateAll(cards =>
+    cards.map(card => card.dataset.slug).sort()), [...deepSea].sort());
   assert.equal(await page.locator('iframe').count(), 0, 'Reduced motion should start on the poster');
   const bounds = await page.locator('#screen').boundingBox();
   assert.ok(bounds.y + bounds.height < 844 && bounds.height > 210);
   await page.tap('#playback');
   await page.waitForSelector('#screen iframe.loaded');
   await page.tap('#open');
-  const heading = page.locator('.lf-panel h3');
+  const heading = page.getByRole('button', { name: /^Controls/i });
   await heading.waitFor();
+  assert.equal(await page.getByRole('heading', { name: 'Lantern Bell', level: 1 }).count(), 1);
+  assert.equal(await page.locator('main canvas#canvas').count(), 1);
   assert.equal(await heading.getAttribute('aria-expanded'), 'false');
   assert.equal(await page.locator('.lf-playback').getAttribute('aria-label'), 'Play animation');
   await heading.tap();
@@ -136,7 +163,10 @@ async function editor() {
   assert.equal(await heading.getAttribute('aria-expanded'), 'false');
   await page.tap('.lf-export-toggle');
   assert.equal(await page.locator('.lf-export-row button:visible').count(), 6);
+  assert.equal(await page.locator('.lf-framing:visible, .lf-panel:visible').count(), 0, 'An export menu should not leave slivers of other buttons behind it');
   await page.keyboard.press('Escape');
+  assert.equal(await page.locator('.lf-export-toggle:focus').count(), 1);
+  assert.equal(await page.locator('.lf-framing:visible, .lf-panel:visible').count(), 2);
   assert.equal(await page.locator('.lf-export-row:visible').count(), 0);
   await page.tap('.lf-export-toggle');
   await page.tap('#btn-prompt');
@@ -148,6 +178,13 @@ async function editor() {
   await page.setViewportSize({ width: 320, height: 640 });
   assert.equal(await page.locator('.lf-focus:visible').count(), 1, 'Narrow screens need focus mode too');
   assert.ok(await page.evaluate(() => document.querySelector('.lf-export-toggle').getBoundingClientRect().right <= innerWidth));
+  await heading.press('Space');
+  assert.equal(await heading.getAttribute('aria-expanded'), 'true');
+  await page.tap('.lf-export-toggle');
+  assert.equal(await page.locator('.lf-orbit:visible, .lf-move:visible, .lf-heading:visible').count(), 0);
+  await page.keyboard.press('Escape');
+  assert.equal(await heading.getAttribute('aria-expanded'), 'true', 'Closing Export lost the open sheet');
+  await heading.press('Space');
   await page.setViewportSize({ width: 1280, height: 800 });
   await heading.focus();
   await page.keyboard.press('Enter');
@@ -217,8 +254,9 @@ async function artworkExports() {
     await file.delete();
     return content;
   };
-  const drawings = collections.filter(c => ['scenery', 'deep-sea', 'architecture', 'botanicals'].includes(c.id));
-  for (const slug of drawings.flatMap(c => c.slugs)) {
+  const drawings = collections.filter(c => ['scenery', 'weather', 'deep-sea', 'architecture', 'botanicals'].includes(c.id));
+  const grain = new Set(['thunderhead', 'fog-bank', 'grain-mask']);
+  for (const slug of [...drawings.flatMap(c => c.slugs), 'grain-mask']) {
     await page.goto(base + '/pieces/' + slug + '/?preset=neon');
     for (const factor of [2, 4]) {
       const png = await download('png-' + factor + 'x');
@@ -228,11 +266,15 @@ async function artworkExports() {
     }
     const svg = (await download('svg')).toString();
     assert.ok(!/NaN|Infinity|undefined/.test(svg), slug + ' invalid vector geometry');
-    const valid = await page.evaluate(source => {
+    const valid = await page.evaluate(({ source, stipple }) => {
       const doc = new DOMParser().parseFromString(source, 'image/svg+xml');
-      return !doc.querySelector('parsererror') && doc.querySelectorAll('polyline[opacity]').length > 50;
-    }, svg);
-    assert.ok(valid, slug + ' is missing editable paths');
+      if (doc.querySelector('parsererror, image')) return false;
+      if (!stipple) return doc.querySelectorAll('polyline[opacity]').length > 50;
+      const marks = doc.querySelectorAll('circle');
+      return marks.length > 1000 && marks.length <= 24000 &&
+        [...marks].every(mark => +mark.getAttribute('r') > 0);
+    }, { source: svg, stipple: grain.has(slug) });
+    assert.ok(valid, slug + ' is missing editable geometry');
 
     // The two wings reuse one mesh until the density changes. Check the
     // paths in the export so a change to just the speckles cannot pass.
@@ -256,6 +298,16 @@ async function artworkExports() {
 
 try {
   await gallery();
+  const edit = await viewport(1100, 750);
+  await edit.goto(base + '/pieces/folded-distance/');
+  const button = edit.locator('.lf-playback');
+  await button.click();
+  const canvas = edit.locator('#canvas');
+  await staysPaused(edit, button, canvas);
+  const frozen = await canvas.evaluate(c => c.toDataURL());
+  await button.click();
+  await edit.waitForFunction(still => document.querySelector('#canvas').toDataURL() !== still, frozen);
+  await edit.close();
   await editor();
   await stills();
   await artworkExports();

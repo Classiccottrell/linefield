@@ -274,7 +274,7 @@
       <a class="mechanism" href="interactions/wake/" title="Wake · Interactive cursor trails">Wake</a>
       <a href="docs/">Docs</a>
       <a class="github text-link" href="https://github.com/Classiccottrell/linefield">GitHub <svg aria-hidden="true"><use href="#arrow"/></svg></a>
-      <a class="text-link archive" href="stills.zip" download aria-label="Download all square PNG stills" title="Download square PNGs">
+      <a class="text-link archive" href="stills.zip" download aria-label="Download stills (all square PNGs)" title="Download square PNGs">
         <svg aria-hidden="true"><use href="#download"/></svg><span>Download stills</span>
       </a>
     </nav>
@@ -391,7 +391,7 @@ function notify(text) {
 // The hero and every card share one live slot. Use the exact thumbnail
 // viewport for pieces that derive their geometry from the canvas size.
 let inView = false;
-let paused = reduce.matches;
+let paused = reduce.matches, held = false;
 let live = null;
 let hovered = null;
 let previewTimer;
@@ -591,8 +591,11 @@ function setPaused(state) {
   }
   syncPreview();
 }
-reduce.addEventListener('change', () => setPaused(reduce.matches));
-$('#playback').addEventListener('click', () => setPaused(!paused));
+reduce.addEventListener('change', () => setPaused(held || reduce.matches));
+$('#playback').addEventListener('click', () => {
+  held = !paused;
+  setPaused(held);
+});
 function showPiece(i) {
   featureDrag?.cancel();
   setMode(coarse.matches ? null : 'spin');

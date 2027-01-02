@@ -29,13 +29,20 @@ export function hslToRgb(h, s, l) {
   return [Math.round(r * 255), Math.round(g * 255), Math.round(b * 255)];
 }
 
-export function hueShift(h, degrees) {
-  return ((h + degrees) % 360 + 360) % 360;
+// The shared 0-1 ramp position -> {h, s} for a piece's two-stop palette.
+// Solid mode ignores `f` and always returns stop A; gradient mode lerps hue
+// between the two stops exactly as every piece's own per-element interpolation
+// did before this control existed (`hue + (hueB - hue) * f`). `s` is always
+// the piece's single shared saturation control — colour stops never carry
+// their own saturation. `hue`/`hueB` are the exact, hidden numeric palette
+// values (see shared/controls.js); `colorA`/`colorB` are their hex *view*
+// only and are never read here.
+export function paletteHsl(values, f) {
+  const s = values.saturation;
+  if (values.colorMode === 'solid') return { h: values.hue, s };
+  return { h: values.hue + (values.hueB - values.hue) * f, s };
 }
-
-export function invertRgb(r, g, b) {
-  return [255 - r, 255 - g, 255 - b];
-}
+// @linefield editor-only
 
 // Extracts ONLY hue from a hex colour — the picker's own saturation/lightness
 // are discarded, because rendering always sources chroma from the piece's
@@ -60,18 +67,4 @@ export function hexToHue(hex) {
   else h = (r - g) / d + 4;
   h *= 60;
   return h < 0 ? h + 360 : h;
-}
-
-// The shared 0-1 ramp position -> {h, s} for a piece's two-stop palette.
-// Solid mode ignores `f` and always returns stop A; gradient mode lerps hue
-// between the two stops exactly as every piece's own per-element interpolation
-// did before this control existed (`hue + (hueB - hue) * f`). `s` is always
-// the piece's single shared saturation control — colour stops never carry
-// their own saturation. `hue`/`hueB` are the exact, hidden numeric palette
-// values (see shared/controls.js); `colorA`/`colorB` are their hex *view*
-// only and are never read here.
-export function paletteHsl(values, f) {
-  const s = values.saturation;
-  if (values.colorMode === 'solid') return { h: values.hue, s };
-  return { h: values.hue + (values.hueB - values.hue) * f, s };
 }

@@ -1,3 +1,4 @@
+// @linefield editor-only
 // shared/controls.js
 
 import { hexToHue } from './color.js';
@@ -57,14 +58,14 @@ const PANEL_CSS = `
   border: 1px solid rgba(255,255,255,0.06); border-radius: 16px;
   z-index: 9999; max-height: 80vh; overflow: hidden; box-sizing: border-box;
   display: flex; flex-direction: column; }
-.lf-panel h3 { margin: 0; padding: 14px 18px 12px; font: 700 11px/1 ui-monospace,Menlo,monospace;
+.lf-panel .lf-heading { border: 0; background: none; margin: 0; padding: 14px 18px 12px; font: 700 11px/1 ui-monospace,Menlo,monospace;
   text-transform: uppercase; letter-spacing: .12em; color: #5fa07c; flex: none;
   display: flex; align-items: center; justify-content: space-between; cursor: grab;
   user-select: none; touch-action: none; }
-.lf-panel h3:active { cursor: grabbing; }
-.lf-panel h3 .lf-status { display: flex; align-items: center; gap: 5px; font: 500 10px/1 ui-monospace,Menlo,monospace;
+.lf-panel .lf-heading:active { cursor: grabbing; }
+.lf-panel .lf-heading .lf-status { display: flex; align-items: center; gap: 5px; font: 500 10px/1 ui-monospace,Menlo,monospace;
   letter-spacing: .05em; color: #8a8a9a; text-transform: none; }
-.lf-panel h3 .lf-dot { width: 6px; height: 6px; border-radius: 50%; background: #22c55e;
+.lf-panel .lf-heading .lf-dot { width: 6px; height: 6px; border-radius: 50%; background: #22c55e;
   box-shadow: 0 0 6px rgba(34,197,94,0.8); flex: none; }
 /* .lf-body is the ONLY scrolling region — header, footer and the mobile
    handle sit outside it so they never scroll out of view. min-height: 0 is
@@ -243,14 +244,14 @@ const PANEL_CSS = `
   color: #e4e4ea; cursor: pointer; text-decoration: none; white-space: nowrap;
 }
 .lf-toolbar .lf-focus, .lf-toolbar .lf-playback { padding-inline: 0; }
-.lf-work { min-width: 0; margin: 0 auto 0 6px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+.lf-work { font-weight: inherit; min-width: 0; margin: 0 auto 0 6px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
   font-size: 15px; letter-spacing: -0.02em; text-shadow: 0 1px 4px #0a0a0d, 0 0 12px #0a0a0d; }
-.lf-toolbar .lf-export-row { display: flex; gap: 5px; position: static; }
+.lf-toolbar .lf-export-row { display: flex; gap: 5px; }
 .lf-toolbar .lf-export-toggle { display: none; }
 .lf-toolbar #btn-baked, .lf-toolbar .lf-export-toggle { background: #a7dfbe; color: #0b1c12; font-weight: 650; border-color: #a7dfbe; }
 .lf-toolbar :is(a,button):hover, .lf-reveal:hover { border-color: #7fa88c; color: #a7dfbe; }
 .lf-toolbar #btn-baked:hover, .lf-toolbar .lf-export-toggle:hover { color: #0b1c12; background: #c2f3d5; }
-.lf-toolbar :focus-visible, .lf-reveal:focus-visible, .lf-panel h3:focus-visible { outline: 2px solid #a7dfbe; outline-offset: -3px; }
+.lf-toolbar :focus-visible, .lf-reveal:focus-visible, .lf-panel .lf-heading:focus-visible { outline: 2px solid #a7dfbe; outline-offset: -3px; }
 .lf-reveal { right: 17px; opacity: 0.65; }
 .lf-copied { position: absolute; right: 0; top: calc(100% + 8px); z-index: 1;
   color: #dcffeb; background: #163522; padding: 9px 14px; border: 1px solid #477354;
@@ -262,13 +263,13 @@ const PANEL_CSS = `
   border-radius: 12px; max-height: calc(100dvh - 92px); background: #101014f7;
   box-shadow: 0 12px 34px #0002;
 }
-.lf-panel h3 { padding: 17px 17px; color: #eaeaf0; font-size: 12px; letter-spacing: .07em; }
-.lf-panel h3 .lf-status { color: #bcbcc5; margin-left: auto; gap: 7px; }
-.lf-panel h3 .lf-dot { background: #a7dfbe; box-shadow: 0 0 6px #94cca666; }
-.lf-panel h3 .lf-paused .lf-dot { background: #8d8d9b; box-shadow: none; }
-.lf-panel h3::after { content: ''; width: 6px; height: 6px; border: solid #b0b1ba; border-width: 0 1.5px 1.5px 0;
+.lf-panel .lf-heading { padding: 17px 17px; color: #eaeaf0; font-size: 12px; letter-spacing: .07em; }
+.lf-panel .lf-heading .lf-status { color: #bcbcc5; margin-left: auto; gap: 7px; }
+.lf-panel .lf-heading .lf-dot { background: #a7dfbe; box-shadow: 0 0 6px #94cca666; }
+.lf-panel .lf-heading .lf-paused .lf-dot { background: #8d8d9b; box-shadow: none; }
+.lf-panel .lf-heading::after { content: ''; width: 6px; height: 6px; border: solid #b0b1ba; border-width: 0 1.5px 1.5px 0;
   transform: rotate(45deg); margin: -2px 2px 0 14px; }
-.lf-panel h3[aria-expanded=false]::after { transform: rotate(225deg); margin-top: 3px; }
+.lf-panel .lf-heading[aria-expanded=false]::after { transform: rotate(225deg); margin-top: 3px; }
 .lf-body { padding: 0 16px 9px; scrollbar-width: thin; scrollbar-color: #474751 transparent; overscroll-behavior: contain; }
 .lf-presets { margin-bottom: 10px; gap: 3px; }
 .lf-chip { text-transform: capitalize; letter-spacing: 0; padding: 8px 5px; min-height: 32px;
@@ -309,7 +310,7 @@ const PANEL_CSS = `
   .lf-toolbar .lf-export-toggle svg { width: 15px; }
   .lf-panel { width: auto; left: 0; right: 0; bottom: 0; max-height: min(62dvh, calc(100dvh - 80px));
     border-radius: 16px 16px 0 0; padding-bottom: env(safe-area-inset-bottom); }
-  .lf-panel h3 { cursor: pointer; padding: 6px 18px 16px; }
+  .lf-panel .lf-heading { cursor: pointer; padding: 6px 18px 16px; }
   .lf-handle { display: flex; padding: 9px 0; }
   .lf-section-head, .lf-reset, .lf-chip { min-height: 42px; }
   .lf-panel input[type=range] { min-height: 30px; }
@@ -416,7 +417,8 @@ export function createControlPanel({ pieceId, onChange, extraControls = [], turn
   const DEFAULT_SECTION_OPEN = { interaction: true, color: false, visual: false };
   const sectionOpen = { ...DEFAULT_SECTION_OPEN, ...(saved.sections ?? {}) };
 
-  const panel = document.createElement('div');
+  const panel = document.createElement('aside');
+  panel.setAttribute('aria-label', 'Drawing controls');
   panel.className = 'lf-panel mobile-collapsed' + (collapsed ? ' collapsed' : '');
   panel.setAttribute('data-lf-panel', '');
 
@@ -427,9 +429,9 @@ export function createControlPanel({ pieceId, onChange, extraControls = [], turn
   handle.addEventListener('click', togglePanel);
   panel.appendChild(handle);
 
-  const heading = document.createElement('h3');
-  heading.setAttribute('role', 'button');
-  heading.tabIndex = 0;
+  const heading = document.createElement('button');
+  heading.type = 'button';
+  heading.className = 'lf-heading';
   function syncHeading() {
     const folded = small.matches ? mobileCollapsed : collapsed;
     heading.title = (small.matches ? '' : 'Drag to move · ') + (folded ? 'Expand controls' : 'Collapse controls');
@@ -449,11 +451,6 @@ export function createControlPanel({ pieceId, onChange, extraControls = [], turn
   }
   syncHeading();
   small.addEventListener('change', syncHeading);
-  heading.addEventListener('keydown', e => {
-    if (e.key !== 'Enter' && e.key !== ' ') return;
-    e.preventDefault();
-    togglePanel();
-  });
   const headingLabel = document.createElement('span');
   headingLabel.textContent = 'Controls';
   const status = document.createElement('span');
@@ -893,7 +890,7 @@ export function createControlPanel({ pieceId, onChange, extraControls = [], turn
       window.dispatchEvent(new Event('linefield:change'));
     });
   }
-  mountEditor(pieceId, panel, status, framing?.dock);
+  mountEditor(pieceId, panel, status, framing?.dock, canvas);
   document.body.appendChild(panel);
 
   function placePanel(left, top) {

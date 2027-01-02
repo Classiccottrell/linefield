@@ -431,6 +431,13 @@ wake.setEnabled(true);</pre></div>
     For perspective cameras call <code>view.space(x,y,z)</code> before
     the perspective division. Turn the geometry first, then add the
     screen offset. Include the view in any geometry cache keys.</p>
+  <p>For a volume of grain, follow the
+    <a href="../../pieces/thunderhead/">Thunderhead</a> example.
+    <code>createStipple()</code> in <code>shared/stipple.js</code> takes
+    unprojected points through <code>dot(x, y, z, light, size)</code>.
+    Seed them once and distribute the early points across the whole volume.
+    The renderer draws fewer points on narrow screens, redraws the same
+    points for a print and samples up to 24,000 visible dots for SVG.</p>
   <p>Use <code>turnable: 'axis'</code> for a fixed pole. Flat prints
     use Angle by default. Choose <code>turnable: 'roll'</code> if the
     print needs its own spin independent of Angle.</p>

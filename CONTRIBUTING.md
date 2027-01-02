@@ -53,6 +53,29 @@ first frame asynchronously can put `data-pending` on the canvas, remove
 it after painting and dispatch `linefield:ready` on the canvas. The gallery
 keeps showing the poster until then.
 
+### Drawing a volume in grain
+
+For a mass of fine marks, see [Thunderhead](pieces/thunderhead/index.html)
+and [Bias Cut](pieces/grain-mask/index.html). `createStipple` works in the
+same 1,000-unit field as `createLinework`. Its `dot(x, y, z, light, size)`
+accepts unprojected points. The renderer turns them around the origin,
+accumulates light and applies the palette after exposure.
+
+Seed the points once with `grainRandom`. Give the first few thousand
+points the same distribution as the full set. The renderer supplies a
+density adjusted to the viewport, so iterate through that fraction of
+the possible marks. Include enough points for Density 2. Keep every
+term in the motion periodic over one full turn of `time`. This lets
+a print replay the same frame at 2× or 4×. SVG exports a deterministic
+sample of up to 24,000 visible marks.
+
+Run `npm run test-atmospheres` for a full cycle of all ten compositions
+in this release at 390 × 800. The test compares resting pixels across the
+seam and looks for a lost focal point in Beacons. It also compares both
+PNG sizes and SVG downloaded immediately after a change with those
+downloaded after the drawing settles. To check a single drawing, use
+`npm run test-atmospheres -- thunderhead`.
+
 ## Adding a piece to the gallery
 
 1. Build the piece as described above.
@@ -141,7 +164,7 @@ Every piece gets these controls for free via `createControlPanel()`
 `invert`, `density`.
 
 The editor handles pointer and keyboard input for Spin and Move. `createLinework()`
-applies the offset for you. In a custom renderer call
+and `createStipple()` apply the offset for you. In a custom renderer call
 `frameOffset(values, width, height)` from `shared/framing.js` with the
 backing dimensions of your canvas. Add its `dx` and `dy` after projecting
 to screen space so rotation and scale leave the pointer aligned. Apply the
@@ -266,14 +289,34 @@ wake.setEnabled(true);
 
 ## Baked HTML export
 
-`shared/export.js`'s `bakeHtml()` produces a fully standalone file: it
-strips the control panel, inlines all of `shared/*.js` into one
-`<script type="module">`, and hardcodes the current control values as
-`window.__LF_BAKED_VALUES__`. The output has zero external references and
-runs from anywhere, including outside this repo. Shared modules are derived
-from the piece's imports; no separate bake list is maintained. `exportSource()`
-fetches the current route without its query/hash and downloads those exact,
-unbaked bytes.
+`bakeHtml()` in `shared/export.js` strips the controls, sets
+`window.__LF_BAKED_VALUES__` and inlines the drawing's dependencies in
+one script. It follows imports from the piece and from other shared
+modules, placing each dependency before its first use. The downloaded
+file runs without a server.
+
+The editor creates one shared export menu. At the end of the drawing,
+call `bindExports` with its SVG callback and current settings when a
+panel exists. Pass `render` to redraw at print resolution, or `refresh`
+to update a paused canvas before scaling it. See Flow Field for a
+simulation and `shared/linework.js` for a vector example.
+
+Put `// @linefield editor-only` on its own line in the drawing script or
+in a shared module.
+The export leaves out everything from that line to the end of the
+module, including imports below it. Put the marker first in a module
+used exclusively by the editor. In `shared/framing.js`, the placement
+math comes first. Pointer handling and the controls follow the marker.
+In `shared/color.js`, the renderer reads the palette directly. Only
+the editor needs to decode a swatch with `hexToHue`.
+A drawing that needs a helper at runtime must import it directly or
+through another runtime module. Guard calls to editor functions with
+the live panel or the absence of baked settings.
+`npm run test-bake-fresh -- --check-committed` opens a fresh file offline
+and checks its script and values against the committed download.
+
+`exportSource()` fetches the current route without the query or hash
+and downloads that exact unbaked source.
 
 ## 3D pieces
 
@@ -300,7 +343,7 @@ the lens, capping scale at 5x) and must be skipped.
   Derive the SVG, still and baked animation from the same coordinates.
 - `shared/framing.js` owns both editor gestures. It uses the existing
   Pitch and Yaw controls in Globe, Funnel and Wireframe Lattice.
-  `createOrbit()` in `shared/pointer.js` ignores a claimed gesture and
+  `createOrbit()` in `shared/orbit.js` ignores a claimed gesture and
   stays available to those three standalone backgrounds. A preview
   iframe receives the featured view from its parent without writing
   to the editor's storage.
