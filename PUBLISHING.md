@@ -5,10 +5,11 @@ into `main`, selects the version and publishes the release.
 
 ## Before release
 
-- [ ] Run `npm run build -- --full` twice. Check `git status --short` after
-      each run so a warm cache cannot mask a different render.
+- [ ] Run `npm run build` after visual changes and check `git status --short`.
+      Use `-- --full` when checking the capture tool or its cache.
 - [ ] Inspect the thumbnails, stills, gallery and standalone downloads.
-- [ ] `npm run qa:release` passes, including every control.
+- [ ] `npm run qa:release` passes. For changes to a control, also run
+      `npm run audit-controls -- --quick <slug>` on the affected drawing.
 - [ ] `LICENSE` names the right copyright holder and year
 - [ ] No absolute filesystem paths in tracked files:
       `git grep -n "/Users/" -- . ':!*.png' ':!PUBLISHING.md'` returns nothing

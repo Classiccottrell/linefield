@@ -1,11 +1,10 @@
 // Exercise both fresh and committed HTML over file:// with the network off.
-// Compare the same deterministic frame as the build. A wall-clock wait made
-// sparse drawings (notably Rainfall) intermittently fail the variance floor.
+// Sparse drawings such as Rainfall may need the full trail history.
 import { checkCanvas } from './pixels.mjs';
 import { pathToFileURL } from 'node:url';
-import { DETERMINISTIC_INIT, stepFrames } from './deterministic.mjs';
+import { DETERMINISTIC_INIT, STEPS, stepFrames } from './deterministic.mjs';
 
-export async function checkExport(browser, path, name, failures, kind = '') {
+export async function checkExport(browser, path, name, failures, kind = '', smoke = false) {
   const ctx = await browser.newContext({ viewport: { width: 1280, height: 800 }, offline: true });
   try {
     await ctx.addInitScript(DETERMINISTIC_INIT);
@@ -16,8 +15,9 @@ export async function checkExport(browser, path, name, failures, kind = '') {
       if (m.type() === 'error' && !m.text().includes('favicon')) errors.push(m.text());
     });
     await page.goto(pathToFileURL(path).href);
-    await stepFrames(page);
-    const variance = await checkCanvas(page);
+    const frames = smoke ? 12 : STEPS;
+    await stepFrames(page, frames);
+    const variance = await checkCanvas(page, smoke && (() => stepFrames(page, STEPS - frames)));
     if (await page.locator('#btn-source, [data-lf-panel]').count()) errors.push('editor controls in offline file');
     if (errors.length) failures.push(name + ': ' + errors.join('; '));
     else console.log(`  ok   ${name} (${kind}variance ${variance.toFixed(1)})`);

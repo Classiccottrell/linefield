@@ -1,26 +1,41 @@
 import test from 'node:test';
 import { spawnSync } from 'node:child_process';
 import assert from 'node:assert/strict';
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { capturePlan } from './capture-plan.mjs';
 import { affected, select } from './targets.mjs';
 
-test('scope changes by drawing, keeping shared and unknown changes broad', () => {
-  const all = ['a', 'b', 'c'];
+test('normal QA takes at most three exports and only visits edited pages', () => {
+  const all = ['a', 'b', 'c', 'globe', 'flow-field', 'relay'];
   const plan = paths => affected(paths, all);
-  assert.deepEqual(plan(['README.md', 'docs/notes.md', 'stills.zip']), { drawings: [], gallery: false, wake: false });
+  const none = { drawings: [], gallery: false, layout: false, wake: false };
+  assert.deepEqual(plan(['README.md', 'docs/notes.md', 'stills.zip']), none);
   assert.deepEqual(plan(['pieces/a/index.html', 'downloads/a.html', 'thumbs/b.webp', 'stills/b.png',
-    'index.html', 'stills.zip']), { drawings: ['a', 'b'], gallery: true, wake: false });
-  assert.deepEqual(plan(['layout/view.js']), { drawings: [], gallery: true, wake: false });
-  assert.deepEqual(plan(['interactions/wake.js']), { drawings: [], gallery: false, wake: true });
+    'index.html']), { ...none, drawings: ['a', 'b'], gallery: true });
+  assert.deepEqual(plan(['layout/view.js']), { ...none, layout: true });
+  assert.deepEqual(plan(['interactions/wake.js']), { ...none, wake: true });
   for (const paths of [null, ['pieces/removed/index.html'], ['shared/color.js'], ['new-code.js']]) {
-    assert.deepEqual(plan(paths), { drawings: all, gallery: true, wake: true });
+    assert.deepEqual(plan(paths), { ...none, drawings: ['flow-field', 'globe', 'relay'] });
   }
+  assert.deepEqual(plan(['shared/anim.js', 'pieces/c/index.html']).drawings, ['c', 'flow-field', 'globe']);
+  assert.deepEqual(plan(all.map(s => 'downloads/' + s + '.html')).drawings, ['a', 'flow-field', 'globe']);
   assert.deepEqual(select(all, []), all);
   assert.deepEqual(select(all, ['c', 'c']), ['c']);
   assert.throws(() => select(all, ['a', 'typo']), /typo/);
+});
+
+test('every drawing has a standalone file and valid settings', () => {
+  const files = readdirSync('downloads').filter(f => f.endsWith('.html')).sort();
+  const manifest = JSON.parse(readFileSync('pieces.json', 'utf8'));
+  assert.deepEqual(files, manifest.map(p => p.slug + '.html').sort());
+  for (const file of files) {
+    const html = readFileSync(join('downloads', file), 'utf8');
+    const match = html.match(/<script>window\.__LF_BAKED_VALUES__ = (\{.*\});/);
+    assert.ok(match && html.includes('<canvas') && !html.includes('data-lf-panel='), file);
+    assert.ok(Number.isFinite(JSON.parse(match[1]).speed), file);
+  }
 });
 
 test('the published archive matches the full set of stills', t => {

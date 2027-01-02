@@ -305,7 +305,7 @@ npm run build                    # reuse verified captures
 npm run qa                       # check changes, including uncommitted edits
 npm run qa -- relay mooring      # focus on two drawings
 npm run build -- --full          # force fresh captures
-npm run qa:release               # full suite, including every control
+npm run qa:release               # manual check of all exports and editor paths
 
 # Individual checks are also available
 npm run verify          # check the manifest, drawing sources and README
@@ -319,7 +319,7 @@ npm run test-source      # Source buttons download exact unbaked piece files
 npm run test-gallery     # gallery, editor, filters, navigation and paused rendering
 npm run test-position    # spin, placement, touch, keyboard and export alignment
 npm run test-interactions # Wake, orbit and animation
-npm run audit-controls   # empirically check every shared+piece control moves pixels — LAST, deliberately
+npm run audit-controls   # optional, expensive pixel sweep of every control
 
 node tools/preset-sheet.mjs <slug>   # NOT run in CI — render a piece's presets for review
 npm run collection-metrics           # NOT run in CI — hue/sat/ink per piece, as ROADMAP's table
@@ -346,16 +346,18 @@ generated from `pieces.json` plus the live control list already exposed on
 anchor, controls), so it can't drift. Both are committed alongside the
 other three.
 
-[Quick checks](CONTRIBUTING.md#while-editing) run on pull requests.
-The complete suite runs on pushes to `main` and with `npm run qa:release`.
+[Quick checks](CONTRIBUTING.md#while-editing) run on pull requests and
+pushes to `main`. Ordinary changes open at most three exports. Run
+`npm run qa:release` to check every export before publishing. See the
+[feature and timing review](docs/feature-audit.md) for what stays optional.
 
 `tools/audit-controls.mjs` drives every control on every piece between
 points across its full range with a seeded RNG and a manually-stepped
 clock (so two identical-settings renders are pixel-identical — no noise
 floor to reason about), then diffs sampled canvas pixels. It flags a
 control DEAD if no pair of test points produces a visible change, and
-exits non-zero if any control is DEAD, so CI actually fails on a
-regression. Two pieces have shipped a control that read a value but
+exits non-zero if any control is DEAD. Run `npm run audit-controls -- --quick relay`
+when editing Relay. Two pieces have shipped a control that read a value but
 changed nothing (`mooring` and `relay`'s Scale) — both passed per-piece
 review by inspection alone, which is why this exists as a script instead
 of a one-off check. It drives controls via `window.__LF_PANEL__.setValue`

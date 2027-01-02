@@ -36,8 +36,12 @@ export function variance(sampled) {
   return square / n - (sum / n) ** 2;
 }
 
-export async function checkCanvas(page) {
-  const value = variance(await sample(page));
+export async function checkCanvas(page, settle) {
+  let value = variance(await sample(page));
+  if (value < 4 && settle) {
+    await settle();
+    value = variance(await sample(page));
+  }
   if (!(value >= 4)) throw new Error('Blank canvas (variance ' + value.toFixed(2) + ')');
   return value;
 }

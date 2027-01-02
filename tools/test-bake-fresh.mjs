@@ -6,7 +6,7 @@
 // in downloads/. A byte-identical pair only needs one offline render in
 // quick QA. Different wrappers (including screen sizes) get both renders.
 //
-// Run: node tools/test-bake-fresh.mjs [slug] [--check-committed]
+// Run: node tools/test-bake-fresh.mjs [slug ...] [--check-committed] [--smoke]
 import { chromium } from 'playwright';
 import { serveRepo } from './serve.mjs';
 import { select } from './targets.mjs';
@@ -19,9 +19,10 @@ import { checkExport } from './check-export.mjs';
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 
 const checkCommitted = process.argv.includes('--check-committed');
+const smoke = process.argv.includes('--smoke');
 const sources = readdirSync(join(ROOT, 'pieces'), { withFileTypes: true })
   .filter(d => d.isDirectory() && d.name !== '_template').map(d => d.name).sort();
-const slugs = select(sources, process.argv.slice(2).filter(arg => arg !== '--check-committed'));
+const slugs = select(sources, process.argv.slice(2).filter(arg => arg !== '--check-committed' && arg !== '--smoke'));
 if (checkCommitted && slugs.length === sources.length) {
   const extra = readdirSync(join(ROOT, 'downloads')).filter(f => f.endsWith('.html') && !sources.includes(f.slice(0, -5)));
   if (extra.length) throw new Error('Downloads without a drawing: ' + extra.join(', '));
@@ -96,11 +97,11 @@ try {
       }
       const committed = join(ROOT, 'downloads', slug + '.html');
       if (!readFileSync(committed).equals(readFileSync(bakedPath))) {
-        await checkExport(browser, committed, slug + '.html', failures);
+        await checkExport(browser, committed, slug + '.html', failures, '', smoke);
       }
     }
 
-    await checkExport(browser, bakedPath, slug, failures, 'fresh bake, ');
+    await checkExport(browser, bakedPath, slug, failures, 'fresh bake, ', smoke);
   }
 } finally {
   await browser.close();

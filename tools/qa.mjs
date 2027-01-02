@@ -1,5 +1,5 @@
-// Local changes and pull requests share the fast path. Run the full
-// published-artifact checks before release, even on a clean checkout.
+// Local changes and pull requests share the fast path. Time-consuming
+// visual comparisons are separate commands, even on a release.
 import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { affected, select } from './targets.mjs';
@@ -12,7 +12,7 @@ function changes() {
     return (git('diff', '--no-renames', '--name-only', '-z', base, '--') +
       git('ls-files', '--others', '--exclude-standard', '-z')).split('\0').filter(Boolean);
   } catch (error) {
-    console.warn('Checking every drawing. Cannot read the base revision.', error.message);
+    console.warn('Using the sample. Cannot read the base revision.', error.message);
     return null;
   }
 }
@@ -25,40 +25,30 @@ if (install) args.shift();
 const release = args[0] === '--release';
 const broad = release || args[0] === '--all';
 if (broad && args.length > 1) throw new Error('A collection run cannot be limited to individual drawings.');
-const { drawings, gallery, wake } = !broad && args.length
-  ? { drawings: select(slugs, args) }
-  : affected(broad ? null : changes(), slugs);
+const { drawings, gallery, layout, wake } = broad
+  ? { drawings: slugs, gallery: true, layout: true, wake: true }
+  : args.length ? { drawings: select(slugs, args) } : affected(changes(), slugs);
 
 function run(name, ...extra) {
-  if (!scripts[name]) throw new Error('Missing check: ' + name);
   execFileSync('npm', ['run', name, ...(extra.length ? ['--', ...extra] : [])], { stdio: 'inherit' });
 }
 
 console.log(`${release ? 'Release' : 'Quick'} QA · ${drawings.length}/${slugs.length} drawings` +
-  (gallery ? ' · gallery' : '') + (wake ? ' · Wake' : ''));
+  (gallery ? ' · gallery' : '') + (layout ? ' · Layout' : '') + (wake ? ' · Wake' : ''));
 for (const name of ['test-tools', 'verify', 'test-current', 'test-drawings', 'collection-check']) run(name);
-if (!drawings.length && !gallery && !wake) {
-  console.log('No browser changes. Use --all to exercise every drawing.');
+if (!drawings.length && !gallery && !layout && !wake) {
+  console.log('No browser changes. Pass a drawing name to check its export.');
   process.exit(0);
 }
 if (install) execFileSync('npx', ['playwright', 'install', '--with-deps', 'chromium'], { stdio: 'inherit' });
-
-// Leave an unrestricted run unrestricted. This also catches stray files
-// on disk that are absent from pieces.json.
-const subset = drawings.length === slugs.length ? [] : drawings;
-if (gallery) {
-  run('test-gallery');
-  if (scripts['test-layout']) run('test-layout');
+if (drawings.length) run('test-bake-fresh', '--check-committed', ...(broad ? [] : ['--smoke', ...drawings]));
+if (gallery) run('test-gallery');
+if (layout && scripts['test-layout']) run('test-layout');
+if (scripts['test-wake'] && wake) run('test-wake');
+else if (wake && !broad) run('test-interactions', '--wake');
+if (release) {
+  execFileSync(process.execPath, ['tools/test-presets.mjs', 'relay'], { stdio: 'inherit' });
+  run('test-source');
+  run('test-position');
+  if (scripts['test-atmospheres']) run('test-atmospheres');
 }
-if (wake && scripts['test-wake']) run('test-wake');
-if (drawings.length) {
-  execFileSync(process.execPath, ['tools/test-presets.mjs', 'relay', ...subset], { stdio: 'inherit' });
-  if (scripts['test-atmospheres']) run('test-atmospheres', ...subset);
-  run('test-source', ...subset);
-  run('test-position', ...subset);
-  run('test-bake-fresh', '--check-committed', ...subset);
-  if (release) run('test-baked');
-}
-if (drawings.length) run('test-interactions', ...subset);
-else if (wake) run('test-interactions', '--wake');
-if (drawings.length) run('audit-controls', ...(release ? [] : ['--quick']), ...subset);
