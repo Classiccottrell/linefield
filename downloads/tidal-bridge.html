@@ -9,9 +9,6 @@
 <style>
   html, body { margin: 0; height: 100%; background: #0a0a0d; overflow: hidden; }
   canvas { display: block; width: 100vw; height: 100vh; }
-  .lf-export-row { position: fixed; top: 12px; right: 12px; display: flex; gap: 6px; z-index: 9999; }
-  .lf-export-row button { background: #222; color: #eee; border: 1px solid #444; border-radius: 4px;
-    padding: 4px 8px; font: 11px -apple-system, sans-serif; cursor: pointer; }
 </style>
 </head>
 <body>
@@ -51,8 +48,6 @@
 
 
 
-
-
 <script>window.__LF_BAKED_VALUES__ = {"scale":1,"offsetX":0,"offsetY":0,"speed":1,"stroke":1,"opacity":1,"saturation":0,"colorMode":"gradient","colorA":"#0080ff","colorB":"#ff0055","hue":210,"hueB":340,"invert":false,"glow":0,"angle":0,"motion":1,"phase":0,"density":1,"tear":1};
 // --- inlined: ../../shared/framing.js ---
 // Offsets belong to the composition, independently of the panel and the
@@ -63,23 +58,6 @@ function frameOffset(values, width, height) {
     dx: width * (values.offsetX || 0) / 100,
     dy: height * (values.offsetY || 0) / 100,
   };
-}
-
-// The two renderers with precomputed pixel buffers can show the current
-// frame under the pointer while they prepare the newly exposed area.
-function isReframing(canvas) {
-  return canvas.hasAttribute('data-lf-moving');
-}
-
-function presentFrame(ctx, image, values, origin) {
-  const target = frameOffset(values, image.width, image.height);
-  const dx = Math.round(target.dx - origin.dx), dy = Math.round(target.dy - origin.dy);
-  if (dx || dy) {
-    ctx.fillStyle = values.invert ? '#f2f2f4' : '#0a0a0d';
-    ctx.fillRect(0, 0, image.width, image.height);
-  }
-  ctx.putImageData(image, dx, dy);
-  return { dx, dy };
 }
 
 
@@ -213,14 +191,6 @@ function hslToRgb(h, s, l) {
   return [Math.round(r * 255), Math.round(g * 255), Math.round(b * 255)];
 }
 
-function hueShift(h, degrees) {
-  return ((h + degrees) % 360 + 360) % 360;
-}
-
-function invertRgb(r, g, b) {
-  return [255 - r, 255 - g, 255 - b];
-}
-
 // The shared 0-1 ramp position -> {h, s} for a piece's two-stop palette.
 // Solid mode ignores `f` and always returns stop A; gradient mode lerps hue
 // between the two stops exactly as every piece's own per-element interpolation
@@ -254,7 +224,6 @@ function paletteHsl(values, f) {
   const N = 1024; // arc table samples
   const HB = 16; // gradient colour buckets
   const GLOW_CELL = 8; // glow buffer cell, in canvas pixels
-  const SVG_CAP = 20000;
   const TAU = Math.PI * 2;
 
   let W = 0, H = 0, fit = 1, image, px32, lum, glowCanvas, glowCtx, glowImg, glowPx, glowBuf, glowTmp, gw = 0, gh = 0;
@@ -798,39 +767,6 @@ function paletteHsl(values, f) {
     drawGlow(values);
   }
 
-  // A capped, representative sample of the current frame, as circles.
-  function svgCircles(values) {
-    const b = bridge, n = b.n;
-    const { ph, mot, vsc, aMul, w } = frame;
-    const stride = Math.max(1, Math.ceil(n / SVG_CAP));
-    const flat = values.saturation === 0 || values.colorMode === 'solid';
-    const { gx, gy, g0 } = gradientRamp();
-    const hex = inkRgb.map(([r, g, bl]) => `#${[r, g, bl].map((c) => c.toString(16).padStart(2, '0')).join('')}`);
-    const out = [];
-    for (let p = 0; p < n; p += stride) {
-      const life = frac(ph * b.MM[p] + b.PH[p]);
-      let f = life < 0.22 ? life / 0.22 : life > 0.78 ? (1 - life) / 0.22 : 1;
-      f = f * f * (3 - 2 * f);
-      const t = (life - 0.5) * mot;
-      let fi = (b.S[p] + b.DS[p] * t) * (N - 1);
-      if (fi < 0) fi = 0; else if (fi > N - 1.001) fi = N - 1.001;
-      const i = fi | 0, fr = fi - i;
-      const a = b.A0[p] * f * aMul * EF[i] * stride * 0.5;
-      if (a < 0.02) continue;
-      let u = b.U0[p] + b.DU[p] * t, v = b.V0[p] + b.DV[p] * t;
-      const kn = b.KN[p];
-      if (kn >= 0) { u *= ks[kn]; v = b.kv0[kn] + (v - b.kv0[kn]) * ks[kn]; }
-      v = v * vsc + breathe[i];
-      const x = SX[i] + (SX[i + 1] - SX[i]) * fr + STX[i] * u + SNX[i] * v;
-      const y = SY[i] + (SY[i + 1] - SY[i]) * fr + STY[i] * u + SNY[i] * v;
-      if (x < 0 || y < 0 || x > W || y > H) continue;
-      const fb = g0 + gx * x + gy * y;
-      const bk = flat ? 0 : fb < 0 ? 0 : fb >= HB - 1 ? HB - 1 : fb | 0;
-      out.push({ cx: x + w / 2, cy: y + w / 2, r: w / 2, fill: hex[bk], opacity: Math.min(1, a) });
-    }
-    return out;
-  }
-
   const loop = createLoop({
     onFrame(dt) {
       drawFrame(dt, currentValues);
@@ -838,18 +774,4 @@ function paletteHsl(values, f) {
   });
   loop.start();
 
-  document.getElementById('btn-png-2x')?.addEventListener('click', () => exportPng(canvas, { multiplier: 2 }));
-  document.getElementById('btn-png-4x')?.addEventListener('click', () => exportPng(canvas, { multiplier: 4 }));
-  document.getElementById('btn-svg')?.addEventListener('click', () => {
-    if (bridge) exportSvg([], { width: canvas.width, height: canvas.height, circles: svgCircles(currentValues) });
-  });
-  document.getElementById('btn-baked')?.addEventListener('click', () => {
-    bakeHtml({ sourceHtml: document.documentElement.outerHTML, values: panel.values }).catch((err) => console.error('bakeHtml failed', err));
-  });
-  document.getElementById('btn-source')?.addEventListener('click', () => {
-    exportSource().catch((err) => console.error('exportSource failed', err));
-  });
-  document.getElementById('btn-prompt')?.addEventListener('click', () => {
-    describeForAI({ pieceName: PIECE_ID, values: panel.values });
-  });
 </script></body></html>

@@ -1,8 +1,4 @@
-// Editor chrome is marked for removal by bakeHtml. Keep the existing export
-// buttons (and each piece's own handlers) intact when moving them into the bar.
 export function mountEditor(pieceId, panel, status, framing, canvas) {
-  const exports = document.querySelector('.lf-export-row');
-  if (!exports) return;
   const narrow = matchMedia('(max-width: 980px)');
   const motion = matchMedia('(prefers-reduced-motion: reduce)');
   const back = new URL('../../', location.href);
@@ -31,30 +27,27 @@ export function mountEditor(pieceId, panel, status, framing, canvas) {
     </button>
     <button type="button" class="lf-export-toggle" aria-controls="lf-exports" aria-expanded="false">Export
       <svg viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg>
-    </button>`;
+    </button>
+    <div class="lf-export-row" id="lf-exports" role="group" aria-label="Export options">
+      <button type="button" id="btn-baked" title="Standalone animation with your settings">Baked HTML</button>
+      <button type="button" id="btn-source" title="Original HTML, requires shared modules">Source</button>
+      <button type="button" id="btn-png-2x" title="Current frame at double size">PNG 2x</button>
+      <button type="button" id="btn-png-4x" title="Current frame at quadruple size">PNG 4x</button>
+      <button type="button" id="btn-svg" title="Editable vector geometry">SVG</button>
+      <button type="button" id="btn-prompt" title="Copy the settings as a text prompt">Copy AI Prompt</button>
+    </div>`;
   bar.querySelector('a').href = back.href;
   bar.querySelector('.lf-work').textContent = pieceId === 'moire' ? 'Moiré'
     : pieceId.split('-').map(word => word[0].toUpperCase() + word.slice(1)).join(' ');
   const toggle = bar.querySelector('.lf-export-toggle');
   const playback = bar.querySelector('.lf-playback');
   const focus = bar.querySelector('.lf-focus');
-  exports.id = 'lf-exports';
-  exports.setAttribute('role', 'group');
-  exports.setAttribute('aria-label', 'Export options');
-  const hints = {
-    'btn-baked': 'Standalone animation with your settings',
-    'btn-source': 'Original HTML, requires shared modules',
-    'btn-png-2x': 'Current frame at double size',
-    'btn-png-4x': 'Current frame at quadruple size',
-    'btn-svg': 'Editable vector geometry',
-    'btn-prompt': 'Copy the settings as a text prompt',
-  };
-  for (const btn of exports.querySelectorAll('button')) btn.title = hints[btn.id] || btn.textContent;
-  document.body.insertBefore(bar, exports);
+  const exports = bar.querySelector('.lf-export-row');
+  main.after(bar);
   const feedback = document.createElement('span');
   feedback.className = 'lf-copied';
   feedback.setAttribute('role', 'status');
-  bar.append(exports, feedback);
+  bar.append(feedback);
   function setExportOpen(open) {
     toggle.setAttribute('aria-expanded', String(open));
     exports.classList.toggle('lf-open', open);

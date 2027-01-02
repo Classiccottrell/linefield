@@ -9,9 +9,6 @@
 <style>
   html, body { margin: 0; height: 100%; background: #0a0a0d; overflow: hidden; }
   canvas { display: block; width: 100vw; height: 100vh; }
-  .lf-export-row { position: fixed; top: 12px; right: 12px; display: flex; gap: 6px; z-index: 9999; }
-  .lf-export-row button { background: #222; color: #eee; border: 1px solid #444; border-radius: 4px;
-    padding: 4px 8px; font: 11px -apple-system, sans-serif; cursor: pointer; }
 </style>
 </head>
 <body>
@@ -59,8 +56,6 @@
 
 
 
-
-
 <script>window.__LF_BAKED_VALUES__ = {"scale":1,"offsetX":0,"offsetY":0,"speed":1,"stroke":1,"opacity":1,"saturation":0,"colorMode":"gradient","colorA":"#00bbff","colorB":"#2b00ff","hue":196,"hueB":250,"invert":false,"glow":0,"angle":0,"motion":1,"phase":0,"density":1,"relief":1};
 // --- inlined: ../../shared/framing.js ---
 // Offsets belong to the composition, independently of the panel and the
@@ -71,23 +66,6 @@ function frameOffset(values, width, height) {
     dx: width * (values.offsetX || 0) / 100,
     dy: height * (values.offsetY || 0) / 100,
   };
-}
-
-// The two renderers with precomputed pixel buffers can show the current
-// frame under the pointer while they prepare the newly exposed area.
-function isReframing(canvas) {
-  return canvas.hasAttribute('data-lf-moving');
-}
-
-function presentFrame(ctx, image, values, origin) {
-  const target = frameOffset(values, image.width, image.height);
-  const dx = Math.round(target.dx - origin.dx), dy = Math.round(target.dy - origin.dy);
-  if (dx || dy) {
-    ctx.fillStyle = values.invert ? '#f2f2f4' : '#0a0a0d';
-    ctx.fillRect(0, 0, image.width, image.height);
-  }
-  ctx.putImageData(image, dx, dy);
-  return { dx, dy };
 }
 
 
@@ -219,14 +197,6 @@ function hslToRgb(h, s, l) {
   const b = hue2rgb(p, q, h - 1 / 3);
 
   return [Math.round(r * 255), Math.round(g * 255), Math.round(b * 255)];
-}
-
-function hueShift(h, degrees) {
-  return ((h + degrees) % 360 + 360) % 360;
-}
-
-function invertRgb(r, g, b) {
-  return [255 - r, 255 - g, 255 - b];
 }
 
 // The shared 0-1 ramp position -> {h, s} for a piece's two-stop palette.
@@ -1013,41 +983,4 @@ function paletteHsl(values, f) {
   });
   loop.start();
 
-  function svgExport(values) {
-    const got = { dots: [], sky: [] };
-    ensureWorld(values, true);
-    render(clock, values, got);
-    buildLut(values);
-    const ds = 0.55 + 0.45 * values.stroke;
-    const circles = [];
-    const n = got.dots.length / 3, stride = Math.max(1, Math.ceil(n / 20000));
-    for (let i = 0; i < n; i += stride) {
-      const a = Math.min(1, got.dots[i * 3 + 2] * values.opacity * 228 / 224);
-      const px = lut[Math.min(LN, Math.round(a * LN))];
-      circles.push({ cx: got.dots[i * 3], cy: got.dots[i * 3 + 1], r: ds / 2, fill: `rgb(${px & 255},${(px >> 8) & 255},${(px >> 16) & 255})`, opacity: 1 });
-    }
-    return { paths: got.sky.length > 1 ? [got.sky] : [], circles };
-  }
-
-  // A slider can change after the last animation frame, even while paused.
-  // Redraw at the same instant so the print contains the current settings.
-  for (const multiplier of [2, 4]) {
-    document.getElementById('btn-png-' + multiplier + 'x')?.addEventListener('click', () => {
-      drawFrame(0, 0, currentValues, true);
-      exportPng(canvas, { multiplier });
-    });
-  }
-  document.getElementById('btn-svg')?.addEventListener('click', () => {
-    const { paths, circles } = svgExport(currentValues);
-    exportSvg(paths, { width: canvas.width, height: canvas.height, circles });
-  });
-  document.getElementById('btn-baked')?.addEventListener('click', () => {
-    bakeHtml({ sourceHtml: document.documentElement.outerHTML, values: panel.values }).catch((err) => console.error('bakeHtml failed', err));
-  });
-  document.getElementById('btn-source')?.addEventListener('click', () => {
-    exportSource().catch((err) => console.error('exportSource failed', err));
-  });
-  document.getElementById('btn-prompt')?.addEventListener('click', () => {
-    describeForAI({ pieceName: PIECE_ID, values: panel.values });
-  });
 </script></body></html>

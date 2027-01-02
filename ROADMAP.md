@@ -58,6 +58,13 @@ scroll the page over the picture again. The standalone files keep the
 placement math and palette. The colour picker and gesture controls
 remain in the editor.
 
+**One Export menu · 2 January.** All 51 drawings share one Export menu.
+The editor handles common downloads and each drawing supplies its own
+print and SVG geometry. For one weather study, run
+`npm run test-atmospheres -- thunderhead`.
+The [standalone files](docs/reviews/2026-12-30-atmospheres/README.md#standalone-drawings)
+together take up 1.20 MB.
+
 Physical device review and the release version and date remain open.
 
 ---

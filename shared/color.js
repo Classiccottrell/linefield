@@ -29,14 +29,6 @@ export function hslToRgb(h, s, l) {
   return [Math.round(r * 255), Math.round(g * 255), Math.round(b * 255)];
 }
 
-export function hueShift(h, degrees) {
-  return ((h + degrees) % 360 + 360) % 360;
-}
-
-export function invertRgb(r, g, b) {
-  return [255 - r, 255 - g, 255 - b];
-}
-
 // The shared 0-1 ramp position -> {h, s} for a piece's two-stop palette.
 // Solid mode ignores `f` and always returns stop A; gradient mode lerps hue
 // between the two stops exactly as every piece's own per-element interpolation

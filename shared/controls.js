@@ -246,7 +246,7 @@ const PANEL_CSS = `
 .lf-toolbar .lf-focus, .lf-toolbar .lf-playback { padding-inline: 0; }
 .lf-work { font-weight: inherit; min-width: 0; margin: 0 auto 0 6px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
   font-size: 15px; letter-spacing: -0.02em; text-shadow: 0 1px 4px #0a0a0d, 0 0 12px #0a0a0d; }
-.lf-toolbar .lf-export-row { display: flex; gap: 5px; position: static; }
+.lf-toolbar .lf-export-row { display: flex; gap: 5px; }
 .lf-toolbar .lf-export-toggle { display: none; }
 .lf-toolbar #btn-baked, .lf-toolbar .lf-export-toggle { background: #a7dfbe; color: #0b1c12; font-weight: 650; border-color: #a7dfbe; }
 .lf-toolbar :is(a,button):hover, .lf-reveal:hover { border-color: #7fa88c; color: #a7dfbe; }

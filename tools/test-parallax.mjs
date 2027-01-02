@@ -35,6 +35,7 @@ const sandbox = { hslToRgb, paletteHsl, frameOffset, turnView,
     ...defaults, speed: 1, motion: 0,
   } }),
   createLoop: () => ({ start() {} }),
+  bindExports() {},
 };
 const html = readFileSync(new URL('../pieces/parallax/index.html', import.meta.url), 'utf8');
 const source = html.match(/<script type="module">([\s\S]*?)<\/script>/)[1].replace(/^\s*import .*;\s*$/gm, '');

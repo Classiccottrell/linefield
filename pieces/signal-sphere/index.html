@@ -10,9 +10,6 @@
 <style>
   html, body { margin: 0; height: 100%; background: #0a0a0d; overflow: hidden; }
   canvas { display: block; width: 100vw; height: 100vh; }
-  .lf-export-row { position: fixed; top: 12px; right: 12px; display: flex; gap: 6px; z-index: 9999; }
-  .lf-export-row button { background: #222; color: #eee; border: 1px solid #444; border-radius: 4px;
-    padding: 4px 8px; font: 11px -apple-system, sans-serif; cursor: pointer; }
 </style>
 </head>
 <body>
@@ -69,23 +66,15 @@
   body's grain are raster, and so is the stipple's accumulated brightness: use PNG for those.
 -->
 
-<div class="lf-export-row" data-lf-panel>
-  <button id="btn-baked">Baked HTML</button>
-  <button id="btn-source">Source</button>
-  <button id="btn-png-2x">PNG 2x</button>
-  <button id="btn-png-4x">PNG 4x</button>
-  <button id="btn-svg">SVG</button>
-  <button id="btn-prompt">Copy AI Prompt</button>
-</div>
-
 <script type="module">
   import { createControlPanel } from '../../shared/controls.js';
-  import { frameOffset, isReframing, presentFrame } from '../../shared/framing.js';
+  import { frameOffset } from '../../shared/framing.js';
+  import { isReframing, presentFrame } from '../../shared/buffer.js';
   import { createLoop } from '../../shared/anim.js';
   import { hslToRgb, paletteHsl } from '../../shared/color.js';
-  import { exportPng, exportSvg, bakeHtml, exportSource, describeForAI } from '../../shared/export.js';
   import { createResizeBatcher } from '../../shared/resize.js';
   import { prefersReducedMotion } from '../../shared/quality.js';
+  import { bindExports, exportSvg } from '../../shared/export.js';
 
   const PIECE_ID = 'signal-sphere';
   const canvas = document.getElementById('canvas');
@@ -1371,6 +1360,7 @@
   const loop = createLoop({ onFrame });
   loop.start();
 
+  // @linefield editor-only
   // SVG export: a capped, evenly sampled share of the dots in the current frame (stars, lights, links, airglow, aurora)
   // as circles in canvas space, coloured through the same table. The nebulae, the galaxies and the body's grain are
   // raster, and so is the stipple's accumulated brightness: use PNG for those.
@@ -1390,17 +1380,9 @@
     return out;
   }
 
-  document.getElementById('btn-png-2x')?.addEventListener('click', () => exportPng(canvas, { multiplier: 2 }));
-  document.getElementById('btn-png-4x')?.addEventListener('click', () => exportPng(canvas, { multiplier: 4 }));
-  document.getElementById('btn-svg')?.addEventListener('click', () => exportSvg([], { width: canvas.width, height: canvas.height, circles: svgCircles(), translate: previewShift }));
-  document.getElementById('btn-baked')?.addEventListener('click', () => {
-    bakeHtml({ sourceHtml: document.documentElement.outerHTML, values: panel.values }).catch((err) => console.error('bakeHtml failed', err));
-  });
-  document.getElementById('btn-source')?.addEventListener('click', () => {
-    exportSource().catch((err) => console.error('exportSource failed', err));
-  });
-  document.getElementById('btn-prompt')?.addEventListener('click', () => {
-    describeForAI({ pieceName: PIECE_ID, values: panel.values });
+  if (panel) bindExports({
+    canvas, values: panel.values, pieceName: PIECE_ID,
+    svg: () => exportSvg([], { width: canvas.width, height: canvas.height, circles: svgCircles(), translate: previewShift }),
   });
 </script>
 </body>

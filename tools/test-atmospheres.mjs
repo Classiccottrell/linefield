@@ -8,11 +8,20 @@ import { DETERMINISTIC_INIT } from './deterministic.mjs';
 import { serveRepo } from './serve.mjs';
 
 const catalogue = JSON.parse(readFileSync(new URL('../pieces.json', import.meta.url), 'utf8'));
-const cycles = {
-  'old-road': 60, beacons: 60, 'wireframe-lattice': 24, globe: 20,
-  thunderhead: 32, 'fog-bank': 36, 'grain-mask': 24,
-  'vent-plume': 28, 'marine-snow': 64, siphonophore: 36,
-};
+const requested = process.argv.slice(2);
+for (const key of requested) assert(catalogue.some(p => p.slug === key), 'Unknown drawing: ' + key);
+// Keep the loop duration and immediate print check for each drawing together.
+const studies = [
+  ['old-road', 60, 'relief', 1.7], ['beacons', 60, 'fires', 6],
+  ['wireframe-lattice', 24, 'tension', 0.2], ['globe', 20, 'belt', 0.3],
+  ['thunderhead', 32, 'shear', -0.73], ['fog-bank', 36, 'spill', 0.1],
+  ['grain-mask', 24, 'opening', 0.05], ['vent-plume', 28, 'current', 0.95],
+  ['marine-snow', 64, 'slant', 0.77], ['siphonophore', 36, 'bend', 0.1],
+].filter(([slug]) => !requested.length || requested.includes(slug));
+if (!studies.length) {
+  console.log('No changes to drawings with loop and print checks.');
+  process.exit(0);
+}
 const { server, base } = await serveRepo(fileURLToPath(new URL('../', import.meta.url)), 0);
 const browser = await chromium.launch({ headless: true });
 try {
@@ -22,7 +31,7 @@ try {
   const errors = [];
   page.on('pageerror', e => errors.push(e.message));
   await page.addInitScript(DETERMINISTIC_INIT);
-  for (const [slug, seconds] of Object.entries(cycles)) {
+  for (const [slug, seconds] of studies) {
     await page.goto(base + '/pieces/' + slug + '/?preview=1');
     const title = catalogue.find(piece => piece.slug === slug).title;
     assert.equal(await page.locator('.lf-work').textContent(), title, slug + ' has a different editor title');
@@ -65,12 +74,6 @@ try {
   // A release on a slider and Export can happen before the next frame.
   // Set Speed to zero, change a real setting and export on the same tick.
   // Compare the actual download against the one after a settled redraw.
-  const controls = {
-    'old-road': ['relief', 1.7], beacons: ['fires', 6], 'wireframe-lattice': ['tension', 0.2],
-    globe: ['belt', 0.3], thunderhead: ['shear', -0.73], 'fog-bank': ['spill', 0.1],
-    'grain-mask': ['opening', 0.05], 'vent-plume': ['current', 0.95],
-    'marine-snow': ['slant', 0.77], siphonophore: ['bend', 0.1],
-  };
   async function download(id, change) {
     const [file] = await Promise.all([
       page.waitForEvent('download'),
@@ -83,7 +86,7 @@ try {
     await file.delete();
     return bytes;
   }
-  for (const [slug, change] of Object.entries(controls)) {
+  for (const [slug, , ...change] of studies) {
     for (const id of ['png-2x', 'png-4x', 'svg']) {
       await page.goto(base + '/pieces/' + slug + '/?preview=1');
       await page.evaluate(() => {
@@ -101,7 +104,7 @@ try {
       assert.ok(immediate.equals(settled), slug + ' ' + id + ' captured stale settings');
     }
   }
-  console.log('All ten drawings print the latest settings immediately in both PNG sizes and SVG.');
+  console.log('Immediate print checks passed in both PNG sizes and SVG for', studies.length, 'drawings.');
   assert.deepEqual(errors, []);
 } finally {
   await browser.close();

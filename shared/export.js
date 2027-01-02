@@ -99,6 +99,10 @@ const SHARED_IMPORT_RE =
 const INNER_SHARED_IMPORT_RE =
   /^\s*import\s*\{[^}]*\}\s*from\s*['"]\.\/([^'"]+\.js)['"];?\s*$/gm;
 
+function runtimePart(src) {
+  return src.split(/^[ \t]*\/\/ @linefield editor-only\r?$/m, 1)[0];
+}
+
 function stripExports(src) {
   // `export function foo` / `export const foo` -> drop the `export ` keyword.
   return src.replace(/^export\s+/gm, '');
@@ -135,7 +139,7 @@ async function inlineSharedModules(pieceScriptSrc) {
     if (!res.ok) throw new Error(`bakeHtml: could not fetch ${path} (${res.status})`);
     // Only the code before the editor boundary belongs in a drawing.
     // A module starting at the boundary has no runtime dependencies.
-    const [src] = (await res.text()).split(/^\/\/ @linefield editor-only\r?$/m, 1);
+    const src = runtimePart(await res.text());
     if (!src.trim()) {
       visiting.delete(path);
       done.add(path);
@@ -175,7 +179,7 @@ export async function bakeHtml({ sourceHtml, values }) {
   canvas?.removeAttribute('data-lf-turning');
 
   const pieceScript = doc.querySelector('script[type="module"]');
-  const pieceScriptSrc = pieceScript ? pieceScript.textContent : '';
+  const pieceScriptSrc = runtimePart(pieceScript?.textContent || '');
   if (pieceScript) pieceScript.remove();
 
   const inlinedSrc = await inlineSharedModules(pieceScriptSrc);
@@ -207,4 +211,30 @@ export function describeForAI({ pieceName, values }) {
     }, fallback);
   } else fallback();
   return text;
+}
+
+// Resolve the frame on click. Simulations keep their current canvas, while
+// vector drawings can replay the same instant on a larger print surface.
+export function bindExports({ canvas, values, pieceName, svg, render, refresh }) {
+  const button = id => document.getElementById('btn-' + id);
+  button('baked').onclick = () => {
+    bakeHtml({ sourceHtml: document.documentElement.outerHTML, values })
+      .catch(err => console.error('bakeHtml failed', err));
+  };
+  button('source').onclick = () => exportSource().catch(err => console.error('exportSource failed', err));
+  button('prompt').onclick = () => describeForAI({ pieceName, values });
+  button('svg').onclick = svg;
+  for (const multiplier of [2, 4]) {
+    button('png-' + multiplier + 'x').onclick = () => {
+      if (!render) {
+        refresh?.();
+        return exportPng(canvas, { multiplier });
+      }
+      const print = document.createElement('canvas');
+      print.width = canvas.width * multiplier;
+      print.height = canvas.height * multiplier;
+      render(print, multiplier);
+      exportPng(print);
+    };
+  }
 }

@@ -73,7 +73,8 @@ Run `npm run test-atmospheres` for a full cycle of all ten compositions
 in this release at 390 × 800. The test compares resting pixels across the
 seam and looks for a lost focal point in Beacons. It also compares both
 PNG sizes and SVG downloaded immediately after a change with those
-downloaded after the drawing settles.
+downloaded after the drawing settles. To check a single drawing, use
+`npm run test-atmospheres -- thunderhead`.
 
 ## Adding a piece to the gallery
 
@@ -294,7 +295,14 @@ one script. It follows imports from the piece and from other shared
 modules, placing each dependency before its first use. The downloaded
 file runs without a server.
 
-Put `// @linefield editor-only` on its own line without indentation.
+The editor creates one shared export menu. At the end of the drawing,
+call `bindExports` with its SVG callback and current settings when a
+panel exists. Pass `render` to redraw at print resolution, or `refresh`
+to update a paused canvas before scaling it. See Flow Field for a
+simulation and `shared/linework.js` for a vector example.
+
+Put `// @linefield editor-only` on its own line in the drawing script or
+in a shared module.
 The export leaves out everything from that line to the end of the
 module, including imports below it. Put the marker first in a module
 used exclusively by the editor. In `shared/framing.js`, the placement
@@ -335,7 +343,7 @@ the lens, capping scale at 5x) and must be skipped.
   Derive the SVG, still and baked animation from the same coordinates.
 - `shared/framing.js` owns both editor gestures. It uses the existing
   Pitch and Yaw controls in Globe, Funnel and Wireframe Lattice.
-  `createOrbit()` in `shared/pointer.js` ignores a claimed gesture and
+  `createOrbit()` in `shared/orbit.js` ignores a claimed gesture and
   stays available to those three standalone backgrounds. A preview
   iframe receives the featured view from its parent without writing
   to the editor's storage.

@@ -113,11 +113,19 @@ each option and verified that a change to the wide toolbar restored the
 controls. At the two wider widths it used both keys to toggle Controls.
 
 The 51 HTML downloads on this branch shrank from 5,239,989 to
-1,324,226 bytes in total. Removing the shared editor code saved
-66,449 bytes per drawing before the three rendering changes below.
-Leaving out the gesture controls saved another 9,223 bytes each.
-The swatch picker accounted for 1,118 more bytes per file. The
-standalone drawings keep the same placement and palette calculations.
+1,198,864 bytes in total. All 51 pieces now share one menu. Common
+export handlers live in [export.js](../../../shared/export.js). The
+standalone files keep the placement and palette calculations. Only
+Globe, Funnel and Wireframe Lattice load the orbit controls. Dark Nebula and Signal Sphere share the
+frame buffer used when repositioning a drawing.
+
+For each piece, compare the six menu actions with the
+[previous editor](https://github.com/Classiccottrell/linefield/tree/9838a1c84a133d56266efa930844d487f15d7ba3/pieces).
+Use the same frame and seed for PNG 2x, PNG 4x, SVG and the copied prompt.
+Source should give you the exact editable file. Open Baked HTML with the
+network off and check the settings against the editor. Use the same
+version of the `shared/` folder as the source you downloaded.
+
 The clock remembers a pause from the viewer
 or the surrounding page. All 51 keep the same default settings as [the earlier review](https://github.com/Classiccottrell/linefield/tree/9c85fc4b/downloads).
 To compare the motion, advance each version with the [same clock and
@@ -221,8 +229,8 @@ and pushed Veil Current above the ink limit. Repeating the normal build
 restored the published images with no change to the limits.
 
 - Compared with `de4cbd38`, the 41 pieces outside the art revision retain
-  identical piece source, PNG and WebP thumbnails and square stills.
-  They share the new editor and smaller standalone export.
+  identical PNG and WebP thumbnails and square stills. Their source
+  now uses the shared menu and the smaller standalone export.
   Each of the 51 archive entries matches the 800 × 800 still on disk.
   The complete set of WebP thumbnails is 735,018 bytes. The PNG equivalents
   total 3,578,875 bytes.

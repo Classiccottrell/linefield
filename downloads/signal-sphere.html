@@ -9,9 +9,6 @@
 <style>
   html, body { margin: 0; height: 100%; background: #0a0a0d; overflow: hidden; }
   canvas { display: block; width: 100vw; height: 100vh; }
-  .lf-export-row { position: fixed; top: 12px; right: 12px; display: flex; gap: 6px; z-index: 9999; }
-  .lf-export-row button { background: #222; color: #eee; border: 1px solid #444; border-radius: 4px;
-    padding: 4px 8px; font: 11px -apple-system, sans-serif; cursor: pointer; }
 </style>
 </head>
 <body>
@@ -71,8 +68,6 @@
 
 
 
-
-
 <script>window.__LF_BAKED_VALUES__ = {"rotY":0,"scale":1,"offsetX":0,"offsetY":0,"speed":1,"stroke":1,"opacity":0.85,"saturation":0,"colorMode":"gradient","colorA":"#ff9900","colorB":"#006eff","hue":36,"hueB":214,"invert":false,"glow":0.9,"angle":0,"motion":1,"phase":0,"density":0.5,"side":"right","land":0.28,"lights":1,"body":0.15,"stars":0.45,"nebula":0.2};
 // --- inlined: ../../shared/framing.js ---
 // Offsets belong to the composition, independently of the panel and the
@@ -84,6 +79,10 @@ function frameOffset(values, width, height) {
     dy: height * (values.offsetY || 0) / 100,
   };
 }
+
+
+
+// --- inlined: ../../shared/buffer.js ---
 
 // The two renderers with precomputed pixel buffers can show the current
 // frame under the pointer while they prepare the newly exposed area.
@@ -101,7 +100,6 @@ function presentFrame(ctx, image, values, origin) {
   ctx.putImageData(image, dx, dy);
   return { dx, dy };
 }
-
 
 
 // --- inlined: ../../shared/anim.js ---
@@ -233,14 +231,6 @@ function hslToRgb(h, s, l) {
   return [Math.round(r * 255), Math.round(g * 255), Math.round(b * 255)];
 }
 
-function hueShift(h, degrees) {
-  return ((h + degrees) % 360 + 360) % 360;
-}
-
-function invertRgb(r, g, b) {
-  return [255 - r, 255 - g, 255 - b];
-}
-
 // The shared 0-1 ramp position -> {h, s} for a piece's two-stop palette.
 // Solid mode ignores `f` and always returns stop A; gradient mode lerps hue
 // between the two stops exactly as every piece's own per-element interpolation
@@ -299,104 +289,6 @@ function createResizeBatcher(container, onResize, maxDPR = 2) {
 
 
 // --- inlined: ../../shared/quality.js ---
-// shared/quality.js
-//
-// Ported from cc-webgl/src/core/QualityManager.ts's tier/hysteresis state
-// machine, adapted from THREE.js render settings (maxDPR/postProcessing/
-// shadows) to a density/particle-count multiplier for canvas-2D pieces.
-// Same FULL/REDUCED/FALLBACK tier vocabulary as cc-webgl.
-
-const QUALITY_PROFILES = {
-  FULL: { tier: 'FULL', particleScale: 1, throttleHidden: false },
-  REDUCED: { tier: 'REDUCED', particleScale: 0.5, throttleHidden: true },
-  FALLBACK: { tier: 'FALLBACK', particleScale: 0, throttleHidden: true },
-};
-
-// Consecutive samples required before a tier downgrade/upgrade, so a single
-// fast/slow frame doesn't flip tiers.
-const QUALITY_HYSTERESIS_SAMPLES = 5;
-const QUALITY_SLOW_FRAME_MS = 32; // ~30fps
-const QUALITY_FAST_FRAME_MS = 14; // ~70fps, headroom before upgrading
-
-/** capabilityProbe: () => boolean, false => low-end/no-canvas2d signal.
- * reducedMotion: boolean, prefers-reduced-motion; clamps to REDUCED and
- * suspends automatic upgrade back to FULL. */
-function createQualityManager({ capabilityProbe, reducedMotion = false } = {}) {
-  const hasCapability = capabilityProbe ? capabilityProbe() : true;
-  let tier = hasCapability ? 'FULL' : 'FALLBACK';
-  let reduced = reducedMotion;
-  let consecutiveSlow = 0;
-  let consecutiveFast = 0;
-  let overridden = false;
-
-  if (reduced && tier === 'FULL') tier = 'REDUCED';
-
-  function setTier(next) {
-    tier = next;
-  }
-
-  return {
-    get tier() {
-      return tier;
-    },
-    get profile() {
-      return QUALITY_PROFILES[tier];
-    },
-    setReducedMotion(matches) {
-      reduced = matches;
-      if (reduced && tier === 'FULL') {
-        consecutiveSlow = 0;
-        consecutiveFast = 0;
-        setTier('REDUCED');
-      }
-    },
-    // Manually pin the tier (e.g. a demo/debug UI). Latches: reportFrameTime()
-    // no-ops until releaseOverride() is called.
-    forceTier(next) {
-      overridden = true;
-      consecutiveSlow = 0;
-      consecutiveFast = 0;
-      setTier(next);
-    },
-    releaseOverride() {
-      overridden = false;
-    },
-    // Feed a frame time in ms; returns the (possibly unchanged) tier after
-    // hysteresis.
-    reportFrameTime(ms) {
-      if (overridden) return tier;
-      if (tier === 'FALLBACK') return tier; // not exited by frame timing
-      if (reduced && tier === 'REDUCED') return tier; // reduced-motion pins at REDUCED
-
-      if (ms >= QUALITY_SLOW_FRAME_MS) {
-        consecutiveSlow += 1;
-        consecutiveFast = 0;
-      } else if (ms <= QUALITY_FAST_FRAME_MS) {
-        consecutiveFast += 1;
-        consecutiveSlow = 0;
-      } else {
-        consecutiveSlow = 0;
-        consecutiveFast = 0;
-      }
-
-      if (consecutiveSlow >= QUALITY_HYSTERESIS_SAMPLES && tier === 'FULL') {
-        setTier('REDUCED');
-        consecutiveSlow = 0;
-      } else if (
-        consecutiveFast >= QUALITY_HYSTERESIS_SAMPLES &&
-        tier === 'REDUCED' &&
-        !reduced
-      ) {
-        setTier('FULL');
-        consecutiveFast = 0;
-      }
-      return tier;
-    },
-  };
-}
-
-/** True if the environment signals prefers-reduced-motion:reduce. Returns
- * false (not "unknown") when matchMedia is unavailable. */
 function prefersReducedMotion() {
   if (typeof window === 'undefined' || !window.matchMedia) return false;
   try {
@@ -408,6 +300,7 @@ function prefersReducedMotion() {
 
 
 // --- piece script ---
+
 
 
 
@@ -1699,35 +1592,4 @@ function prefersReducedMotion() {
   const loop = createLoop({ onFrame });
   loop.start();
 
-  // SVG export: a capped, evenly sampled share of the dots in the current frame (stars, lights, links, airglow, aurora)
-  // as circles in canvas space, coloured through the same table. The nebulae, the galaxies and the body's grain are
-  // raster, and so is the stipple's accumulated brightness: use PNG for those.
-  const SVG_CAP = 24000;
-  function svgCircles() {
-    if (!renderer) return [];
-    const got = [];
-    sink = got;
-    try { renderer.frame(...clocksFor(scene)); } finally { sink = null; }
-    const lit = [];
-    for (let i = 0; i < got.length; i += 4) {
-      const px = renderer.pixel(got[i + 3], got[i + 2]);
-      if (px.level >= 0.04) lit.push(got[i], got[i + 1], px.rgb);
-    }
-    const n = lit.length / 3, stride = Math.max(1, Math.ceil(n / SVG_CAP)), out = [];
-    for (let i = 0; i < n; i += stride) out.push({ cx: lit[i * 3], cy: lit[i * 3 + 1], r: 0.55, fill: lit[i * 3 + 2], opacity: 1 });
-    return out;
-  }
-
-  document.getElementById('btn-png-2x')?.addEventListener('click', () => exportPng(canvas, { multiplier: 2 }));
-  document.getElementById('btn-png-4x')?.addEventListener('click', () => exportPng(canvas, { multiplier: 4 }));
-  document.getElementById('btn-svg')?.addEventListener('click', () => exportSvg([], { width: canvas.width, height: canvas.height, circles: svgCircles(), translate: previewShift }));
-  document.getElementById('btn-baked')?.addEventListener('click', () => {
-    bakeHtml({ sourceHtml: document.documentElement.outerHTML, values: panel.values }).catch((err) => console.error('bakeHtml failed', err));
-  });
-  document.getElementById('btn-source')?.addEventListener('click', () => {
-    exportSource().catch((err) => console.error('exportSource failed', err));
-  });
-  document.getElementById('btn-prompt')?.addEventListener('click', () => {
-    describeForAI({ pieceName: PIECE_ID, values: panel.values });
-  });
 </script></body></html>

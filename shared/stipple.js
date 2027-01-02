@@ -5,7 +5,6 @@ import { createLoop } from './anim.js';
 import { frameOffset } from './framing.js';
 import { turnView } from './turn.js';
 import { hslToRgb, paletteHsl } from './color.js';
-import { bakeHtml, describeForAI, exportPng, exportSource, exportSvg } from './export.js';
 
 export function grainRandom(seed) {
   return () => {
@@ -154,36 +153,30 @@ export function createStipple({ pieceId, title, defaults, presets, extraControls
     render(canvas);
   } });
   loop.start();
-  if (baked) return;
+  if (!baked) bindStipple({ canvas, render, expose, pieceId, title, values: v });
+}
 
-  // A public title can differ from the stable URL and saved-settings key.
+// @linefield editor-only
+import { bindExports, exportSvg } from './export.js';
+
+function bindStipple({ canvas, render, expose, pieceId, title, values }) {
+  // A title can differ from the saved-settings key.
   const label = document.querySelector('.lf-work');
   if (title && label) label.textContent = title;
-  for (const factor of [2, 4]) {
-    document.getElementById('btn-png-' + factor + 'x').onclick = () => {
-      const print = document.createElement('canvas');
-      print.width = canvas.width * factor;
-      print.height = canvas.height * factor;
-      render(print, factor);
-      exportPng(print);
-    };
-  }
-  document.getElementById('btn-svg').onclick = () => {
-    // A seeded reservoir keeps an unbiased, editable sample of the view,
-    // including the last layer. The PNG retains the full exposure.
-    const circles = [], capacity = 24000, random = grainRandom(18);
-    const { width, height } = canvas;
-    let seen = 0;
-    expose(1, (cx, cy, light, size) => {
-      if (cx < 0 || cy < 0 || cx >= width || cy >= height) return;
-      const i = ++seen <= capacity ? seen - 1 : Math.floor(random() * seen);
-      if (i < capacity) circles[i] = { cx, cy, opacity: Math.min(1, light), r: size / 2 };
-    });
-    exportSvg([], { width, height, circles });
-  };
-  document.getElementById('btn-baked').onclick = () => {
-    bakeHtml({ sourceHtml: document.documentElement.outerHTML, values: v }).catch(console.error);
-  };
-  document.getElementById('btn-source').onclick = () => exportSource().catch(console.error);
-  document.getElementById('btn-prompt').onclick = () => describeForAI({ pieceName: title || pieceId, values: v });
+  bindExports({
+    canvas, values, render, pieceName: title || pieceId,
+    svg() {
+      // A seeded reservoir keeps an unbiased, editable sample of the view,
+      // including the last layer. The PNG retains the full exposure.
+      const circles = [], capacity = 24000, random = grainRandom(18);
+      const { width, height } = canvas;
+      let seen = 0;
+      expose(1, (cx, cy, light, size) => {
+        if (cx < 0 || cy < 0 || cx >= width || cy >= height) return;
+        const i = ++seen <= capacity ? seen - 1 : Math.floor(random() * seen);
+        if (i < capacity) circles[i] = { cx, cy, opacity: Math.min(1, light), r: size / 2 };
+      });
+      exportSvg([], { width, height, circles });
+    },
+  });
 }

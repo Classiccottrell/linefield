@@ -10,22 +10,10 @@
 <style>
   html, body { margin: 0; height: 100%; background: #0a0a0d; overflow: hidden; }
   canvas { display: block; width: 100vw; height: 100vh; }
-  .lf-export-row { position: fixed; top: 12px; right: 12px; display: flex; gap: 6px; z-index: 9999; }
-  .lf-export-row button { background: #222; color: #eee; border: 1px solid #444; border-radius: 4px;
-    padding: 4px 8px; font: 11px -apple-system, sans-serif; cursor: pointer; }
 </style>
 </head>
 <body>
 <canvas id="canvas"></canvas>
-
-<div class="lf-export-row" data-lf-panel>
-  <button id="btn-baked">Baked HTML</button>
-  <button id="btn-source">Source</button>
-  <button id="btn-png-2x">PNG 2x</button>
-  <button id="btn-png-4x">PNG 4x</button>
-  <button id="btn-svg">SVG</button>
-  <button id="btn-prompt">Copy AI Prompt</button>
-</div>
 
 <script type="module">
   import { createControlPanel } from '../../shared/controls.js';
@@ -33,8 +21,8 @@
   import { createLoop } from '../../shared/anim.js';
   import { hslToRgb, paletteHsl } from '../../shared/color.js';
   import { rotatePoint } from '../../shared/project.js';
-  import { exportPng, exportSvg, bakeHtml, exportSource, describeForAI } from '../../shared/export.js';
-  import { createOrbit } from '../../shared/pointer.js';
+  import { createOrbit } from '../../shared/orbit.js';
+  import { bindExports, exportSvg } from '../../shared/export.js';
 
   // wireframe-lattice — one finite lattice sheet with crisp edges, floating
   // tilted in space and flexing slowly, brightest along its fold's crest.
@@ -297,28 +285,15 @@
   });
   loop.start();
 
-  // A slider can change after the last animation frame, even while paused.
-  // Redraw at the same instant so the print contains the current settings.
-  for (const multiplier of [2, 4]) {
-    document.getElementById('btn-png-' + multiplier + 'x')?.addEventListener('click', () => {
-      drawFrame(0, 0, currentValues);
-      exportPng(canvas, { multiplier });
-    });
-  }
-  document.getElementById('btn-svg')?.addEventListener('click', () => {
-    const paths = [];
-    drawFrame(0, 0, currentValues, paths);
-    exportSvg(paths, { width: canvas.width, height: canvas.height });
-  });
-  document.getElementById('btn-baked')?.addEventListener('click', () => {
-    bakeHtml({ sourceHtml: document.documentElement.outerHTML, values: panel.values })
-      .catch((err) => console.error('bakeHtml failed', err));
-  });
-  document.getElementById('btn-source')?.addEventListener('click', () => {
-    exportSource().catch((err) => console.error('exportSource failed', err));
-  });
-  document.getElementById('btn-prompt')?.addEventListener('click', () => {
-    describeForAI({ pieceName: PIECE_ID, values: panel.values });
+  // @linefield editor-only
+  if (panel) bindExports({
+    canvas, values: panel.values, pieceName: PIECE_ID,
+    refresh: () => drawFrame(0, 0, currentValues),
+    svg() {
+      const paths = [];
+      drawFrame(0, 0, currentValues, paths);
+      exportSvg(paths, { width: canvas.width, height: canvas.height });
+    },
   });
 </script>
 </body>

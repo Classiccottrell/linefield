@@ -8,23 +8,6 @@ export function frameOffset(values, width, height) {
   };
 }
 
-// The two renderers with precomputed pixel buffers can show the current
-// frame under the pointer while they prepare the newly exposed area.
-export function isReframing(canvas) {
-  return canvas.hasAttribute('data-lf-moving');
-}
-
-export function presentFrame(ctx, image, values, origin) {
-  const target = frameOffset(values, image.width, image.height);
-  const dx = Math.round(target.dx - origin.dx), dy = Math.round(target.dy - origin.dy);
-  if (dx || dy) {
-    ctx.fillStyle = values.invert ? '#f2f2f4' : '#0a0a0d';
-    ctx.fillRect(0, 0, image.width, image.height);
-  }
-  ctx.putImageData(image, dx, dy);
-  return { dx, dy };
-}
-
 // @linefield editor-only
 // The same drag drives the featured picture and the editor. Take the
 // angle from the start of the gesture so it never depends on event rate.
@@ -178,7 +161,7 @@ export function mountFraming({ canvas, values, defaults, setValue, persist }) {
     const { offsetX: x, offsetY: y, rotX, rotY, angle } = values;
     center.disabled = !x && !y;
     front.disabled = angles.every(key => home[key] === values[key]);
-    const moving = isReframing(canvas);
+    const moving = canvas.hasAttribute('data-lf-moving');
     const turning = canvas.getAttribute('data-lf-turning');
     guides.hidden = !moving;
     coords.hidden = !(moving || turning);

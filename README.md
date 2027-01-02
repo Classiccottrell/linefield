@@ -61,8 +61,9 @@ to bring them back. On a phone, open the sheet from its handle and use the
   plus Bias Cut redraw at print resolution. Earlier pieces upscale the canvas.
 - **SVG** gives you editable geometry. Use PNG to preserve colour, glow and grain.
   Thunderhead, Fog Bank and Bias Cut export up to 24,000 editable circles.
-- **Source** is the original piece HTML. Keep the relative path to `shared/`
-  when editing it.
+- **Source** gives you the editable page. Keep the matching `shared/` folder
+  from the same version and preserve the relative path. For a single
+  file that runs offline, choose **Baked HTML**.
 - **Copy AI Prompt** copies a text description with your current settings.
 
 ## Using a piece in your own site
@@ -140,9 +141,9 @@ already declared there.
 </script>
 ```
 
-The source includes export buttons in a static `.lf-export-row`. Remove
-that row for a manual integration. Baked HTML removes it automatically.
-A hand-written object replaces the full configuration, including the
+Only the editor creates the export menu. Providing baked values also
+hides the menu if you embed the source directly. A hand-written object
+replaces the full configuration, including the
 piece-specific controls. Copy the settings from the chosen piece's
 export to get the right keys.
 
