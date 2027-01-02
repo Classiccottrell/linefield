@@ -9,6 +9,9 @@ import { DETERMINISTIC_INIT } from './deterministic.mjs';
 import { select } from './targets.mjs';
 import { serveRepo } from './serve.mjs';
 
+const pieces = select(loadManifest());
+const includes = (...slugs) => pieces.some(p => slugs.includes(p.slug));
+
 const { server, base } = await serveRepo(fileURLToPath(new URL('../', import.meta.url)), 0);
 const browser = await chromium.launch({ args: ['--disable-accelerated-2d-canvas', '--use-angle=swiftshader'] });
 const errors = [];
@@ -92,7 +95,6 @@ async function checkSpin(page, slug) {
 
 async function checkDrawings() {
   const page = await open(960, 600);
-  const pieces = select(loadManifest());
   for (const { slug } of pieces) {
     await page.goto(base + '/pieces/' + slug + '/');
     await page.waitForSelector('#canvas[tabindex]:not([data-pending])');
@@ -138,6 +140,7 @@ async function checkDrawings() {
 }
 
 async function checkControls() {
+  if (!includes('folded-distance')) return;
   const page = await open(1000, 800);
   const url = base + '/pieces/folded-distance/';
   await page.goto(url + '?preset=neon');
@@ -202,6 +205,7 @@ async function checkRoom(page, actions, neighbor, width) {
 }
 
 async function checkTurns() {
+  if (!includes('veil-current', 'lacuna')) return;
   const page = await open(1000, 750);
   await page.goto(base + '/pieces/veil-current/');
   await page.click('[data-preset="ink"]');
@@ -275,6 +279,7 @@ async function checkTurns() {
 // A second object samples Flow Field in viewport space. Its particles
 // should follow the same strokes after a spin and a move.
 async function checkFlowTurn() {
+  if (!includes('flow-field')) return;
   const page = await open(1000, 600);
   await page.goto(base + '/pieces/flow-field/');
   await page.waitForSelector('#canvas[tabindex]');
@@ -312,6 +317,7 @@ async function checkFlowTurn() {
 // Export inside the debounce window, then compare with a separate full
 // render of the same view. Keep the clock under test control throughout.
 async function checkNebulaStills() {
+  if (!includes('dark-nebula')) return;
   const page = await open(420, 320);
   await page.addInitScript(DETERMINISTIC_INIT);
   await page.goto(base + '/pieces/dark-nebula/');
@@ -348,6 +354,7 @@ async function checkNebulaStills() {
 }
 
 async function checkFeature() {
+  if (!includes('folded-distance')) return;
   const page = await open(1366, 900);
   await page.route('https://fonts.googleapis.com/**', route => route.fulfill({ contentType: 'text/css', body: '' }));
   await page.goto(base + '/?collection=scenery');
@@ -419,6 +426,8 @@ async function checkFeature() {
 // Loading a named preset must not consume an extra set of random
 // particles, or mark a newly baked sky as ready before its first frame.
 async function checkStandaloneTurns() {
+  const examples = ['flow-field', 'rainfall', 'signal-sphere'].filter(slug => includes(slug));
+  if (!examples.length) return;
   const editor = await open(480, 640);
   await editor.addInitScript(DETERMINISTIC_INIT);
   const offline = await open(480, 640);
@@ -428,7 +437,7 @@ async function checkStandaloneTurns() {
     window.__step(16);
     return document.querySelector('#canvas').toDataURL();
   });
-  for (const slug of ['flow-field', 'rainfall', 'signal-sphere']) {
+  for (const slug of examples) {
     await editor.goto(base + '/pieces/' + slug + '/?preset=neon');
     const first = await frame(editor);
     await editor.mouse.move(120, 250);
@@ -454,10 +463,11 @@ async function checkStandaloneTurns() {
   }
   await editor.close();
   await offline.close();
-  console.log('  seeded particles and cold-start globe match the turned editor offline');
+  console.log('  turned editor matches the offline file for', examples.join(', '));
 }
 
 async function checkTouchAndExport() {
+  if (!includes('salt-meridian')) return;
   const page = await open(360, 640, true);
   const client = await page.context().newCDPSession(page);
   const touch = (type, ...points) => client.send('Input.dispatchTouchEvent', { type, touchPoints: points });

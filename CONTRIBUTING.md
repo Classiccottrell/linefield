@@ -93,7 +93,12 @@ after changing the capture environment or to bypass reuse.
 Run `npm run qa` for the changes since the common ancestor with
 `origin/main`, including local edits. Pull requests use the same checks
 against the base revision. All runs check the manifest, geometry, shared
-current, QA tooling and collection. A documentation edit needs no browser.
+current, QA tooling and collection. Documentation and archive-only edits
+need no browser. Python 3 checks each file in `stills.zip` against the
+manifest and the PNG on disk. CI requires that check. On a machine
+without Python the test reports a skip. Quick QA renders identical fresh and
+published HTML once offline. If the wrappers differ it checks both files.
+Release QA always reopens every committed download separately.
 A shared or unrecognized input, or missing Git history, selects all drawings.
 
 - `npm run qa -- relay mooring` checks just these drawings and common controls.
@@ -111,7 +116,7 @@ full checks on the committed artifacts. The control audit runs last.
 
 | Command | What it checks |
 | --- | --- |
-| `npm run test-tools` | Scope selection and cache invalidation work. |
+| `npm run test-tools` | Check selection, capture reuse and the contents of `stills.zip`. |
 | `npm run verify` | The manifest agrees with the pieces and README. |
 | `npm run test-current` | The shared page current matches Forma’s contract. |
 | `npm run test-drawings` | Parallax speed and lens geometry work. SVGs preserve strokes, dots, polygons and text. |

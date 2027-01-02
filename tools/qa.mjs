@@ -53,11 +53,11 @@ if (gallery) {
 if (wake && scripts['test-wake']) run('test-wake');
 if (drawings.length) {
   execFileSync(process.execPath, ['tools/test-presets.mjs', 'relay', ...subset], { stdio: 'inherit' });
-  if (scripts['test-atmospheres']) run('test-atmospheres');
+  if (scripts['test-atmospheres']) run('test-atmospheres', ...subset);
   run('test-source', ...subset);
   run('test-position', ...subset);
   run('test-bake-fresh', '--check-committed', ...subset);
-  run('test-baked', ...subset);
+  if (release) run('test-baked');
 }
 if (drawings.length) run('test-interactions', ...subset);
 else if (wake) run('test-interactions', '--wake');

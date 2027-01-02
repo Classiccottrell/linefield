@@ -117,40 +117,45 @@ function samplePoints(control) {
   return [0, 0.19, 0.43, 0.71, 1].map((f) => min + f * (max - min));
 }
 
-async function auditPiece(page, base, { slug }, quick) {
-  const render = (steps, name = null, value = null) =>
-    renderVariant(page, base, slug, name, value, steps);
+async function auditPiece(pages, base, { slug }, quick) {
+  // Each page gets its own seeded clock and a fresh document per value.
+  // Keep at most two canvas renders in flight, even for six colour stops.
+  async function render(steps, name, values) {
+    const images = [];
+    for (let i = 0; i < values.length; i += pages.length) {
+      const batch = values.slice(i, i + pages.length);
+      images.push(...await Promise.all(batch.map((v, j) =>
+        renderVariant(pages[j], base, slug, name, v, steps))));
+    }
+    return images;
+  }
   const steps = quick ? 12 : STEPS;
-  const d1 = await render(steps);
-  const controls = await getControls(page);
+  const baseline = changedPercent(...await render(steps, null, [null, null]));
+  const controls = await getControls(pages[0]);
   if (!controls.length) throw new Error(slug + ': missing control specs');
-  const baseline = changedPercent(d1, await render(steps));
-  if (quick && baseline >= LIVE_THRESHOLD) return auditPiece(page, base, { slug }, false);
+  if (quick && baseline >= LIVE_THRESHOLD) return auditPiece(pages, base, { slug }, false);
 
   const results = [];
   let retries = 0;
-  for (const control of controls) {
+  for (const { name, label, ...control } of controls) {
     const points = samplePoints(control);
-    // Try two separated values (avoiding a full revolution). A slow
-    // simulation or a subtle change gets the complete release test.
+    // Avoid a full revolution. A slow simulation or a subtle change
+    // gets every value at the release frame.
     if (quick && points.length >= 2) {
       const second = points.length > 2 ? points.at(-2) : points[1];
-      const score = changedPercent(await render(steps, control.name, points[0]),
-        await render(steps, control.name, second));
+      const score = changedPercent(...await render(steps, name, [points[0], second]));
       if (score >= LIVE_THRESHOLD) {
-        results.push({ label: control.label, score, live: true });
+        results.push({ label, score, live: true });
         continue;
       }
       retries++;
     }
-    const renders = [];
-    let best = 0;
-    for (const value of points) {
-      const next = await render(STEPS, control.name, value);
-      for (const prev of renders) best = Math.max(best, changedPercent(prev, next));
-      renders.push(next);
+    const images = await render(STEPS, name, points);
+    let score = 0;
+    for (let i = 1; i < images.length; i++) {
+      for (let j = 0; j < i; j++) score = Math.max(score, changedPercent(images[i], images[j]));
     }
-    results.push({ label: control.label, score: best, live: best >= LIVE_THRESHOLD });
+    results.push({ label, score, live: score >= LIVE_THRESHOLD });
   }
   if (quick) console.log(`Quick audit: ${retries}/${controls.length} needed full sampling.`);
   return { slug, baseline, results };
@@ -168,12 +173,12 @@ async function main() {
   try {
     const context = await browser.newContext({ viewport: { width: 1280, height: 800 } });
     await context.addInitScript(DETERMINISTIC_INIT);
-    const page = await context.newPage();
+    const pages = await Promise.all([context.newPage(), context.newPage()]);
 
     const report = [];
     for (const p of targets) {
       process.stderr.write(`auditing ${p.slug}...\n`);
-      const r = await auditPiece(page, base, p, args.includes('--quick'));
+      const r = await auditPiece(pages, base, p, args.includes('--quick'));
       report.push(r);
       const flag = r.baseline >= LIVE_THRESHOLD ? `  [WARN non-deterministic baseline: ${r.baseline.toFixed(2)}]` : '';
       console.log(`\n== ${r.slug} ==${flag}`);

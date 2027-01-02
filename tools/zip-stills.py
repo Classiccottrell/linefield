@@ -1,8 +1,21 @@
-"""Deterministic fallback for the stills archive when `zip` is unavailable."""
+"""Check the published stills or pack them reproducibly when `zip` is unavailable."""
 
+import json
 import pathlib
 import sys
 import zipfile
+
+
+if sys.argv[1:] == ["--check"]:
+    root = pathlib.Path(__file__).resolve().parent.parent
+    names = sorted(p["slug"] + ".png" for p in json.loads((root / "pieces.json").read_text()))
+    with zipfile.ZipFile(root / "stills.zip") as archive:
+        if sorted(archive.namelist()) != names:
+            sys.exit("stills.zip entries differ from pieces.json")
+        for name in names:
+            if archive.read(name) != (root / "stills" / name).read_bytes():
+                sys.exit(f"stills.zip does not match stills/{name}")
+    sys.exit(0)
 
 
 output = pathlib.Path(sys.argv[1])

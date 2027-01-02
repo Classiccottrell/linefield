@@ -3,8 +3,8 @@
 // breaks the bake process. The cursor-modes import once failed this way.
 //
 // CI also compares the current animation and default values with the script
-// in downloads/. Checking the script ignores screen-specific canvas sizes.
-// test-baked.mjs separately opens the complete committed HTML offline.
+// in downloads/. A byte-identical pair only needs one offline render in
+// quick QA. Different wrappers (including screen sizes) get both renders.
 //
 // Run: node tools/test-bake-fresh.mjs [slug] [--check-committed]
 import { chromium } from 'playwright';
@@ -19,9 +19,13 @@ import { checkExport } from './check-export.mjs';
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 
 const checkCommitted = process.argv.includes('--check-committed');
-const slugs = select(readdirSync(join(ROOT, 'pieces'), { withFileTypes: true })
-  .filter(d => d.isDirectory() && d.name !== '_template').map(d => d.name).sort(),
-  process.argv.slice(2).filter(arg => arg !== '--check-committed'));
+const sources = readdirSync(join(ROOT, 'pieces'), { withFileTypes: true })
+  .filter(d => d.isDirectory() && d.name !== '_template').map(d => d.name).sort();
+const slugs = select(sources, process.argv.slice(2).filter(arg => arg !== '--check-committed'));
+if (checkCommitted && slugs.length === sources.length) {
+  const extra = readdirSync(join(ROOT, 'downloads')).filter(f => f.endsWith('.html') && !sources.includes(f.slice(0, -5)));
+  if (extra.length) throw new Error('Downloads without a drawing: ' + extra.join(', '));
+}
 
 function animationScript(file) {
   if (!existsSync(file)) return null;
@@ -38,7 +42,9 @@ try {
   for (const slug of slugs) {
     // Bake it live: load the real piece, click its real "Baked HTML"
     // button, capture the file the real bakeHtml() download path produces.
-    const bakeCtx = await browser.newContext({ acceptDownloads: true });
+    const bakeCtx = await browser.newContext({
+      viewport: { width: 1280, height: 800 }, deviceScaleFactor: 0.5, acceptDownloads: true,
+    });
     const bakePage = await bakeCtx.newPage();
     const bakeErrors = [];
     bakePage.on('pageerror', (e) => bakeErrors.push(String(e)));
@@ -86,6 +92,11 @@ try {
       const published = animationScript(join(ROOT, 'downloads', slug + '.html'));
       if (!fresh || fresh !== published) {
         failures.push(slug + ': downloads/' + slug + '.html has different code or defaults. Run npm run build.');
+        continue;
+      }
+      const committed = join(ROOT, 'downloads', slug + '.html');
+      if (!readFileSync(committed).equals(readFileSync(bakedPath))) {
+        await checkExport(browser, committed, slug + '.html', failures);
       }
     }
 

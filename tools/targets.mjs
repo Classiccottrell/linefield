@@ -20,11 +20,11 @@ export function affected(paths, slugs) {
       const slug = drawing[1] || drawing[2];
       if (!slugs.includes(slug)) return all;
       changed.add(slug);
-    } else if (/^(?:index\.html$|pieces\.json$|collections\.json$|home\/|layout\/|tools\/templates\/|stills\.zip$)/.test(path)) {
+    } else if (/^(?:index\.html$|pieces\.json$|collections\.json$|home\/|layout\/|tools\/templates\/)/.test(path)) {
       gallery = true;
     } else if (path.startsWith('interactions/')) {
       wake = true;
-    } else if (!/^(?:[^/]+\.md$|docs\/|skills\/|LICENSE$|\.gitignore$)/.test(path)) {
+    } else if (!/^(?:stills\.zip$|[^/]+\.md$|docs\/|skills\/|LICENSE$|\.gitignore$)/.test(path)) {
       return all;
     }
   }

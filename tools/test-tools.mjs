@@ -1,4 +1,5 @@
 import test from 'node:test';
+import { spawnSync } from 'node:child_process';
 import assert from 'node:assert/strict';
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -9,7 +10,7 @@ import { affected, select } from './targets.mjs';
 test('scope changes by drawing, keeping shared and unknown changes broad', () => {
   const all = ['a', 'b', 'c'];
   const plan = paths => affected(paths, all);
-  assert.deepEqual(plan(['README.md', 'docs/notes.md']), { drawings: [], gallery: false, wake: false });
+  assert.deepEqual(plan(['README.md', 'docs/notes.md', 'stills.zip']), { drawings: [], gallery: false, wake: false });
   assert.deepEqual(plan(['pieces/a/index.html', 'downloads/a.html', 'thumbs/b.webp', 'stills/b.png',
     'index.html', 'stills.zip']), { drawings: ['a', 'b'], gallery: true, wake: false });
   assert.deepEqual(plan(['layout/view.js']), { drawings: [], gallery: true, wake: false });
@@ -20,6 +21,13 @@ test('scope changes by drawing, keeping shared and unknown changes broad', () =>
   assert.deepEqual(select(all, []), all);
   assert.deepEqual(select(all, ['c', 'c']), ['c']);
   assert.throws(() => select(all, ['a', 'typo']), /typo/);
+});
+
+test('the published archive matches the full set of stills', t => {
+  const result = spawnSync('python3', ['tools/zip-stills.py', '--check'], { encoding: 'utf8' });
+  if (result.error?.code === 'ENOENT' && !process.env.CI) return t.skip('Archive comparison needs Python 3');
+  assert.ifError(result.error);
+  assert.equal(result.status, 0, result.stderr);
 });
 
 test('rebuild only verified misses, and rebuild the archive independently', t => {
