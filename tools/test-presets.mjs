@@ -1,45 +1,35 @@
 // tools/test-presets.mjs — gate for the preset mechanism.
 // Run: node tools/test-presets.mjs [slug]   (default: flow-field)
 import { chromium } from 'playwright';
-import { createServer } from 'node:http';
-import { readFileSync, existsSync, statSync } from 'node:fs';
-import { join, dirname, extname } from 'node:path';
+import { serveRepo } from './serve.mjs';
+import { DETERMINISTIC_INIT, stepFrames } from './deterministic.mjs';
+import { select } from './targets.mjs';
+import { readFileSync } from 'node:fs';
+import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
-const MIME = { '.html': 'text/html', '.js': 'text/javascript', '.json': 'application/json', '.png': 'image/png' };
-
-function serveRepo(port) {
-  const server = createServer((req, res) => {
-    let p = join(ROOT, decodeURIComponent(req.url.split('?')[0]));
-    if (existsSync(p) && statSync(p).isDirectory()) p = join(p, 'index.html');
-    if (!existsSync(p)) { res.writeHead(404); return res.end('nope'); }
-    res.writeHead(200, { 'content-type': MIME[extname(p)] || 'application/octet-stream' });
-    res.end(readFileSync(p));
-  });
-  return new Promise((r) => server.listen(port, () => r(server)));
-}
-
+const pieces = JSON.parse(readFileSync(join(ROOT, 'pieces.json'), 'utf8'));
+const targets = select(pieces, process.argv.slice(3));
 const slug = process.argv[2] || 'flow-field';
-const PORT = 7801;
-const base = `http://localhost:${PORT}`;
 const failures = [];
 const check = (name, ok, detail = '') => {
   if (ok) console.log(`  PASS  ${name}`);
   else { console.log(`  FAIL  ${name}${detail ? ' — ' + detail : ''}`); failures.push(name); }
 };
 
-const server = await serveRepo(PORT);
+const { server, base } = await serveRepo(ROOT, 0);
 const browser = await chromium.launch();
 
 async function open(query = '', targetSlug = slug) {
   const ctx = await browser.newContext({ viewport: { width: 900, height: 600 } });
+  await ctx.addInitScript(DETERMINISTIC_INIT);
   const page = await ctx.newPage();
+  const errors = [];
+  page.on('pageerror', e => errors.push(String(e)));
   await page.goto(`${base}/pieces/${targetSlug}/${query}`, { waitUntil: 'load' });
-  await page.evaluate(() => localStorage.clear());
-  await page.reload({ waitUntil: 'load' });
-  await page.waitForTimeout(600);
-  return { ctx, page };
+  if (errors.length) throw new Error(targetSlug + ': ' + errors.join(', '));
+  return { ctx, page, errors };
 }
 
 // 1. The global exposes the declared vocabulary.
@@ -60,31 +50,22 @@ async function open(query = '', targetSlug = slug) {
   await ctx.close();
 }
 
-// 3. Clicking a chip changes what is drawn.
-{
+// Hold the seed and animation time fixed so normal motion cannot pass
+// the comparison on behalf of a broken preset button.
+async function frame(preset) {
   const { ctx, page } = await open();
-  const before = await page.evaluate(() => document.querySelector('#canvas').toDataURL());
-  await page.click('.lf-chip[data-preset="ink"]');
-  await page.waitForTimeout(900);
-  const after = await page.evaluate(() => document.querySelector('#canvas').toDataURL());
-  check('clicking a chip changes the render', before !== after);
-  check('active chip is marked',
-    await page.getAttribute('.lf-chip[data-preset="ink"]', 'aria-pressed') === 'true');
+  if (preset) {
+    const chip = page.locator(`.lf-chip[data-preset="${preset}"]`);
+    await chip.click();
+    check(preset + ' is marked active', await chip.getAttribute('aria-pressed') === 'true');
+  }
+  await stepFrames(page, 25);
+  const image = await page.evaluate(() => document.querySelector('#canvas').toDataURL());
   await ctx.close();
+  return image;
 }
-
-// 4. Two different presets render differently from each other.
-{
-  const { ctx, page } = await open();
-  await page.click('.lf-chip[data-preset="whisper"]');
-  await page.waitForTimeout(900);
-  const a = await page.evaluate(() => document.querySelector('#canvas').toDataURL());
-  await page.click('.lf-chip[data-preset="neon"]');
-  await page.waitForTimeout(900);
-  const b = await page.evaluate(() => document.querySelector('#canvas').toDataURL());
-  check('two presets render differently', a !== b);
-  await ctx.close();
-}
+check('clicking a chip changes the render', await frame() !== await frame('ink'));
+check('two presets render differently', await frame('whisper') !== await frame('neon'));
 
 // 5. Switching A -> B strands no value from A. neon and drift have
 // asymmetric key sets (neon declares saturation/glow, which drift omits;
@@ -94,12 +75,9 @@ async function open(query = '', targetSlug = slug) {
 {
   const { ctx, page } = await open();
   await page.click('.lf-reset');
-  await page.waitForTimeout(200);
   const defaults = await page.evaluate(() => ({ ...window.__LF_VALUES__ }));
   await page.click('.lf-chip[data-preset="neon"]');
-  await page.waitForTimeout(300);
   await page.click('.lf-chip[data-preset="drift"]');
-  await page.waitForTimeout(300);
   const stranded = await page.evaluate((defaults) => {
     const declaredDrift = window.__LF_PRESETS__.drift;
     const declaredNeon = window.__LF_PRESETS__.neon;
@@ -128,9 +106,8 @@ async function open(query = '', targetSlug = slug) {
   await ctx.close();
 
   const bogus = await open('?preset=not-a-preset');
-  const errs = [];
-  bogus.page.on('pageerror', (e) => errs.push(String(e)));
-  await bogus.page.waitForTimeout(400);
+  const errs = bogus.errors;
+  await stepFrames(bogus.page, 25);
   const drew = await bogus.page.evaluate(() => document.querySelector('#canvas').toDataURL().length > 5000);
   check('unknown ?preset opens the piece normally', drew && errs.length === 0, errs.join(','));
   await bogus.ctx.close();
@@ -140,7 +117,6 @@ async function open(query = '', targetSlug = slug) {
 {
   const { ctx, page } = await open();
   await page.click('.lf-chip[data-preset="ink"]');
-  await page.waitForTimeout(200);
   await page.evaluate(() => {
     // Pinned to Scale by label, not position: every piece declares it and it
     // stays a plain slider, unlike a positional index into .lf-row.
@@ -150,7 +126,6 @@ async function open(query = '', targetSlug = slug) {
     el.value = String(Number(el.value) === 0 ? 1 : 0);
     el.dispatchEvent(new Event('input', { bubbles: true }));
   });
-  await page.waitForTimeout(200);
   const still = await page.$$eval('.lf-chip[aria-pressed="true"]', (e) => e.length);
   check('moving a slider clears the active chip', still === 0);
   await ctx.close();
@@ -167,21 +142,11 @@ async function open(query = '', targetSlug = slug) {
 // it falls back to the CURRENT value, not the default, so a bad enum
 // preset would silently strand whatever the previous preset left there.)
 //
-// Runs across every piece in pieces.json, not just `slug`. Checks 1-7
-// above exercise the shared preset MECHANISM (applyValues, chip wiring,
-// ?preset= on load) — one piece is representative evidence for that, since
-// the mechanism is shared code. This check instead validates each piece's
-// own preset DATA, which is piece-specific and not exercised at all by
-// running only `slug`; CI invokes this file with one slug argument
-// (`node tools/test-presets.mjs relay`), so without sweeping here this
-// check would only ever validate relay's own five presets. It's cheap to
-// sweep — a page.evaluate reading two already-declared globals per piece,
-// no chip clicks, no waitForTimeout — unlike checks 3/4/5/7 above, which is
-// why only this one sweeps all twelve while the rest stay pinned to one.
+// The first slug exercises the shared preset UI. Check the vocabulary on
+// every drawing by default, or just the requested subset during editing.
 {
-  const allSlugs = JSON.parse(readFileSync(join(ROOT, 'pieces.json'), 'utf8')).map((p) => p.slug);
   const violations = [];
-  for (const pieceSlug of allSlugs) {
+  for (const { slug: pieceSlug } of targets) {
     const { ctx, page } = await open('', pieceSlug);
     const pieceViolations = await page.evaluate(() => {
       const specs = window.__LF_SPECS__ || [];
@@ -214,7 +179,7 @@ async function open(query = '', targetSlug = slug) {
     violations.push(...pieceViolations.map((v) => `${pieceSlug}.${v}`));
     await ctx.close();
   }
-  check('preset values are within control ranges and enum vocabularies (all pieces)',
+  check('preset values are within control ranges and enum vocabularies',
     violations.length === 0, violations.join('; '));
 }
 

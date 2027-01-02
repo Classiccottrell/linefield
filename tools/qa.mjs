@@ -1,0 +1,54 @@
+// Local changes and pull requests share the fast path. Time-consuming
+// visual comparisons are separate commands, even on a release.
+import { execFileSync } from 'node:child_process';
+import { readFileSync } from 'node:fs';
+import { affected, select } from './targets.mjs';
+
+function changes() {
+  const git = (...args) => execFileSync('git', args, { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] });
+  try {
+    const base = process.env.LF_QA_BASE || git('merge-base', 'HEAD', 'origin/main').trim();
+    if (!/^[0-9a-f]{40}$/.test(base)) throw new Error('expected a full base SHA');
+    return (git('diff', '--no-renames', '--name-only', '-z', base, '--') +
+      git('ls-files', '--others', '--exclude-standard', '-z')).split('\0').filter(Boolean);
+  } catch (error) {
+    console.warn('Using the sample. Cannot read the base revision.', error.message);
+    return null;
+  }
+}
+
+const { scripts } = JSON.parse(readFileSync('package.json', 'utf8'));
+const slugs = JSON.parse(readFileSync('pieces.json', 'utf8')).map(p => p.slug);
+const args = process.argv.slice(2);
+const install = args[0] === '--install-browser';
+if (install) args.shift();
+const release = args[0] === '--release';
+const broad = release || args[0] === '--all';
+if (broad && args.length > 1) throw new Error('A collection run cannot be limited to individual drawings.');
+const { drawings, gallery, layout, wake } = broad
+  ? { drawings: slugs, gallery: true, layout: true, wake: true }
+  : args.length ? { drawings: select(slugs, args) } : affected(changes(), slugs);
+
+function run(name, ...extra) {
+  execFileSync('npm', ['run', name, ...(extra.length ? ['--', ...extra] : [])], { stdio: 'inherit' });
+}
+
+console.log(`${release ? 'Release' : 'Quick'} QA · ${drawings.length}/${slugs.length} drawings` +
+  (gallery ? ' · gallery' : '') + (layout ? ' · Layout' : '') + (wake ? ' · Wake' : ''));
+for (const name of ['test-tools', 'verify', 'test-current', 'test-drawings', 'collection-check']) run(name);
+if (!drawings.length && !gallery && !layout && !wake) {
+  console.log('No browser changes. Pass a drawing name to check its export.');
+  process.exit(0);
+}
+if (install) execFileSync('npx', ['playwright', 'install', '--with-deps', 'chromium'], { stdio: 'inherit' });
+if (drawings.length) run('test-bake-fresh', '--check-committed', ...(broad ? [] : ['--smoke', ...drawings]));
+if (gallery) run('test-gallery');
+if (layout && scripts['test-layout']) run('test-layout');
+if (scripts['test-wake'] && wake) run('test-wake');
+else if (wake && !broad) run('test-interactions', '--wake');
+if (release) {
+  execFileSync(process.execPath, ['tools/test-presets.mjs', 'relay'], { stdio: 'inherit' });
+  run('test-source');
+  run('test-position');
+  if (scripts['test-atmospheres']) run('test-atmospheres');
+}

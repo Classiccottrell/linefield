@@ -128,7 +128,7 @@ This queue sets the next release priorities. The December 5 queue below records 
 1. Lead with a playable file, a matched before/after for revised pieces, one full loop and a still at the intended rest frame. For new work compare with the two nearest neighbors in the collection. The question for a fresh viewer is what happened and where their eye went first.
 2. Show the real gallery card, a 1280 × 800 full composition and a 390 px phone layout. Put a headline in the declared safe area. Compare all five presets at the same seed and time. At least two should materially change the arrangement or movement a designer can use.
 3. Exercise the piece-specific control at minimum, default and maximum, then check reduced motion, focus and touch. Verify the fresh bake captures a user's edits, the gallery download opens offline with its defaults, and PNG/SVG preserve the intended framing. Follow the source and archive contracts in [CONTRIBUTING.md](CONTRIBUTING.md).
-4. Before release run build, verify, collection-check, test-current, test-bake-fresh, test-baked, test-source, test-interactions and audit-controls. Review the generated files in the PR. Carry the owner's visual decision and the evidence into the next piece. The two study names are provisional pending the project's private name check.
+4. Before release run `npm run build` and `npm run qa:release`. Use a targeted interaction or control check for the behavior changed. Review the generated files in the PR. Carry the owner's visual decision and the evidence into the next piece. The two study names are provisional pending the project's private name check.
 
 The React Bits sample showed how a piece-specific control, distinct presets and a page-context preview can make an animation easier to judge. Here the primary controls govern a trajectory, a scan and an approach. Each should help the viewer understand a different event. After the independent releases, exercise the existing Forma pairing with the published `funnel` bake and shared pointer, pause and offline behavior. Keep the broader masking study in L2 for a later collection. [Reference observations](https://github.com/Classiccottrell/forma/blob/ba21707/app/reviews/2026-12-05-review.md) · [Forma roadmap](https://github.com/Classiccottrell/forma/blob/main/REACT_BITS_PRODUCTION_ROADMAP.md)
 
@@ -196,13 +196,11 @@ having.
 - **One named chunk at a time.** Each chunk ends with a preview, a short
   change summary, and an explicit list of anything unresolved. A finished
   chunk does not expand into the next one.
-- **Run the gates before calling a piece done:**
-  `node tools/build.mjs --verify-only`, `npm run test-drawings`,
-  `npm run test-bake-fresh -- --check-committed`,
-  `npm run test-baked`, `npm run test-source`, `npm run test-gallery`,
-  `npm run test-position`, `npm run test-interactions`,
-  `npm run audit-controls`. Regenerate `thumbs/` and `downloads/` with
-  `npm run build`; never hand-edit generated output.
+- **Review time · 2 January.** See the [feature and timing review](docs/feature-audit.md).
+  Build after visual edits and run `npm run qa`. Automatic checks open
+  up to three exports. Use [release checks](CONTRIBUTING.md#release-checks)
+  before publishing. Run pixel sweeps explicitly when tuning controls.
+  Never hand-edit generated files.
 - **Judge the collection, not the piece.** Judge it at the shipping viewport,
   side by side with the rest of the collection. Check the originality line
   above too.

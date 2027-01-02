@@ -299,17 +299,16 @@ verifies it against `pieces/` and this README, then generates gallery
 assets:
 
 ```bash
-npm install
-npx playwright install chromium   # one-time, for headless capture
-npm run build            # NOT run in CI — verify, then regenerate thumbs/ and downloads/, which are committed
+npm ci
+npx playwright install chromium  # once per browser version
+npm run build                    # reuse verified captures
+npm run qa                       # check changes, including uncommitted edits
+npm run qa -- relay mooring      # focus on two drawings
+npm run build -- --full          # force fresh captures
+npm run qa:release               # manual check of all exports and editor paths
 
-# Below this line, every command runs in CI (.github/workflows/checks.yml),
-# in EXACTLY this order (see that file's own comments for why — the last
-# one is deliberately last, slowest and broadest, so it can never hide a
-# faster/narrower step's failure behind itself), except the ones after the
-# blank line below, which do not run in CI. The first two are curation tools
-# with no pass/fail gate — read their output yourself, nothing exits nonzero.
-npm run verify          # check pieces.json / pieces/ / README agree; no generation
+# Individual checks are also available
+npm run verify          # check the manifest, drawing sources and README
 npm run test-current    # shared page current contract with Forma
 npm run test-drawings   # Parallax motion, lens geometry and SVG export formats
 npm run collection-check # house look: default sat ≤ 0.06, ink 0.03–0.15 (heroes ≤ 0.035), from committed thumbs/
@@ -319,15 +318,15 @@ npm run test-baked       # every downloads/*.html renders standalone, no shared/
 npm run test-source      # Source buttons download exact unbaked piece files
 npm run test-gallery     # gallery, editor, filters, navigation and paused rendering
 npm run test-position    # spin, placement, touch, keyboard and export alignment
-npm run test-interactions # Wake, orbit, animation, and baked-artifact browser QA
-npm run audit-controls   # empirically check every shared+piece control moves pixels — LAST, deliberately
+npm run test-interactions # Wake, orbit and animation
+npm run audit-controls   # optional, expensive pixel sweep of every control
 
 node tools/preset-sheet.mjs <slug>   # NOT run in CI — render a piece's presets for review
 npm run collection-metrics           # NOT run in CI — hue/sat/ink per piece, as ROADMAP's table
 ```
 
-`npm run build` produces `thumbs/<slug>.png` (a screenshot of each piece's
-canvas, captured at 1280×800) plus a `thumbs/<slug>.webp` twin the gallery serves
+`npm run build` produces `thumbs/<slug>.png` (a 640×400 capture of a
+1280×800 viewport) plus a `thumbs/<slug>.webp` twin the gallery serves
 through `<picture>` (the PNG is the fallback and what `collection-check` reads;
 `node tools/build.mjs --webp-only` adds twins from the committed PNGs) and `downloads/<slug>.html` (each piece's own
 "Baked HTML" output, captured by clicking that piece's real export button,
@@ -347,13 +346,18 @@ generated from `pieces.json` plus the live control list already exposed on
 anchor, controls), so it can't drift. Both are committed alongside the
 other three.
 
+[Quick checks](CONTRIBUTING.md#while-editing) run on pull requests and
+pushes to `main`. Ordinary changes open at most three exports. Run
+`npm run qa:release` to check every export before publishing. See the
+[feature and timing review](docs/feature-audit.md) for what stays optional.
+
 `tools/audit-controls.mjs` drives every control on every piece between
 points across its full range with a seeded RNG and a manually-stepped
 clock (so two identical-settings renders are pixel-identical — no noise
 floor to reason about), then diffs sampled canvas pixels. It flags a
 control DEAD if no pair of test points produces a visible change, and
-exits non-zero if any control is DEAD, so CI actually fails on a
-regression. Two pieces have shipped a control that read a value but
+exits non-zero if any control is DEAD. Run `npm run audit-controls -- --quick relay`
+when editing Relay. Two pieces have shipped a control that read a value but
 changed nothing (`mooring` and `relay`'s Scale) — both passed per-piece
 review by inspection alone, which is why this exists as a script instead
 of a one-off check. It drives controls via `window.__LF_PANEL__.setValue`

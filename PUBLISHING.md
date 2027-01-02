@@ -1,40 +1,25 @@
 # Publishing
 
-The repository has no remote. Everything is committed on `main`.
+Use one branch and pull request per change. The owner reviews and merges
+into `main`, selects the version and publishes the release.
 
-## Before pushing
+## Before release
 
-- [ ] `git status` is clean
-- [ ] `npm run verify` passes
-- [ ] `npm run audit-controls` reports every control live
-- [ ] Two consecutive `npm run build` runs leave the tree clean
+- [ ] Run `npm run build` after visual changes and check `git status --short`.
+      Use `-- --full` when checking the capture tool or its cache.
+- [ ] Inspect the thumbnails, stills, gallery and standalone downloads.
+- [ ] `npm run qa:release` passes. For changes to a control, also run
+      `npm run audit-controls -- --quick <slug>` on the affected drawing.
 - [ ] `LICENSE` names the right copyright holder and year
 - [ ] No absolute filesystem paths in tracked files:
       `git grep -n "/Users/" -- . ':!*.png' ':!PUBLISHING.md'` returns nothing
 - [ ] `CHANGELOG.md` describes what is actually in this release
 
-## Creating the repository and pushing
+## Checking the published gallery
 
-```bash
-cd linefield
-
-# Create the repo and push in one step. Choose public or private.
-gh repo create linefield --public --source=. --remote=origin --push
-
-# Or, if the repository already exists:
-git remote add origin git@github.com:<owner>/linefield.git
-git push -u origin main
-```
-
-## Turning on the gallery
-
-The site needs no build step — `index.html`, `thumbs/` and `downloads/` are
-committed, and GitHub Pages can serve the repository root as-is:
-
-Settings → Pages → Source: **Deploy from a branch** → Branch: **main**,
-folder: **/ (root)**.
-
-The gallery is then at `https://<owner>.github.io/linefield/`.
+GitHub Pages serves the committed files from the root of `main`.
+After publishing, open [the gallery](https://classiccottrell.github.io/linefield/)
+and test a download offline.
 
 ## Releasing an archive
 

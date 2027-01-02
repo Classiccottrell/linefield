@@ -81,21 +81,50 @@ pieces on disk, and the README disagree — including if a piece's palette has
 been tuned without updating the manifest. Run `npm run verify` on its own to
 check without regenerating.
 
-Re-run `npm run build` whenever you tune a piece: thumbnails and downloads
-are captured from the live piece, so they go stale when it changes.
-Thumbnail capture pins `Math.random` and the animation clock (same
-seeded-RNG/manually-stepped-clock approach as `audit-controls.mjs`), so an
-unrelated `npm run build` is a byte-identical no-op — only pieces you
-actually touched will show a diff in `thumbs/`.
+### While editing
+
+Run `npm run build` after visual edits. The first run captures everything.
+Later builds verify source and output hashes in `node_modules/.cache/`
+before reusing browser results. Editing a drawing or losing its export
+recaptures that drawing. A shared renderer change recaptures the collection.
+The gallery and catalogue always regenerate. Use `npm run build -- --full`
+after changing the capture environment or to bypass reuse.
+
+Run `npm run qa`. Locally it includes edits since the common ancestor
+with `origin/main`, including uncommitted work. Pull requests and pushes to
+`main` use the same checks against the base revision.
+
+- Every run checks the manifest, geometry, shared current, thumbnails,
+  download names and settings, and build helpers. Python 3 compares
+  `stills.zip` with the manifest and PNGs. CI requires it. The archive
+  check reports a skip locally if Python is unavailable.
+- Clean checkouts, documentation and ZIP-only changes need no browser.
+  Edits to the gallery, Layout or Wake run that page's tests.
+- A drawing edit checks its real HTML export offline. Automatic runs
+  sample up to three drawings. Shared edits or missing history use a
+  sample from the catalogue. The check compares the animation and
+  settings with the committed download and opens both files if their
+  wrappers differ. It checks frame 12, advancing to frame 250 if the
+  first image looks blank. Untested drawings can still have regressions.
+- `npm run qa -- relay mooring` checks the exports you name. Use
+  `npm run audit-controls -- --quick relay` for a control change. It
+  tries two values before doing a full comparison for weak responses.
 
 ### Release checks
 
-GitHub Pages serves the committed files. After a visual change, run
-`npm run build` and review the thumbnails, stills and downloads together.
-CI checks the following in order.
+Run `npm run qa:release` manually for every fresh export at frame 250,
+presets, source downloads, gallery and positioning. It also includes
+Layout, Wake and the new drawing loops when available. The manual
+**Run workflow** action checks the release on GitHub. For exports and
+pages alone, use `npm run qa -- --all`. Review the committed artwork
+that GitHub Pages serves. Reserve two forced builds for investigating
+repeatability. Interaction tests and control sweeps are separate commands.
+
+### Individual checks
 
 | Command | What it checks |
 | --- | --- |
+| `npm run test-tools` | Check selection, capture reuse and the contents of `stills.zip`. |
 | `npm run verify` | The manifest agrees with the pieces and README. |
 | `npm run test-current` | The shared page current matches Forma’s contract. |
 | `npm run test-drawings` | Parallax speed and lens geometry work. SVGs preserve strokes, dots, polygons and text. |
@@ -107,7 +136,7 @@ CI checks the following in order.
 | `npm run test-gallery` | The published metadata agrees with the manifest. Collection links, saved pieces, previews, mobile exports and reduced motion work. |
 | `npm run test-position` | Check live spin and exact restoration, placement, keyboard, touch, saved views and exports. |
 | `npm run test-interactions` | The animation, Wake and orbit controls respond. |
-| `npm run audit-controls` | Each control changes the rendered pixels. This takes longest, so it runs last. |
+| `npm run audit-controls` | Each control changes the rendered pixels. Use a slug to limit this expensive check. |
 
 During development you can run `npm run test-bake-fresh -- my-slug`
 before regenerating downloads. The optional `--check-committed` comparison

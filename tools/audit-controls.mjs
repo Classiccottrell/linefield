@@ -14,13 +14,15 @@
 // redundant with another control. Read the printed table, don't just take
 // the pass/fail.
 //
-// Usage: node tools/audit-controls.mjs [slug ...]
+// Usage: node tools/audit-controls.mjs [--quick] [slug ...]
 
 import { readFileSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { chromium } from 'playwright';
 import { DETERMINISTIC_INIT, STEPS, stepFrames } from './deterministic.mjs';
+import { sample, changedPercent } from './pixels.mjs';
+import { select } from './targets.mjs';
 import { serveRepo } from './serve.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
@@ -36,8 +38,7 @@ async function getControls(page) {
   return page.evaluate(() =>
     (window.__LF_SPECS__ || [])
       .filter((spec) => spec.kind !== 'hidden')
-      .map((spec, i) => ({
-        i,
+      .map(spec => ({
         name: spec.name,
         label: spec.label,
         kind: spec.kind,
@@ -53,42 +54,6 @@ async function setControl(page, name, value) {
     ({ name, value }) => window.__LF_PANEL__.setValue(name, value),
     { name, value }
   );
-}
-
-// Sampled RGB triplets — same stride build.mjs uses for its blank-canvas
-// check, cheap and dense enough (~28k samples on a 1280x800 canvas) to catch
-// any global or regional change. Full RGB, not a grayscale-luminance
-// average: a hue rotation at constant HSL lightness barely moves
-// (R+G+B)/3, so a luminance-only diff systematically under-reports
-// chromatic controls (hue, hueB, saturation) as dead when they aren't.
-async function sample(page) {
-  return page.evaluate(() => {
-    const canvas = document.querySelector('#canvas');
-    const { data } = canvas.getContext('2d').getImageData(0, 0, canvas.width, canvas.height);
-    const out = [];
-    for (let i = 0; i < data.length; i += 4 * 37) {
-      out.push(data[i], data[i + 1], data[i + 2]);
-    }
-    return out;
-  });
-}
-
-// Percentage of sampled PIXELS (not channels) whose combined |dR|+|dG|+|dB|
-// clears PIXEL_DIFF_MIN. A plain mean-absolute-diff over all channels
-// dilutes sparse pieces to near-zero: most of a piece like relay or
-// mooring's canvas is empty background, so even a stark, obviously-visible
-// recolour of the line-art averages out across a mostly-unchanged canvas.
-// Counting *how much of the canvas actually changed* survives that dilution.
-const PIXEL_DIFF_MIN = 12;
-
-function diffScore(a, b) {
-  const n = Math.min(a.length, b.length) / 3;
-  let changed = 0;
-  for (let i = 0; i < a.length; i += 3) {
-    const d = Math.abs(a[i] - b[i]) + Math.abs(a[i + 1] - b[i + 1]) + Math.abs(a[i + 2] - b[i + 2]);
-    if (d > PIXEL_DIFF_MIN) changed++;
-  }
-  return (changed / n) * 100; // percent of sampled pixels that visibly changed
 }
 
 const LIVE_THRESHOLD = 0.05; // % of sampled pixels changed, below this = no visible change
@@ -117,7 +82,7 @@ const PREREQS = {
   colorB: { saturation: 1 },
 };
 
-async function renderVariant(page, base, slug, name, value) {
+async function renderVariant(page, base, slug, name, value, steps) {
   await page.goto(`${base}/pieces/${slug}/?preview=1`, { waitUntil: 'load' });
   await page.waitForSelector('.lf-panel .lf-row', { state: 'attached' });
   const prereq = name !== null ? PREREQS[name] : null;
@@ -125,7 +90,7 @@ async function renderVariant(page, base, slug, name, value) {
     for (const [n, v] of Object.entries(prereq)) await setControl(page, n, v);
   }
   if (name !== null) await setControl(page, name, value);
-  await stepFrames(page);
+  await stepFrames(page, steps);
   return sample(page);
 }
 
@@ -152,54 +117,68 @@ function samplePoints(control) {
   return [0, 0.19, 0.43, 0.71, 1].map((f) => min + f * (max - min));
 }
 
-async function auditPiece(page, base, p) {
-  await page.goto(`${base}/pieces/${p.slug}/?preview=1`, { waitUntil: 'load' });
-  await page.waitForSelector('.lf-panel .lf-row', { state: 'attached' });
-  const controls = await getControls(page);
-
-  // Determinism sanity check: two default renders must diff to zero.
-  const d1 = await renderVariant(page, base, p.slug, null, null);
-  const d2 = await renderVariant(page, base, p.slug, null, null);
-  const baseline = diffScore(d1, d2);
+async function auditPiece(pages, base, { slug }, quick) {
+  // Each page gets its own seeded clock and a fresh document per value.
+  // Keep at most two canvas renders in flight, even for six colour stops.
+  async function render(steps, name, values) {
+    const images = [];
+    for (let i = 0; i < values.length; i += pages.length) {
+      const batch = values.slice(i, i + pages.length);
+      images.push(...await Promise.all(batch.map((v, j) =>
+        renderVariant(pages[j], base, slug, name, v, steps))));
+    }
+    return images;
+  }
+  const steps = quick ? 12 : STEPS;
+  const baseline = changedPercent(...await render(steps, null, [null, null]));
+  const controls = await getControls(pages[0]);
+  if (!controls.length) throw new Error(slug + ': missing control specs');
+  if (quick && baseline >= LIVE_THRESHOLD) return auditPiece(pages, base, { slug }, false);
 
   const results = [];
-  for (const control of controls) {
+  let retries = 0;
+  for (const { name, label, ...control } of controls) {
     const points = samplePoints(control);
-    const renders = [];
-    for (const v of points) renders.push(await renderVariant(page, base, p.slug, control.name, v));
-    let best = 0;
-    for (let x = 0; x < renders.length; x++) {
-      for (let y = x + 1; y < renders.length; y++) {
-        best = Math.max(best, diffScore(renders[x], renders[y]));
+    // Avoid a full revolution. A slow simulation or a subtle change
+    // gets every value at the release frame.
+    if (quick && points.length >= 2) {
+      const second = points.length > 2 ? points.at(-2) : points[1];
+      const score = changedPercent(...await render(steps, name, [points[0], second]));
+      if (score >= LIVE_THRESHOLD) {
+        results.push({ label, score, live: true });
+        continue;
       }
+      retries++;
     }
-    results.push({ label: control.label, points, score: best, live: best >= LIVE_THRESHOLD });
+    const images = await render(STEPS, name, points);
+    let score = 0;
+    for (let i = 1; i < images.length; i++) {
+      for (let j = 0; j < i; j++) score = Math.max(score, changedPercent(images[i], images[j]));
+    }
+    results.push({ label, score, live: score >= LIVE_THRESHOLD });
   }
-  return { slug: p.slug, baseline, results };
+  if (quick) console.log(`Quick audit: ${retries}/${controls.length} needed full sampling.`);
+  return { slug, baseline, results };
 }
 
 async function main() {
-  const only = process.argv.slice(2);
-  const targets = only.length ? manifest.filter((p) => only.includes(p.slug)) : manifest;
+  const args = process.argv.slice(2);
+  const targets = select(manifest, args.filter(x => x !== '--quick'));
 
-  // LF_AUDIT_PORT pins an explicit port (CI, or a human who wants a stable
-  // URL); unset, the default 5798 is tried first and falls back to an
-  // OS-assigned ephemeral port on collision (multiple agents sharing a
-  // worktree — see docs/roadmap-history.md, Chunk 11).
   const pinned = process.env.LF_AUDIT_PORT != null;
   const requestedPort = pinned ? Number(process.env.LF_AUDIT_PORT) : 5798;
   const { server, port, base } = await serveRepo(ROOT, requestedPort, { pinned });
-  process.stderr.write(`serving ${ROOT} on ${base}${port !== requestedPort ? ` (${requestedPort} was in use)` : ''}\n`);
+  process.stderr.write(`serving ${ROOT} on ${base}${requestedPort && port !== requestedPort ? ` (${requestedPort} was in use)` : ''}\n`);
   const browser = await chromium.launch();
   try {
     const context = await browser.newContext({ viewport: { width: 1280, height: 800 } });
     await context.addInitScript(DETERMINISTIC_INIT);
-    const page = await context.newPage();
+    const pages = await Promise.all([context.newPage(), context.newPage()]);
 
     const report = [];
     for (const p of targets) {
       process.stderr.write(`auditing ${p.slug}...\n`);
-      const r = await auditPiece(page, base, p);
+      const r = await auditPiece(pages, base, p, args.includes('--quick'));
       report.push(r);
       const flag = r.baseline >= LIVE_THRESHOLD ? `  [WARN non-deterministic baseline: ${r.baseline.toFixed(2)}]` : '';
       console.log(`\n== ${r.slug} ==${flag}`);
